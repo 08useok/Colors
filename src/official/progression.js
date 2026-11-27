@@ -49,6 +49,28 @@ function normalizeGadgets(saved) {
   return [...new Set(owned)];
 }
 
+// ── Character Road (11.27) ──────────────────────────────────────────────────
+// Official characters are bought only here, in this order, with credits: buying a step opens the next one.
+// Prices keep the old character prices (희귀 200, 영웅 900); characters already owned are skipped.
+export const CHARACTER_ROAD = Object.freeze([
+  ['red', 0], ['green', 0], ['blue', 0],
+  ['orange', 200], ['yellow', 200], ['cyan', 200], ['purple', 200], ['pink', 200],
+  ['crimson', 900], ['gold', 900], ['ivory', 900],
+  ['chartreuse', 900], ['mint', 900], ['azure', 900], ['crystal', 900], ['lavender', 900], ['salmon', 900], ['raspberry', 900],
+].map(([id, price]) => Object.freeze({ id, price })));
+export const roadNext = state => CHARACTER_ROAD.find(step => !state.ownedCharacters?.includes(step.id)) ?? null;
+// Returns { ok, cost?, reason? } with reason 'owned' | 'done' | 'locked' | 'credits'.
+export function buyRoadCharacter(state, id) {
+  if (state.ownedCharacters.includes(id)) return { ok: false, reason: 'owned' };
+  const next = roadNext(state);
+  if (!next) return { ok: false, reason: 'done' };
+  if (next.id !== id) return { ok: false, reason: 'locked' };
+  if ((state.credits || 0) < next.price) return { ok: false, reason: 'credits', cost: next.price };
+  state.credits -= next.price;
+  state.ownedCharacters.push(id);
+  return { ok: true, cost: next.price };
+}
+
 // ── Gems ────────────────────────────────────────────────────────────────────
 export const DAILY_GEMS = 5;
 export const GEM_PACKAGES = Object.freeze([30, 80, 170, 360, 950]); // shop display only — no real payment yet

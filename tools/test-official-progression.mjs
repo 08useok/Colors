@@ -29,6 +29,20 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(P.upgradePower(s, 'red').reason, 'max');
   s.coins = 5; assert.equal(P.upgradePower(s, 'blue').reason, 'coins');
 }
+{ // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
+  assert.equal(P.CHARACTER_ROAD.reduce((a, s) => a + s.price, 0), 10000);
+  const s = fresh(); s.ownedCharacters = ['red', 'green', 'blue', 'cyan']; s.credits = 500;
+  assert.equal(P.roadNext(s).id, 'orange');
+  assert.equal(P.buyRoadCharacter(s, 'yellow').reason, 'locked');
+  assert.equal(P.buyRoadCharacter(s, 'cyan').reason, 'owned');
+  assert.deepEqual(P.buyRoadCharacter(s, 'orange'), { ok: true, cost: 200 });
+  assert.equal(P.roadNext(s).id, 'yellow');
+  assert.equal(P.buyRoadCharacter(s, 'yellow').ok, true);
+  assert.equal(P.roadNext(s).id, 'purple');
+  assert.equal(P.buyRoadCharacter(s, 'purple').reason, 'credits');
+  assert.equal(s.credits, 100);
+  s.ownedCharacters = P.CHARACTER_ROAD.map(step => step.id); assert.equal(P.roadNext(s), null);
+}
 { // Gadget: bought for 1,000 coins from power 7, once; saves from before 11.27 keep gadgets of power-7+ characters.
   const s = fresh();
   assert.equal(P.buyGadget(s, 'red').reason, 'power');

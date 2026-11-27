@@ -46,13 +46,13 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=34";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=59";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=60";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=79";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned } from "./official/progression.js?v=5";
-import { createOfficialUi } from "./official/official-ui.js?v=6";
+import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned } from "./official/progression.js?v=6";
+import { createOfficialUi } from "./official/official-ui.js?v=7";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
@@ -589,7 +589,8 @@ function loadBetaState() {
   // Official Season 1: power, gems, battle pass and ranked live in their own save block.
   if (IS_OFFICIAL_SEASON) state.official = normalizeOfficial(saved.official);
   // 베타 테스트 전용 캐릭터는 구매 없이 바로 시험할 수 있게 한다.
-  for (const testCharacterId of ["ivory", "chartreuse", ...((IS_BETA5_TEST || HAS_BETA6_CONTENT) ? ["mint"] : []), ...(HAS_BETA6_CONTENT ? ["azure"] : []), ...((IS_BETA7_TEST || IS_BETA8_TEST) ? ["crystal"] : []), ...(IS_BETA8_TEST ? ["lavender", "salmon", "raspberry"] : [])]) {
+  // 정식은 캐릭터 로드에서만 사므로 이 무료 지급은 베타 전용으로 보관한다(이미 받은 캐릭터는 그대로).
+  if (!IS_OFFICIAL_SEASON) for (const testCharacterId of ["ivory", "chartreuse", ...((IS_BETA5_TEST || HAS_BETA6_CONTENT) ? ["mint"] : []), ...(HAS_BETA6_CONTENT ? ["azure"] : []), ...((IS_BETA7_TEST || IS_BETA8_TEST) ? ["crystal"] : []), ...(IS_BETA8_TEST ? ["lavender", "salmon", "raspberry"] : [])]) {
     if (!state.ownedCharacters.includes(testCharacterId)) state.ownedCharacters.push(testCharacterId);
   }
   // 시즌 6 바다 소품은 아직 정식 획득 조건이 없어 베타 테스트에서는 바로 보유시킨다.
@@ -2543,7 +2544,9 @@ function updateCrimsonControls() {
   updateCrimsonUltimateGauge();
 }
 
+// 카드의 크레딧 구매는 베타 전용으로 보관한다. 정식은 캐릭터 로드에서 순서대로 산다.
 function buyCharacter(id) {
+  if (IS_OFFICIAL_SEASON) return openPanel("road");
   const character = CHARACTERS.find((item) => item.id === id);
   if (!character || betaState.ownedCharacters.includes(id)) return;
   if (betaState.credits < character.price) return showToast("크레딧이 부족합니다.");
@@ -2583,7 +2586,7 @@ function renderCharacters() {
       ${(IS_BETA5_TEST || HAS_BETA6_CONTENT) && BETA_CHARACTERS[character.id]?.special ? `<p><strong>특수 공격 · ${BETA_CHARACTERS[character.id].special.name}</strong><br>${BETA_CHARACTERS[character.id].special.description}</p>` : ""}
       <p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>
       ${officialUi ? officialUi.powerHtml(character.id) : ""}
-      <button data-character="${character.id}" data-action="${owned ? "select" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : `${character.price} 크레딧`}</button>
+      <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       ${skinList}
     </article>`;
   }).join("")}</div>`;
@@ -3291,6 +3294,7 @@ function openPanel(panel) {
   if (panel === "orders") renderOrderEvent();
   if (panel === "seaprops") renderSeasonProps();
   if (panel === "patchnotes") renderBetaPatchNotes();
+  if (panel === "road") officialUi?.renderCharacterRoad();
   if (panel === "battlepass") officialUi?.renderBattlePass();
   if (panel === "gemshop") officialUi?.renderGemShop();
   if (panel === "ranked") officialUi?.renderRanked();
@@ -3312,7 +3316,7 @@ modalContent.addEventListener("click", (event) => {
     modalContent.querySelector(".asset-showroom-viewer")?.classList.add("hidden");
   }
   const characterButton = event.target.closest("[data-character]");
-  if (characterButton) characterButton.dataset.action === "buy" ? buyCharacter(characterButton.dataset.character) : selectCharacter(characterButton.dataset.character);
+  if (characterButton) characterButton.dataset.action === "road" ? openPanel("road") : characterButton.dataset.action === "buy" ? buyCharacter(characterButton.dataset.character) : selectCharacter(characterButton.dataset.character);
   const testSkinButton = event.target.closest("[data-test-skin]");
   if (IS_OFFICIAL_TEST && testSkinButton) {
     const skin = SKINS[testSkinButton.dataset.testSkin];

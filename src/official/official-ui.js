@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=5';
+import * as P from './progression.js?v=6';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -37,6 +37,25 @@ export function createOfficialUi({ state, save, title, content, toast, character
     if (!result.ok) return toast(result.reason === 'coins' ? `코인이 부족합니다 (필요 ${num(result.cost)}).` : result.reason === 'power' ? `파워 ${P.GADGET_POWER}부터 살 수 있습니다.` : '이미 보유한 가젯입니다.');
     save(); toast(`${name(id)} 가젯을 구매했습니다!`);
     onChange();
+  }
+
+  // ── Character Road: characters in a fixed order, bought with credits one after another ──
+  function renderCharacterRoad() {
+    current = renderCharacterRoad;
+    const next = P.roadNext(state);
+    title.textContent = '🛣️ 캐릭터 로드';
+    content.innerHTML = `<section><p>크레딧 <strong>${num(state.credits)}</strong> · ${next ? `다음 해금: <strong>${name(next.id)}</strong> · 크레딧 ${num(next.price)}` : '모든 캐릭터를 해금했습니다!'}</p>
+      <p><small>앞 칸의 캐릭터를 사야 다음 칸이 열립니다.</small></p>
+      <ol class="official-road">${P.CHARACTER_ROAD.map((step, i) => {
+        const owned = state.ownedCharacters.includes(step.id), isNext = next?.id === step.id;
+        const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
+        return `<li class="${owned ? 'owned' : isNext ? 'next' : 'locked'}"><strong>${i + 1}. ${name(step.id)}</strong><span>${action}</span></li>`;
+      }).join('')}</ol></section>`;
+  }
+  function buyRoad(id) {
+    const result = P.buyRoadCharacter(state, id);
+    if (!result.ok) return toast({ credits: `크레딧이 부족합니다 (필요 ${num(result.cost)}).`, locked: '앞 칸의 캐릭터를 먼저 해금하세요.', owned: '이미 보유한 캐릭터입니다.', done: '모든 캐릭터를 해금했습니다.' }[result.reason]);
+    save(); toast(`${name(id)} 해금!`); rerender();
   }
 
   // ── Battle pass ─────────────────────────────────────────────────────────
@@ -142,6 +161,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     const b = event.target.closest('button'); if (!b || !content.contains(b)) return;
     if (b.dataset.officialUpgrade) upgrade(b.dataset.officialUpgrade);
     else if (b.dataset.officialGadget) buyGadget(b.dataset.officialGadget);
+    else if (b.dataset.officialRoad) buyRoad(b.dataset.officialRoad);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();
@@ -157,7 +177,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   });
 
   return {
-    powerHtml, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady,
+    powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady,
     stopRendering() { current = null; },
     // Called by the page when a match ends: battle pass XP, Christmas gifts, and rank points for ranked matches.
     matchEnded({ won, draw, abandoned, ranked }) {
