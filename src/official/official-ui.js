@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=4';
+import * as P from './progression.js?v=5';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -18,14 +18,24 @@ export function createOfficialUi({ state, save, title, content, toast, character
   // ── Character card: power line + upgrade button ────────────────────────
   function powerHtml(id) {
     const power = P.powerOf(official(), id), cost = P.nextPowerCost(official(), id);
-    const unlocks = [`가젯 ${power >= P.GADGET_POWER ? '해금' : `파워 ${P.GADGET_POWER}에 해금`}`, `변신 ${power >= P.TRANSFORM_POWER ? '해금' : `파워 ${P.TRANSFORM_POWER}에 해금`}`].join(' · ');
+    const gadget = P.gadgetOwned(official(), id) ? '보유' : power >= P.GADGET_POWER ? '구매 가능' : `파워 ${P.GADGET_POWER}부터 구매`;
+    const canBuyGadget = state.ownedCharacters.includes(id) && power >= P.GADGET_POWER && !P.gadgetOwned(official(), id);
+    const unlocks = [`가젯 ${gadget}`, `변신 ${power >= P.TRANSFORM_POWER ? '해금' : `파워 ${P.TRANSFORM_POWER}에 해금`}`].join(' · ');
     return `<p class="official-power"><strong>⚡ 파워 ${power} / ${P.POWER_MAX}</strong> · 체력·피해 +${Math.round((P.powerMultiplier(power) - 1) * 100)}%<br><small>${unlocks}</small></p>`
-      + (state.ownedCharacters.includes(id) ? `<button data-official-upgrade="${id}" ${cost == null ? 'disabled' : ''}>${cost == null ? '최대 파워' : `파워 업 · 코인 ${num(cost)}`}</button>` : '');
+      + (state.ownedCharacters.includes(id) ? `<button data-official-upgrade="${id}" ${cost == null ? 'disabled' : ''}>${cost == null ? '최대 파워' : `파워 업 · 코인 ${num(cost)}`}</button>` : '')
+      + (canBuyGadget ? ` <button data-official-gadget="${id}">가젯 구매 · 코인 ${num(P.GADGET_COST)}</button>` : '');
   }
   function upgrade(id) {
     const result = P.upgradePower(state, id);
     if (!result.ok) return toast(result.reason === 'coins' ? `코인이 부족합니다 (필요 ${num(result.cost)}).` : '이미 최대 파워입니다.');
-    save(); toast(`${name(id)} 파워 ${result.power} 달성!${result.power === P.GADGET_POWER ? ' 가젯 해금' : result.power === P.TRANSFORM_POWER ? ' 변신 해금' : ''}`);
+    save(); toast(`${name(id)} 파워 ${result.power} 달성!${result.power === P.GADGET_POWER ? ' 가젯 구매 가능' : result.power === P.TRANSFORM_POWER ? ' 변신 해금' : ''}`);
+    onChange();
+  }
+
+  function buyGadget(id) {
+    const result = P.buyGadget(state, id);
+    if (!result.ok) return toast(result.reason === 'coins' ? `코인이 부족합니다 (필요 ${num(result.cost)}).` : result.reason === 'power' ? `파워 ${P.GADGET_POWER}부터 살 수 있습니다.` : '이미 보유한 가젯입니다.');
+    save(); toast(`${name(id)} 가젯을 구매했습니다!`);
     onChange();
   }
 
@@ -131,6 +141,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   content.addEventListener('click', event => {
     const b = event.target.closest('button'); if (!b || !content.contains(b)) return;
     if (b.dataset.officialUpgrade) upgrade(b.dataset.officialUpgrade);
+    else if (b.dataset.officialGadget) buyGadget(b.dataset.officialGadget);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();

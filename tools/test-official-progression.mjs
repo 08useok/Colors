@@ -21,13 +21,26 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(P.powerOf(s.official, 'red'), 1);
   for (let p = 1; p < 7; p++) assert.equal(P.upgradePower(s, 'red').ok, true);
   assert.equal(P.powerOf(s.official, 'red'), 7);
-  assert(P.gadgetUnlocked(s.official, 'red') && !P.transformUnlocked(s.official, 'red'));
+  assert(!P.gadgetUnlocked(s.official, 'red') && !P.transformUnlocked(s.official, 'red'));
   while (P.upgradePower(s, 'red').ok);
   assert.equal(P.powerOf(s.official, 'red'), 11);
   assert(P.transformUnlocked(s.official, 'red'));
   assert.equal(s.coins, 30000 - 22375);
   assert.equal(P.upgradePower(s, 'red').reason, 'max');
   s.coins = 5; assert.equal(P.upgradePower(s, 'blue').reason, 'coins');
+}
+{ // Gadget: bought for 1,000 coins from power 7, once; saves from before 11.27 keep gadgets of power-7+ characters.
+  const s = fresh();
+  assert.equal(P.buyGadget(s, 'red').reason, 'power');
+  s.official.power.red = 7;
+  assert(!P.gadgetUnlocked(s.official, 'red'));
+  assert.deepEqual(P.buyGadget(s, 'red'), { ok: true, cost: 1000 });
+  assert.equal(s.coins, 9000); assert(P.gadgetUnlocked(s.official, 'red'));
+  assert.equal(P.buyGadget(s, 'red').reason, 'owned');
+  s.coins = 999; s.official.power.blue = 9; assert.equal(P.buyGadget(s, 'blue').reason, 'coins');
+  assert.deepEqual(P.normalizeOfficial({ power: { red: 7, blue: 6, pink: 11 } }).gadgets, ['red', 'pink']);
+  assert.deepEqual(P.normalizeOfficial({ power: { red: 7 }, gadgets: [] }).gadgets, []);
+  assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).gadgets, ['red']);
 }
 { // Gems: 5 a day once per local day; exchanges; shop packages are display-only data.
   const s = fresh(), day = new Date(2026, 10, 8, 10).getTime();

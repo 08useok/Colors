@@ -6,7 +6,8 @@ import { normalizeChristmas } from './christmas-event.js?v=1';
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
 export const POWER_MAX = 11;
 export const POWER_STEP = 0.02;          // +2% health and damage per power (power 11 = +20%)
-export const GADGET_POWER = 7;           // gadget unlocks at power 7
+export const GADGET_POWER = 7;           // gadget can be bought from power 7
+export const GADGET_COST = 1000;         // coins to buy a character's gadget (once per character)
 export const TRANSFORM_POWER = 11;       // transform unlocks at power 11
 // Coins to go from power p to p + 1 (index p - 1). 1→2 costs 100, 10→11 costs 7,500; 22,375 in total.
 export const POWER_UPGRADE_COSTS = Object.freeze([100, 225, 400, 650, 1000, 1500, 2250, 3250, 5500, 7500]);
@@ -15,7 +16,8 @@ const clampPower = p => Math.max(1, Math.min(POWER_MAX, Math.floor(Number(p) || 
 export const powerMultiplier = p => 1 + POWER_STEP * (clampPower(p) - 1);
 export const powerOf = (official, id) => clampPower(official?.power?.[id]);
 export const nextPowerCost = (official, id) => powerOf(official, id) >= POWER_MAX ? null : POWER_UPGRADE_COSTS[powerOf(official, id) - 1];
-export const gadgetUnlocked = (official, id) => powerOf(official, id) >= GADGET_POWER;
+export const gadgetOwned = (official, id) => !!official?.gadgets?.includes(id);
+export const gadgetUnlocked = (official, id) => powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id);
 export const transformUnlocked = (official, id) => powerOf(official, id) >= TRANSFORM_POWER;
 
 // state: the whole save (coins live on it); returns { ok, cost?, power?, reason? }.
@@ -27,6 +29,24 @@ export function upgradePower(state, id) {
   state.coins -= cost;
   official.power[id] = powerOf(official, id) + 1;
   return { ok: true, cost, power: official.power[id] };
+}
+
+// Gadget purchase: power 7 or higher, not owned yet, 1,000 coins. Returns { ok, cost?, reason? }.
+export function buyGadget(state, id) {
+  const official = state.official;
+  if (gadgetOwned(official, id)) return { ok: false, reason: 'owned' };
+  if (powerOf(official, id) < GADGET_POWER) return { ok: false, reason: 'power' };
+  if ((state.coins || 0) < GADGET_COST) return { ok: false, reason: 'coins', cost: GADGET_COST };
+  state.coins -= GADGET_COST;
+  official.gadgets.push(id);
+  return { ok: true, cost: GADGET_COST };
+}
+// Gadgets became a purchase on 11.27. Saves from before (no `gadgets` list) keep the gadget of every character
+// already at power 7; after that the list only grows by buying.
+function normalizeGadgets(saved) {
+  const owned = Array.isArray(saved.gadgets) ? saved.gadgets.filter(id => typeof id === 'string')
+    : Object.entries(saved.power || {}).filter(([, p]) => clampPower(p) >= GADGET_POWER).map(([id]) => id);
+  return [...new Set(owned)];
 }
 
 // ── Gems ────────────────────────────────────────────────────────────────────
@@ -155,6 +175,7 @@ export function normalizeOfficial(saved = {}) {
   const ranked = saved.ranked?.season === RANKED_SEASON ? saved.ranked : {};
   return {
     power: Object.fromEntries(Object.entries(saved.power || {}).map(([id, p]) => [id, clampPower(p)])),
+    gadgets: normalizeGadgets(saved),
     gems: n(saved.gems),
     dailyGemDay: typeof saved.dailyGemDay === 'string' ? saved.dailyGemDay : null,
     pass: { xp: Math.min(PASS_TIERS * PASS_XP_PER_TIER, n(saved.pass?.xp)), premium: saved.pass?.premium === true, claimed: { free: tiers(saved.pass?.claimed?.free), premium: tiers(saved.pass?.claimed?.premium) } },

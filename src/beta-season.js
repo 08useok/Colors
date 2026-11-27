@@ -46,13 +46,13 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=34";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=58";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=59";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=79";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS } from "./official/progression.js?v=4";
-import { createOfficialUi } from "./official/official-ui.js?v=5";
+import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned } from "./official/progression.js?v=5";
+import { createOfficialUi } from "./official/official-ui.js?v=6";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
@@ -647,7 +647,7 @@ const christmasNow = (() => {
 })();
 const officialUi = IS_OFFICIAL_SEASON ? createOfficialUi({ state: betaState, save: saveBetaState, title: modalTitle, content: modalContent,
   toast: message => showToast(message), characters: CHARACTERS, startRanked: (mode, id) => startOfficialRanked(mode, id), now: christmasNow,
-  onChange: () => { if (modalContent.querySelector('[data-official-upgrade]')) renderCharacters(); updateChristmasBadge(); } }) : null;
+  onChange: () => { if (modalContent.querySelector('[data-official-upgrade], [data-official-gadget]')) renderCharacters(); updateChristmasBadge(); } }) : null;
 // Red dot on the lobby's Christmas button while a gift reward or today's calendar box is waiting.
 function updateChristmasBadge() {
   document.getElementById('official-christmas-open')?.classList.toggle('has-reward', !!officialUi?.christmasReady());
@@ -657,10 +657,11 @@ if (officialUi) { updateChristmasBadge(); setInterval(updateChristmasBadge, 6000
 const officialPowerLevel = () => !IS_OFFICIAL_SEASON ? 1 : goldRushState.ranked ? POWER_MAX : powerOf(betaState.official, betaState.selectedCharacter);
 const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMultiplier(officialPowerLevel())) : base;
 // Engine data for a fighter: power multiplier, and no gadget below power 7 / no transform below power 11.
-function officialActorData() {
+// The player also needs to have bought the gadget, except in ranked (everyone power 11 with gadgets).
+function officialActorData(player = false) {
   if (!IS_OFFICIAL_SEASON) return {};
   const level = officialPowerLevel(), data = { powerMultiplier: powerMultiplier(level) };
-  if (level < GADGET_POWER) data.g = null;
+  if (level < GADGET_POWER || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, betaState.selectedCharacter))) data.g = null;
   if (level < TRANSFORM_POWER) data.t = null;
   return data;
 }
@@ -8053,7 +8054,7 @@ function startBeta6BotCombat(carried = null) {
     bushAt: (x,z)=>activeEventLayout?.bushes.some(r=>insideMapRect(x,z,r)) ?? false,
     onEvent(event) { beta6PendingEvents.push(event); }
   });
-  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...officialActorData() });
+  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...officialActorData(true) });
   for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...officialActorData(), automatic: rankedBotAutomatic(bot) });
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);
@@ -8177,7 +8178,7 @@ function updateBeta6BotCombat(dt) {
     // Every character keeps its ultimate charge through death and respawn.
     const { charge, transformCharge } = beta6PlayerActor;
     world.remove(beta6PlayerActor);
-    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, ...officialActorData() });
+    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, ...officialActorData(true) });
   }
   const hero = beta6PlayerActor;
   const deadline = nativeTime => world.time + Math.max(0, (nativeTime || 0) - clock.elapsedTime);

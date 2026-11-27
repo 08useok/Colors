@@ -12,6 +12,9 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
     { date: '2026.11.27', sections: {
+      new: [
+        { target: '가젯 구매', scope: '정식', text: '캐릭터가 파워 7이 되면 1,000코인으로 가젯을 살 수 있습니다. 이미 파워 7 이상인 캐릭터는 가젯을 그대로 보유하고, 경쟁전에서는 지금처럼 모두 가젯을 씁니다.', lines: [['가젯 획득', '파워 7에 자동 해금', '파워 7부터 1,000코인으로 구매']] },
+      ],
       fix: [
         { target: '사커 킥', text: '내 공격이 같은 팀 봇에게도 맞고, 같은 팀 봇이 나를 공격하던 문제를 수정했습니다. 이제 같은 팀끼리는 서로 피해를 주지 않습니다.' },
       ],
