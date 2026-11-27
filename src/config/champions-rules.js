@@ -34,10 +34,8 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
     const match = openMatches(state).find(m => m.a === character || m.b === character);
     return match ? (match.a === character ? match.b : match.a) : null;
   }
-  // Soccer Kick records rank the final; with none at all, the survival records do.
-  const finalTable = state => games(state.finalStats, Object.keys(state.finalStats)) ? state.finalStats : state.survivalStats;
   function startTournament(state) {
-    const seeds = rank(finalTable(state), state.finalists);
+    const seeds = rank(state.finalStats, state.finalists);
     state.phase = 'tournament'; state.round = 1;
     state.tournament = { seeds, matches: [
       { id: 'semi-1', round: 1, a: seeds[0], b: seeds[3], wins: { a: 0, b: 0 }, games: 0, winner: null },
@@ -78,9 +76,9 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
         }
       }
     } else if (state.phase === 'final') {
-      // 11.27: cut at 18:10 even without new Soccer Kick results, by the cumulative records.
       const all = Object.keys(state.finalStats);
-      const out = rank(finalTable(state), state.finalists).slice(-Math.min(finalCut, state.finalists.length - tournamentSize));
+      if (games(state.finalStats, all) <= state.checkpointGames.soccer) return;
+      const out = rank(state.finalStats, state.finalists).slice(-Math.min(finalCut, state.finalists.length - tournamentSize));
       for (const loser of out) state.eliminations.push({ character: loser, mode: 'soccer', phase: 'final', round: state.round, at: now });
       state.finalists = state.finalists.filter(c => !out.includes(c));
       state.checkpointGames.soccer = games(state.finalStats, all); state.round++;

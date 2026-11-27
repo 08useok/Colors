@@ -107,22 +107,19 @@ assert.equal(again.state.survivalStats.red.wins, 1, 'a ticket counts once');
 Date.now = () => start - 1000;
 await assert.rejects(store.startMainChampions(storage, { mode: 'gemGrab', character: 'red' }), /시작합니다/);
 Date.now = realNow;
-// 11.27: the Soccer Kick final cuts at 18:10 even with no new results, and a late cut keeps the schedule.
+// 11.27: a cut processed late keeps the schedule; the Soccer Kick final still waits for new results.
 {
   const s = R.create();
   s.phase = 'final'; s.round = 1; s.finalists = R.roster.slice(0, 8);
   s.finalStats = Object.fromEntries(s.finalists.map((c, i) => [c, { games: 1, wins: i < 4 ? 1 : 0, losses: i < 4 ? 0 : 1, draws: 0, damage: 1000 - i, kills: 0 }]));
   s.checkpointGames.soccer = 8;
   const due = s.nextEliminationAt = championsCutAt(start + 10 * DAY);
-  R.advance(s, due + 20 * 3600000); // no new games, processed 20 hours late
-  assert.equal(s.finalists.length, 6, 'cut without new Soccer Kick games');
-  assert.deepEqual(s.eliminations.map(e => e.character), R.roster.slice(6, 8), 'cumulative records decide');
+  R.advance(s, due + 3600000);
+  assert.equal(s.finalists.length, 8, 'no new Soccer Kick results: wait');
+  s.finalStats[R.roster[0]].games++; s.finalStats[R.roster[0]].wins++;
+  R.advance(s, due + 20 * 3600000); // new result, processed 20 hours late
+  assert.equal(s.finalists.length, 6);
+  assert.deepEqual(s.eliminations.map(e => e.character), R.roster.slice(6, 8));
   assert.equal(s.nextEliminationAt, due + DAY, 'next cut counts from the scheduled time');
-  R.advance(s, due + DAY); assert.equal(s.phase, 'tournament');
-  assert.deepEqual(s.tournament.seeds, R.roster.slice(0, 4));
-  const t = R.create(); t.phase = 'final'; t.round = 1; t.finalists = R.roster.slice(0, 6); t.finalStats = Object.fromEntries(t.finalists.map(c => [c, { games: 0, wins: 0, losses: 0, draws: 0, damage: 0, kills: 0 }]));
-  t.survivalStats[R.roster[5]] = { games: 3, wins: 3, losses: 0, draws: 0, damage: 0, kills: 0 };
-  t.nextEliminationAt = due; R.advance(t, due);
-  assert(t.finalists.includes(R.roster[5]), 'no Soccer Kick results at all: survival records decide');
 }
 console.log(`PASS main Champions: 17 characters, survival ${day} days incl. swap, Soccer Kick final, duel tournament → champion ${state.champion} (${state.reward.skin}), store checks.`);

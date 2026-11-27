@@ -38,7 +38,7 @@ export const ARCHIVE_TEXT = {
   "pnCh_lavender": {"ko": "라벤더", "en": "Lavender"},
   "pnCh_salmon": {"ko": "살몬", "en": "Salmon"},
   "pn1810_0": {"ko": "챔피언스 일정", "en": "Champions schedule"},
-  "pn1810_1": {"ko": "사커 킥 결승에서는 새 경기 기록이 없는 날에도 매일 18:10에 누적 기록으로 하위 2명이 탈락합니다. 사커 킥 기록이 하나도 없으면 생존전 기록으로 정합니다. 탈락 처리가 늦어져도 다음 탈락 시각은 원래 일정대로 유지되며, 우승은 11월 30일 18:10에 확정됩니다.", "en": "In the Soccer Kick final, the bottom 2 are eliminated by cumulative records at 18:10 every day, even on days with no new matches. With no Soccer Kick records at all, survival records decide. A late cut no longer pushes back the next one, and the champion is decided on November 30 at 18:10."},
+  "pn1810_1": {"ko": "탈락 처리가 늦어지면 그다음 탈락 시각까지 뒤로 밀리던 문제를 수정했습니다. 이제 탈락은 매일 18:10에 처리되고, 늦게 처리되더라도 다음 탈락 시각은 원래 일정대로 유지됩니다.", "en": "Fixed an issue where a late elimination pushed back the following one too. Eliminations are now processed at 18:10 every day, and a late one keeps the next on its original schedule."},
   "pn189_0": {"ko": "체공 무적", "en": "Airborne invulnerability"},
   "pn189_1": {"ko": "공중에 떠 있는 동안에는 피해와 상태이상을 받지 않습니다. 퍼플 궁극기 「독성 대도약」으로 뛰어오른 동안, 살몬의 공격에 맞아 떠 있는 동안, 샤르트뢰즈 CC탄의 띄우기로 떠 있는 동안이 해당합니다. 살몬의 착지 피해와 뜨기 전에 걸린 독 피해는 그대로 들어갑니다.", "en": "Characters in the air take no damage or crowd control: Purple during Toxic Leap, targets lifted by Salmon's attacks, and targets lifted by Chartreuse's CC round. Salmon's landing damage and poison applied before the lift still apply."},
   "pn189_2": {"ko": "체력: 5,800 → 6,800", "en": "Health: 5,800 → 6,800"},
