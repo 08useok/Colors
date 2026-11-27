@@ -46,7 +46,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=34";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=57";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=58";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=79";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -7904,8 +7904,9 @@ function processBeta6CombatEvent(event) {
 }
 
 // 팀전(젬 그랩)에서만 편을 가른다. 나머지 모드는 예전처럼 전원 적이다.
+// Team modes put the player on team a; without it the combat engine treats every bot, ally or not, as an enemy.
 function beta6PlayerTeam() {
-  return ["gemGrab", "chopWood", "knockout"].includes(goldRushState.mode) ? "a" : null;
+  return ["soccer", "gemGrab", "chopWood", "knockout"].includes(goldRushState.mode) ? "a" : null;
 }
 
 // var, not let: the lobby controls can create the button before this line runs.
