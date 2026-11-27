@@ -4,6 +4,7 @@
   "main": "party/server.js",
   "compatibility_date": "2026-06-18",
   "workers_dev": true,
+  "triggers": { "crons": ["10 9 * * *", "15 9 * * *"] },
   "durable_objects": {
     "bindings": [
       {

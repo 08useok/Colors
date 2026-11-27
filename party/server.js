@@ -243,6 +243,12 @@ export class ColorsServer extends Server {
 }
 
 export default {
+  // Champions cuts at 18:10 KST every day (09:10 UTC, again at 09:15 as a backup): runs each event once so a cut does
+  // not wait for the next visitor. Requests do the same work, so a repeated run changes nothing.
+  async scheduled(event, env) {
+    const store = name => env.LeaderboardStore.getByName(name);
+    await Promise.allSettled([store('beta9-champions-global').champions(), store('main-champions-global').mainChampions()]);
+  },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const corsHeaders = {
