@@ -19,7 +19,7 @@ export const RASPBERRY_CHARACTER = {
   // 2026-11-02 emergency 3v3 buff: 2,050 → 2,400; 2026-11-03 2,250 so Chartreuse still wins 240-0.
   vineDamage: 2250,
   vineRadius: .35,
-  vineBindDuration: .6,
+  vineBindDuration: 2.1,
   // Built-in trait: +1.4 s on basic-attack binds only (2.0 s total; 1 s → 1.4 s on 2026-11-07). Ultimates never get it.
   vineTraitBindBonus: 1.4,
   // Six basic hits fully charge the ultimate; the beta 50% basic-charge multiplier does not apply.
@@ -31,8 +31,8 @@ export const RASPBERRY_CHARACTER = {
   basicAttack: {
     name: '덩굴 저격',
     nameEn: 'Vine Snipe',
-    description: '사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 2초 동안 이동을 묶습니다(기본 0.6초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.',
-    descriptionEn: 'Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 2 seconds (0.6 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy.',
+    description: '사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 3.5초 동안 이동을 묶습니다(기본 2.1초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.',
+    descriptionEn: 'Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 3.5 seconds (2.1 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy.',
   },
   ultimate: {
     id: 'vinePrison',

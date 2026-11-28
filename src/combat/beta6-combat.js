@@ -472,7 +472,8 @@ export function createBeta6Combat(definitions, options = {}) {
     const d = a.d, u = a.u;
     shot(a, yaw, ultimate ? (u.speed ?? 8) : (d.surfSpeed ?? 10), ultimate ? u.range : d.surfLength, ultimate ? u.damage : d.surfDamage,
       { kind: 'wave', ultimate, width: ultimate ? u.width : d.surfWidth, ride: ultimate || rooted(a) ? 0 : d.surfDashDistance, spawn: 0 });
-    a.wave = true;
+    // freeMove: Azure is not held in place while its ultimate wave travels (it can move and attack right away).
+    if (!(ultimate && u.freeMove)) a.wave = true;
   }
   function beginUltimate(a, target, resolve) {
     a.charge = 0; a.castCount++;
@@ -687,7 +688,7 @@ export function createBeta6Combat(definitions, options = {}) {
       const reach = stage === 2 ? d.fragmentRange : d.shardRange;
       for (let i = 0; i < count; i++) shot(a, p.yaw + i * Math.PI * 2 / count, speed, reach, damage, { x: p.x, z: p.z, kind: 'crystal', stage, token: p.token, radius: stage === 2 ? .28 : .18 });
     }
-    if (p.kind === 'wave') a.wave = false;
+    if (p.kind === 'wave' && !(p.ultimate && a.u?.freeMove)) a.wave = false;
   }
   // 분석 속박 해제 — 한쪽이 쓰러지거나 사라지면 양쪽 모두 풀어 준다.
   function releaseAnalysis(a) {
@@ -830,7 +831,8 @@ export function createBeta6Combat(definitions, options = {}) {
       a.vx = (a.x - previousX) / dt; a.vz = (a.z - previousZ) / dt; a.angle = yaw;
       const attackDistance = destination === target ? dist : distance(a, target);
       if (circuitDevice && distance(a,circuitDevice)<=range(a)) fire(a,{...circuitDevice,vx:0,vz:0});
-      else if (!(hidden(a) && a.ammo < (a.d.maxAmmo ?? 3)) && !hidden(target,a) && attackDistance <= perceivedRange(a) * (a.id === 'azure' ? (a.d.botFireRangeFactor ?? 1) : 1)) fire(a, target);
+      // botHoldFireOnDashingTarget: wait until a surfing/dashing target lands instead of throwing at where it was.
+      else if (!(a.d.botHoldFireOnDashingTarget && (target.wave || target.dash)) && !(hidden(a) && a.ammo < (a.d.maxAmmo ?? 3)) && !hidden(target,a) && attackDistance <= perceivedRange(a) * (a.id === 'azure' ? (a.d.botFireRangeFactor ?? 1) : 1)) fire(a, target);
     }
     for (const a of actors) if (a.dash) {
       const dash = a.dash;
@@ -872,7 +874,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.kind === 'purpleThorn' && Math.max(Math.abs(p.x), Math.abs(p.z)) > (options.bounds ?? 24) + 1) ended = true;
       const hitWall = !air && !(p.kind === 'wave' && p.ultimate) && !(p.kind === 'orangePeel' && p.returning) && sightBlocked(p.x, p.z, p.radius);
       if (hitWall) { ended = true; p.x = before.x; p.z = before.z; }
-      if (p.kind === 'wave') move(a, p.origin.x + Math.cos(p.yaw) * Math.min(p.traveled, p.ride), p.origin.z + Math.sin(p.yaw) * Math.min(p.traveled, p.ride));
+      if (p.kind === 'wave' && !(p.ultimate && a.u?.freeMove)) move(a, p.origin.x + Math.cos(p.yaw) * Math.min(p.traveled, p.ride), p.origin.z + Math.sin(p.yaw) * Math.min(p.traveled, p.ride));
       if (p.kind === 'electric' && a.devices.some(v => segmentDistance(v, before, p) <= .8 + p.radius)) {
         for (let j = 0; j < a.devices.length - 1; j++) { const from = { ...a.devices[j] }, to = { ...a.devices[j + 1] }; after(j * .18, a, () => {
           for (const b of actors) if (enemies(a, b) && segmentDistance(b, from, to) <= a.u.connectionRadius + .85) { hit(a, b, a.u.connectionDamage, true, 1, true); b.slowUntil = time + d.shockDuration; b.slow = d.shockSlowPercent; control(b, a); }

@@ -15,6 +15,10 @@
 //  - Raspberry (2026-11-07): basic bind 1.6 → 2.0 s (raspberry.js). Chartreuse → Raspberry fell to 238-2, so
 //    Chartreuse shots fly faster (22 → 26) and reload faster (1.2 → 1.1 s): 240-0 again, Red → Chartreuse stays 240-0.
 //  - Chartreuse (2026-11-26): damage 1380 → 1500, enhanced 2760 → 3000, projectile size 0.3 → 0.33 (+10%).
+//  - 2026-11-27: Red punch 2000 → 1700, attack cooldown 0.55 → 0.7 s; Azure health 10500 → 9000, wave length 4 → 6,
+//    wave speed 17 → 20, ride 2 → 3 tiles, ultimate 6000 → 2000 with no knockback and Azure free to move and attack
+//    while it travels (freeMove); Green bot holds fire while its target surfs or dashes (botHoldFireOnDashingTarget); Salmon health 7200 → 7000; Crystal health 6600 → 7500, ultimate windup
+//    1.5 → 1 s, dash speed 28 → 25.2; Blue marble 1080 → 1100; Raspberry base bind 0.6 → 2.1 s (raspberry.js).
 //  - Cyan (2026-11-26): attack windup 0.08 → 0.04 s, attack cooldown 0.35 → 0.3 s (main too).
 //  - Salmon (2026-11-26): lift 2.4 → 1.2 s (targets are invulnerable while lifted), direct hit 2700 → 2300 (Ivory → Salmon 240-0).
 //  - Crimson (2026-11-26): attack cooldown 0.6 → 0.5 s (Crimson → Blue 240-0, Lavender → Crimson stays 240-0).
@@ -33,14 +37,14 @@ export const BETA9_BALANCE = Object.freeze({
   // 11.22: Purple's leap hits 5000 at takeoff and landing; the 16 thorns fly forward in a 60-degree fan until a wall.
   purple: { ultimate: { damage: 5000, projectileRange: 60, projectileSpread: Math.PI / 3 } },
   // 11.22: reload 0.9 → 1.1 s per ammo (beta and official).
-  red: { attackDamage: 2000, reloadDuration: 1.1, attackRange: 4, moveSpeedMultiplier: 1.25, botIdealDistance: 3, ultimate: { damageReduction: .75, duration: 4 } },
+  red: { attackDamage: 1700, attackCooldown: .7, reloadDuration: 1.1, attackRange: 4, moveSpeedMultiplier: 1.25, botIdealDistance: 3, ultimate: { damageReduction: .75, duration: 4 } },
   // Orange's ultimate charges by fixed shares: 10% per orange hit, 5% per juice hit (they add up).
   orange: { maxHealth: 3400, ultimateChargeShare: { bomb: .1, juice: .05 } },
   // Buffs: behind in 3v3.
   // 2026-11-04: faster throw (windup 0.36 → 0.22 s, speed 20 → 26, impact radius 1.75 → 2.3) so Salmon can
   // land hits on Orange (1v1 55-185 → 152-88); the beta page plays the throw clip faster to match.
-  salmon: { maxHealth: 7200, directDamage: 2300, throwSpeed: 26, throwWindup: .22, impactRadius: 2.3, attackCooldown: 1.5, salmonAirborneDuration: 1.2, pursuesWhileLowHealth: true, attackPerceptionMinRange: 7.8 },
-  green: { maxHealth: 9600 },
+  salmon: { maxHealth: 7000, directDamage: 2300, throwSpeed: 26, throwWindup: .22, impactRadius: 2.3, attackCooldown: 1.5, salmonAirborneDuration: 1.2, pursuesWhileLowHealth: true, attackPerceptionMinRange: 7.8 },
+  green: { maxHealth: 9600, botHoldFireOnDashingTarget: true },
   // Mint's three-shot burst fans out: side shots 10% of a right angle (9°) off the aim line.
   // 2026-11-03: faster burst (120 → 80 ms), no windup, 0.55 s between attacks and a 4-unit ultimate
   // (was 7; the field was cast 0.01–0.18 times per 3v3 match).
@@ -61,11 +65,11 @@ export const BETA9_BALANCE = Object.freeze({
   crimson: { maxHealth: 13000, attackCooldown: .5, projectileDodgeChance: .5 },
   // Tanks (Red, Crimson, Azure, Pink) keep fighting at low health; Azure was the only one retreating.
   // Big Wave (11.12): reaches the edge of any arena (80 tiles, the wave ends at the arena boundary), through walls, hitting everyone.
-  azure: { maxHealth: 10500, pursuesWhileLowHealth: true, ultimate: { range: 80, width: 5 } },
-  crystal: { maxHealth: 6600 },
+  azure: { maxHealth: 9000, surfLength: 6, surfSpeed: 20, surfDashDistance: 3, pursuesWhileLowHealth: true, ultimate: { range: 80, width: 5, damage: 2000, knockback: 0, freeMove: true } },
+  crystal: { maxHealth: 7500, ultimate: { motionWindup: 1, dashSpeed: 25.2 } },
   // 11.10 Gold rework: back to a damage dealer. Big ore, faster and wider; split ore skips targets the same attack already hit; projectile defense 1650 -> 900.
   // 11.12: Blue reload 0.5 → 0.3 s per ammo (bottom of the 1v1 gadget runs; Crimson → Blue and Blue → Orange stay 240-0).
-  blue: { reloadDuration: 0.3 },
+  blue: { reloadDuration: 0.3, bulletDamage: 1100 },
   gold: { maxHealth: 7000, stage1Damage: 3400, stage2Damage: 1700, stage3Damage: 850, stage1Speed: 26, stage1Size: 2.6, stage1SplashRadius: 2,
     goldSplitsSkipHitTargets: true, projectileDamageReduction: 900, ultimate: { radius: 4.5 } },
 });
@@ -117,6 +121,20 @@ export function applyBeta9Balance(characters) {
   if (characters.azure) {
     replaceText(characters.azure.ultimate, 'description', [['큰 파도를 전방으로 보내', '큰 파도를 맵 끝까지 폭 5타일로, 벽을 뚫고 보내']]);
     replaceText(characters.azure.ultimate, 'descriptionEn', [['Launches a huge wave', 'Launches a huge 5-wide wave through walls to the edge of the arena']]);
+    replaceText(characters.azure.ultimate, 'description', [['6000 피해와 강한 넉백을 줍니다', '2000 피해를 줍니다']]);
+    replaceText(characters.azure.ultimate, 'descriptionEn', [['dealing 6000 damage and knockback', 'dealing 2000 damage']]);
+    replaceText(characters.azure.ultimate, 'description', [['애저 본인은 이동하지 않습니다.', '파도가 나가는 동안에도 애저는 자유롭게 움직이고 공격할 수 있습니다.']]);
+    replaceText(characters.azure.ultimate, 'descriptionEn', [[' while Azure remains in place.', '; Azure can move and attack freely while it travels.']]);
+    replaceText(characters.azure.basicAttack, 'description', [['4×3타일', '6×3타일'], ['전방 2타일 이동', '전방 3타일 이동']]);
+    replaceText(characters.azure.basicAttack, 'descriptionEn', [['4-by-3-tile', '6-by-3-tile'], ['two tiles forward', 'three tiles forward']]);
+  }
+  if (characters.crystal) {
+    replaceText(characters.crystal.ultimate, 'description', [['1.5초 준비한 뒤', '1초 준비한 뒤']]);
+    replaceText(characters.crystal.ultimate, 'descriptionEn', [['waits 1.5 seconds', 'waits 1 second']]);
+  }
+  if (characters.blue) {
+    replaceText(characters.blue.basicAttack, 'description', [['1080 피해', '1100 피해']]);
+    replaceText(characters.blue.basicAttack, 'descriptionEn', [['1080 damage', '1100 damage']]);
   }
   if (cyan) {
     replaceText(cyan.basicAttack, 'description', [['알약당 700 피해', '알약당 1000 피해'], ['사거리 8.33타일', '사거리 9.5타일']]);
