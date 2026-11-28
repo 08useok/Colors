@@ -1,4 +1,4 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=20261112';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=20261128-2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261128';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
@@ -15,7 +15,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const BASE = window.__WIKI_BASE__ ?? (location.pathname.replace(/\/wiki(?:\.html|\/.*)?$/, "") + "/");
 // 베이스를 뺀 위키 내부 경로 ("/Colors/wiki/shop/" → "/wiki/shop/")
 function wikiPath() {
-  const path = location.pathname.toLowerCase();
+  const path = location.pathname.toLowerCase().replace(/\/index\.html$/, "/");
   const base = BASE.toLowerCase().replace(/\/$/, "");
   return base && path.startsWith(base) ? path.slice(base.length) || "/" : path;
 }
@@ -320,10 +320,10 @@ const setGuide=(id,body,desc)=>Object.assign(guides.find(g=>g.id===id),{body,...
 setGuide('combat',['대부분의 캐릭터는 탄약 3개를 사용하고 캐릭터별 속도로 장전합니다. 살몬은 자동 장전 대신 투척물 회수 규칙을 사용합니다. 일반 공격과 궁극기의 범위·충전은 선택한 버전의 캐릭터 문서를 참고하세요.','Most fighters use three ammo charges and character-specific reloads. Salmon recovers thrown floats instead of automatically reloading. See each fighter’s selected-edition entry for range and charge rules.']);
 setGuide('maps',['벽은 이동과 일반적인 직선 투사체를 막습니다. 물은 걷기를 막지만 투사체와 시야는 통과합니다. 포물선 공격과 이동기의 벽 처리에는 별도 규칙이 있습니다. 베타 녹아웃에는 전용 맵 「물길 협곡」이 연결되어 있습니다.','Walls block movement and ordinary straight projectiles. Water blocks walking but allows projectiles and sight. Lobbed attacks and movement abilities have separate wall rules. Beta Knockout uses the dedicated Waterway Canyon map.']);
 setGuide('modes',['젬 그랩은 젬 확보와 카운트다운을 겨루는 3대3 모드입니다. 녹아웃은 라운드 중 부활 없이 2라운드를 먼저 이기면 승리합니다. 사커 킥은 2골 선승입니다. 쇼다운·쇼다운 +, 찹 우드 등은 선택한 버전에서 제공하는 모드를 확인하세요.','Gem Grab is a 3v3 gem-and-countdown mode. Knockout has no within-round respawns and is won by taking two rounds. Soccer Kick is first to two goals. Check the selected edition for Showdown, Showdown + and Chop Wood.'],['젬 그랩·녹아웃·사커 킥과 쇼다운의 구분입니다.','Gem Grab, Knockout, Soccer Kick and Showdown.']);
-if(edition==='official')setGuide('account',['정식 시즌 1은 별도 저장 영역을 사용하며 파워 1~11을 제공합니다. 파워가 오를 때마다 체력·피해가 2% 증가합니다. 가젯은 파워 7, 변신은 파워 11 조건을 사용합니다. 이 위키의 수치는 파워 1 기준입니다.','Official Season 1 uses a separate save block and power 1–11. Each power step adds 2% health and damage. Gadgets require power 7 and transformations power 11. Wiki stats use power 1.']);
-guides.push({id:'champions',icon:'🏆',title:['챔피언스 · 베타 전용','Champions · Beta only'],desc:['공통 순위·모드 교환·8강 최종전','Shared rankings, mode swaps and the eight-survivor final'],body:[
- '젬 그랩과 녹아웃에 각각 9명씩 배정합니다. 3일 주기로 공통 경기 기록의 승수 → 승률 → 피해량 → 처치 순으로 순위를 정하고, 두 모드에서 한 명씩 탈락합니다. 새 기록이 없으면 탈락을 기다립니다. 3라운드에 생존 그룹을 교환하고, 총 8명이 남으면 사커 킥 최종전을 시작합니다. 우승자 보상은 가젯이며 효과는 미확정입니다. 블랙·화잇은 이 18명 이벤트 명단에 포함되지 않습니다.',
- 'Nine characters start in each of Gem Grab and Knockout. Every three days, shared match records rank wins, win rate, damage and kills; one character per mode is eliminated. Cuts wait when no new results exist. Surviving groups swap in round three. Eight survivors advance to Soccer Kick. The champion reward is a gadget with its effect pending. Black and White are outside this 18-character event roster.'
+if(edition==='official')setGuide('account',['정식 시즌 1은 별도 저장 영역을 사용하며 파워 1~11을 제공합니다. 파워가 오를 때마다 체력·피해가 2% 증가합니다. 가젯은 파워 7부터 1,000코인으로 구매하며, 변신은 파워 11에서 해금됩니다. 이 위키의 수치는 파워 1 기준입니다.','Official Season 1 uses a separate save block and power 1–11. Each power step adds 2% health and damage. Gadgets cost 1,000 coins starting at power 7. Transformations unlock at power 11. Wiki stats use power 1.']);
+guides.push({id:'champions',icon:'🏆',title:['챔피언스 · 베타 전용','Champions · Beta only'],desc:['공통 순위·사커 킥·4강 듀얼','Shared rankings, Soccer Kick and the four-player duels'],body:[
+ '젬 그랩과 녹아웃에서 각 9명이 시작합니다. 승수 → 승률 → 피해량 → 처치 순으로 공통 순위를 매깁니다. 생존전 3라운드에는 모드를 교환합니다. 10명이 남으면 사커 킥 최종전, 4명이 남으면 1대1 듀얼 토너먼트를 진행합니다. 우승 캐릭터는 정식 시즌 1에서 가젯을 먼저 사용할 수 있습니다.',
+ 'Nine characters start in each of Gem Grab and Knockout. Standings are ordered by wins, win rate, damage, and kills. Groups swap modes in survival round three. Soccer Kick starts with ten survivors, and four advance to a one-on-one tournament. The winning character gets early gadget access in Official Season 1.'
 ]});
 guides.push({id:'transform',icon:'✦',title:['변신·가젯 · 개발 버전','Transformations and gadgets · Development'],desc:['메인 시즌 8과 구분되는 베타·정식 시스템','Beta/official systems distinct from main Season 8'],body:[
  `오렌지와 샤르트뢰즈에 변신이 연결되어 있습니다. 변신은 궁극기 ${TRANSFORMS.orange.chargeMultiplier}번 분량으로 충전되고 ${TRANSFORMS.orange.duration}초 유지되며, 공격력 +${TRANSFORM_STATS.damageBonus*100}%, 체력 +${TRANSFORM_STATS.healthBonus*100}%, 피해 감소 ${TRANSFORM_STATS.damageReduction*100}%를 적용합니다. 오렌지는 ${TRANSFORMS.orange.summary}. 샤르트뢰즈는 ${TRANSFORMS.chartreuse.summary}. 정식 개발 버전 가젯: ${Object.entries(GADGETS).map(([id,g])=>`${WIKI_NAMES[id]?.[0]??id} · ${g.name} · ${g.summary} (재사용 ${g.cooldown}초)`).join(' / ')}. 메인 시즌 8에는 이 신규 기능을 반영한 것으로 표시하지 않습니다.`,

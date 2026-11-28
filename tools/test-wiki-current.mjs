@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {wikiCharacters,wikiAttackStats,WIKI_EDITIONS} from '../src/wiki-data/current.js';
+import {wikiCharacters,wikiAttackStats,WIKI_EDITIONS,GADGETS} from '../src/wiki-data/current.js';
 import {BETA_CHARACTERS} from '../src/config/beta-characters.js';
 import {BETA8_COUNTER_CYCLE} from '../src/config/beta8-counter-targets.js';
 const before=JSON.stringify(BETA_CHARACTERS);
+const {black}=wikiCharacters('official');
+assert.deepEqual([black.maxHealth, black.attackDamage, black.attackCooldown],[9000,3000,0.4]);
+assert.equal(wikiCharacters('main').red.attackDamage,2200);
+assert.equal(wikiCharacters('main').salmon.directDamage,2000);
+assert.match(wikiCharacters('main').salmon.basicAttack.description,/2,000 피해/);
+assert.equal(wikiCharacters('beta').red.attackDamage,1700);
+assert.equal(wikiCharacters('official').red.ultimate.duration,2);
+assert.equal(Object.keys(GADGETS).length,20);
 for(const edition of Object.keys(WIKI_EDITIONS)) {
  const characters=wikiCharacters(edition);
- assert.equal(Object.keys(characters).length,edition==='main'?17:20);
- assert.equal(Boolean(characters.black),edition!=='main');
+ assert.equal(Object.keys(characters).length,edition==='main'?17:edition==='beta'?18:20);
+ assert.equal(Boolean(characters.black),edition==='official');
  for(const [id,d]of Object.entries(characters)) {
   const attack=wikiAttackStats(id,d);
   assert(Number.isFinite(d.color)&&Number.isFinite(d.maxHealth)&&attack.damage>0&&attack.range>0,edition+' '+id);
@@ -16,7 +24,7 @@ for(const edition of Object.keys(WIKI_EDITIONS)) {
 assert.equal(JSON.stringify(BETA_CHARACTERS),before,'wiki must not mutate game definitions');
 let source=fs.readFileSync(new URL('../src/wiki.js',import.meta.url),'utf8');
 source=source.replace(/from (["'])(\.\/[^"']+)\1/g,(_,quote,path)=>'from '+quote+new URL('../src/'+path.slice(2),import.meta.url).href+quote);
-source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,openCharacter,openGuide,search};';
+source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,openCharacter,openGuide,search,routeFromPath};';
 for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en']) {
  const elements=new Map();
  function element(selector){
@@ -36,8 +44,12 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches']) {
   const html=wiki[name]();assert(!/NaN|undefined/.test(html),edition+' '+language+' '+name);
  }
+ const initialPath=location.pathname;
+ location.pathname='/Colors/wiki/characters/'+(edition==='official'?'black':'red')+'/index.html';
+ assert.equal(wiki.routeFromPath().character,edition==='official'?'black':'red');
+ location.pathname=initialPath;
  const cards=wiki.renderCharacters();
- assert.equal((cards.match(/class="character-card"/g)??[]).length,edition==='main'?17:20);
+ assert.equal((cards.match(/class="character-card"/g)??[]).length,edition==='main'?17:edition==='beta'?18:20);
  const cycle=BETA8_COUNTER_CYCLE.filter(id=>wikiCharacters(edition)[id]);
  for(const id of Object.keys(wikiCharacters(edition))) {
   wiki.openCharacter(id);
@@ -58,7 +70,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
 }
 for(const id of ['crystal','lavender','salmon','raspberry','black','white']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
- assert(html.includes('../../boot.js?v=20261128'),'new character deep link cache version');
+ assert(html.includes('../../boot.js?v=20261128-2'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=20261128'));
-console.log('PASS: main/beta/official data isolation; 17/20/20 fighters; both languages; five routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=20261128-2'));
+console.log('PASS: main/beta/official data isolation; 17/18/20 fighters; both languages; five routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');

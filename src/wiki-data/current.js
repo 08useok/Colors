@@ -1,18 +1,18 @@
-// Wiki-only snapshot. Main: published master 21877dc; beta/official: development data 2026-11-12.
+// Wiki-only snapshot from the 2026.11.28 main and beta configuration and the official test roster.
 // This file never changes the game configuration.
-export const WIKI_UPDATED="2026.11.12";
+export const WIKI_UPDATED="2026.11.28";
 export const WIKI_EDITIONS={
   "main": [
-    "메인 · 시즌 8 · v1.8.1",
-    "Main · Season 8 · v1.8.1"
+    "메인 · 시즌 8 · v1.8.10",
+    "Main · Season 8 · v1.8.10"
   ],
   "beta": [
-    "베타 · 시즌 9 개발 데이터",
-    "Beta · Season 9 development data"
+    "베타 · 시즌 9 챔피언스",
+    "Beta · Season 9 Champions"
   ],
   "official": [
-    "정식 시즌 1 · 개발 버전",
-    "Official Season 1 · Development"
+    "정식 시즌 1 · 테스트판",
+    "Official Season 1 · Test"
   ]
 };
 export const WIKI_NAMES={
@@ -42,6 +42,80 @@ export const WIKI_NAMES={
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
+  {
+    "version": "v1.8.10",
+    "date": "2026.11.27",
+    "title": [
+      "메인 · 챔피언스 집계 시각",
+      "Main · Champions cut schedule"
+    ],
+    "items": [
+      [
+        "예정된 컷 시각을 기준으로 다음 컷을 계산합니다.",
+        "The next cut is calculated from the scheduled cut time."
+      ]
+    ],
+    "summary": [
+      "메인 · 챔피언스 집계 시각",
+      "Main · Champions cut schedule"
+    ],
+    "impact": [
+      "적용 범위는 각 항목에 표시됩니다.",
+      "Scope is listed on each item."
+    ]
+  },
+  {
+    "version": "v1.8.9",
+    "date": "2026.11.26",
+    "title": [
+      "메인 · 시즌 8 밸런스",
+      "Main · Season 8 balance"
+    ],
+    "items": [
+      [
+        "샤르트뢰즈 기본 피해 1,450, 강화 피해 2,900. 크림슨 공격 간격 0.64초, 살몬 직격 피해 2,000.",
+        "Chartreuse deals 1,450 base and 2,900 enhanced damage. Crimson attacks every 0.64 s, and Salmon deals 2,000 direct damage."
+      ],
+      [
+        "시안 일반 공격 준비 시간 0.04초, 공격 간격 0.3초.",
+        "Cyan basic attacks have a 0.04 s windup and 0.3 s cooldown."
+      ]
+    ],
+    "summary": [
+      "메인 · 시즌 8 밸런스",
+      "Main · Season 8 balance"
+    ],
+    "impact": [
+      "적용 범위는 각 항목에 표시됩니다.",
+      "Scope is listed on each item."
+    ]
+  },
+  {
+    "version": "BETA 9",
+    "date": "2026.11.28",
+    "title": [
+      "베타·정식 테스트 밸런스",
+      "Beta and official test balance"
+    ],
+    "items": [
+      [
+        "애저 체력 9,000. 빅 웨이브는 피해 2,000을 주며 파도가 나가는 동안 이동하고 공격할 수 있습니다.",
+        "Azure has 9,000 health. Big Wave deals 2,000 damage, and Azure can move and attack while the wave travels."
+      ],
+      [
+        "레드 펀치 피해 1,700, 살몬 체력 7,000, 크리스탈 체력 7,500, 블루 구슬 피해 1,100.",
+        "Red punches deal 1,700 damage, Salmon has 7,000 health, Crystal has 7,500 health, and Blue marbles deal 1,100 damage."
+      ]
+    ],
+    "summary": [
+      "베타·정식 테스트 밸런스",
+      "Beta and official test balance"
+    ],
+    "impact": [
+      "적용 범위는 각 항목에 표시됩니다.",
+      "Scope is listed on each item."
+    ]
+  },
   {
     "version": "v1.8.1",
     "date": "2026.11.11",
@@ -73,8 +147,8 @@ export const CURRENT_WIKI_PATCHES=[
     ],
     "items": [
       [
-        "젬 그랩·녹아웃 각 9명으로 시작해 8명이 남으면 사커 킥 최종전으로 진행합니다. 전체 플레이어 공통 기록으로 순위를 매깁니다.",
-        "Gem Grab and Knockout begin with nine characters each; eight survivors advance to Soccer Kick. Rankings use shared player records."
+        "젬 그랩과 녹아웃에서 각 9명으로 시작합니다. 10명이 남으면 사커 킥으로 넘어가고, 4명이 남으면 1대1 듀얼 토너먼트를 진행합니다.",
+        "Gem Grab and Knockout start with nine characters each. Soccer Kick begins at ten survivors, followed by a one-on-one tournament at four."
       ],
       [
         "3라운드부터 두 모드의 생존 캐릭터를 교환합니다. 우승 보상은 가젯이며 구체 효과는 미확정입니다.",
@@ -1254,6 +1328,167 @@ export const TRANSFORM_STATS={
   "damageReduction": 0.1
 };
 export const GADGETS={
+  "red": {
+    "name": "기절 펀치",
+    "cooldown": 16,
+    "kind": "stunShot",
+    "range": 4,
+    "width": 1,
+    "stunDuration": 1,
+    "summary": "조준한 방향으로 4타일 직선 충격파를 날려 처음 맞은 적을 1초 동안 기절시킵니다. 탄약을 쓰지 않고 피해는 없으며 벽을 통과하지 않습니다."
+  },
+  "green": {
+    "name": "비열한 부메랑",
+    "cooldown": 12,
+    "kind": "empowerAttack",
+    "effect": "returnMark",
+    "markDuration": 3,
+    "bonusDamage": 700,
+    "slowPercent": 0.3,
+    "slowDuration": 1.5,
+    "summary": "다음 일반 공격의 나가는 부메랑이 적중하면 3초 표식을 남깁니다. 돌아오는 부메랑으로 다시 맞히면 추가 피해 700과 1.5초간 이동속도 30% 감소를 줍니다. 공격당 적 한 명에게 추가 효과 1회."
+  },
+  "blue": {
+    "name": "오토 트래커",
+    "cooldown": 11,
+    "kind": "autoFire",
+    "duration": 3,
+    "maxShots": 2,
+    "detectRange": 10,
+    "homingTurnRate": 4,
+    "damageBonus": 0.1,
+    "summary": "3초 동안 10타일 안의 가장 가까운 적에게 일반 공격을 자동으로 최대 2발 쏩니다. 구슬은 움직이는 적을 향해 궤도를 조금씩 고치고 피해가 10% 늘어납니다. 탄약은 일반 공격과 같이 쓰고, 벽 너머의 적은 조준하지 않으며 구슬도 벽을 통과하지 않습니다."
+  },
+  "orange": {
+    "name": "껍질 보호",
+    "cooldown": 15,
+    "kind": "guard",
+    "duration": 3,
+    "damageReduction": 0.3,
+    "summary": "3초 동안 받는 피해가 30% 줄어듭니다."
+  },
+  "yellow": {
+    "name": "전선 연결",
+    "cooldown": 11,
+    "kind": "empowerAttack",
+    "effect": "chain",
+    "chainRange": 6,
+    "chainDamage": 0.4,
+    "summary": "다음 전기구슬이 적중하면 6타일 안의 가장 가까운 다른 적에게 전류가 이어져 원래 피해의 40%를 줍니다. 둔화는 처음 맞은 적에게만 걸립니다."
+  },
+  "purple": {
+    "name": "독 농축",
+    "cooldown": 11,
+    "kind": "empowerAttack",
+    "effect": "poisonBoost",
+    "poisonBonus": 1,
+    "summary": "다음 독침 공격의 독 지속시간이 1초 늘어납니다. 독 피해는 그대로이고 중첩되지 않습니다."
+  },
+  "pink": {
+    "name": "비상 하트",
+    "cooldown": 18,
+    "kind": "allyGuard",
+    "radius": 5,
+    "duration": 2.5,
+    "damageReduction": 0.35,
+    "summary": "자신과 5타일 안 아군이 2.5초 동안 받는 피해를 35% 줄입니다. 같은 종류의 가젯 보호는 중첩되지 않습니다."
+  },
+  "crimson": {
+    "name": "인파이터",
+    "cooldown": 14,
+    "kind": "dash",
+    "distance": 4,
+    "summary": "조준한 방향으로 4타일 빠르게 이동합니다. 벽을 통과하지 않으며 피해·무적 효과는 없습니다."
+  },
+  "gold": {
+    "name": "돈 뿌리기",
+    "cooldown": 19,
+    "kind": "coinFan",
+    "count": 5,
+    "spread": 1.5707963267948966,
+    "range": 6,
+    "speed": 22,
+    "damage": 600,
+    "summary": "전방 90도로 동전 5개를 던집니다. 사거리 6타일, 피해 600이며 대상당 1회만 맞습니다. 실제 코인과 계정 기록은 소모하지 않습니다."
+  },
+  "ivory": {
+    "name": "스푼 튕기기",
+    "cooldown": 19,
+    "kind": "parry",
+    "duration": 1.2,
+    "damage": 600,
+    "range": 7,
+    "speed": 24,
+    "summary": "1.2초 안에 처음 닿는 직선 투사체 1개를 막고 발사자 쪽으로 피해 600의 반격탄을 보냅니다. 근접·장판·포물선 공격은 막지 않습니다."
+  },
+  "chartreuse": {
+    "name": "행운의 안전모",
+    "cooldown": 16,
+    "kind": "guard",
+    "duration": 3,
+    "damageReduction": 0.25,
+    "summary": "3초 동안 받는 피해를 25% 줄입니다. 추가 피해나 군중 제어 효과는 없습니다."
+  },
+  "cyan": {
+    "name": "압력 배출",
+    "cooldown": 13,
+    "kind": "radialPush",
+    "radius": 4,
+    "knockback": 30,
+    "duration": 6,
+    "summary": "6초 동안 주변에 압력 장을 펼쳐 4타일 안에 들어온 적을 30타일 밀어냅니다. 벽을 넘어 밀지 않으며 피해는 없습니다."
+  },
+  "mint": {
+    "name": "급속 냉각",
+    "cooldown": 13,
+    "kind": "empowerAttack",
+    "effect": "rapidFreeze",
+    "iceBonus": 2,
+    "summary": "다음 일반 공격이 처음 적중한 대상에게 얼음 수치 2를 추가합니다. 공격 하나당 대상별 1회이며 피해는 늘지 않습니다."
+  },
+  "azure": {
+    "name": "비상 부표",
+    "cooldown": 18,
+    "kind": "allyGuard",
+    "radius": 6,
+    "duration": 4,
+    "damageReduction": 0.2,
+    "summary": "자신과 6타일 안 아군이 4초 동안 받는 피해를 20% 줄입니다. 같은 종류의 가젯 보호는 중첩되지 않습니다."
+  },
+  "crystal": {
+    "name": "결정 방벽",
+    "cooldown": 19,
+    "kind": "absorbShield",
+    "duration": 3,
+    "health": 1800,
+    "summary": "3초 동안 피해 1800을 흡수하는 개인 보호막을 만듭니다. 지형 벽은 생성하지 않으며, 재사용 시 남은 보호막과 중첩되지 않습니다."
+  },
+  "lavender": {
+    "name": "향수 역풍",
+    "cooldown": 15,
+    "kind": "radialPush",
+    "radius": 3,
+    "knockback": 2,
+    "summary": "3타일 안의 적을 2타일 밀어냅니다. 사거리·피해·둔화는 추가하지 않으며 벽을 넘겨 밀지 않습니다."
+  },
+  "salmon": {
+    "name": "장거리 캐스팅",
+    "cooldown": 13,
+    "kind": "empowerUltimate",
+    "effect": "longCast",
+    "rangeMultiplier": 1.25,
+    "speedMultiplier": 1.35,
+    "summary": "다음 궁극기의 투척 사거리가 25%, 투척 속도가 35% 증가합니다. 포획 범위·피해·포획 시간은 그대로입니다."
+  },
+  "raspberry": {
+    "name": "뿌리 도약",
+    "cooldown": 11,
+    "kind": "dash",
+    "distance": 4,
+    "hopHeight": 1.2,
+    "hopDuration": 0.28,
+    "summary": "조준한 방향으로 4타일 도약해 자리를 옮깁니다. 벽을 넘지 못하고 속박 중에는 사용할 수 없습니다. 피해·무적 효과는 없습니다."
+  },
   "black": {
     "name": "그림자 걸음",
     "cooldown": 14,
@@ -1263,7 +1498,7 @@ export const GADGETS={
   },
   "white": {
     "name": "벌레 떼",
-    "cooldown": 18,
+    "cooldown": 21,
     "kind": "empowerAttack",
     "effect": "bugs",
     "bugs": 5,
@@ -1272,79 +1507,22 @@ export const GADGETS={
 };
 const editions={
   "main": {
-    "lavender": {
-      "maxHealth": 6000,
-      "moveSpeedMultiplier": 1,
-      "attackCooldown": 0.9,
-      "reloadDuration": 1.2,
-      "maxAmmo": 3,
-      "attackRange": 9,
-      "sprayAngle": 1.0471975511965976,
-      "spraySpeed": 20,
-      "sprayDuration": 1.5,
-      "sprayTickInterval": 0.5,
-      "sprayDamage": 1100,
-      "description": "향수 분사로 전방을 압박하고 넓은 향기 장판으로 적의 이동을 방해하는 캐릭터입니다.",
-      "basicAttack": {
-        "name": "향수 스프레이",
-        "description": "전방 9타일·60도 범위에 향수를 분사합니다. 가까울수록 틱 간격이 0.25초, 지속시간이 0.75초까지 짧아지고, 최대 사거리에서는 0.5초 간격·1.5초 지속입니다. 첫 적중 거리로 간격과 지속시간을 정하며 최대 3회 적중합니다. 틱 피해는 근거리 0~3타일 1100, 중거리 3타일 초과~6타일 1375, 원거리 6타일 초과~9타일 1650으로 고정되며, 적중당 궁극기를 0.5칸 충전합니다.",
-        "descriptionEn": "Sprays perfume in a 9-tile, 60-degree fan. Nearby mist lasts 0.75 seconds and ticks every 0.25 seconds; at maximum range it lasts 1.5 seconds and ticks every 0.5 seconds. Timing is fixed at first contact, with up to three hits. Each hit deals fixed damage by current distance band: 1100 at 0–3 tiles, 1375 at over 3–6 tiles, and 1650 at over 6–9 tiles and grants 0.5 ultimate charge."
-      },
-      "special": {
-        "id": "fragranceField",
-        "name": "향기 장판",
-        "description": "자신을 따라다니는 반경 6타일의 향기 장판을 6초 동안 생성합니다. 장판 안 적은 70% 느려지고 매초 975 피해를 받습니다.",
-        "radius": 6,
-        "duration": 6,
-        "tickInterval": 1,
-        "damagePerSecond": 975,
-        "slowPercent": 0.7,
-        "chargeRequired": 1,
-        "rechargePerHit": 0.025,
-        "motionWindup": 0.24
-      },
-      "sprayDistanceDamageBonus": 0.5,
-      "basicUltimateChargeMultiplier": 0.5,
-      "attackWindup": 0.12,
-      "sprayCloseTickInterval": 0.25,
-      "sprayDamageBands": [
-        {
-          "maxRange": 3,
-          "multiplier": 1
-        },
-        {
-          "maxRange": 6,
-          "multiplier": 1.25
-        },
-        {
-          "maxRange": 9,
-          "multiplier": 1.5
-        }
-      ],
-      "projectileDodgeDuration": 0.28,
-      "projectileDodgeSpeedMultiplier": 1,
-      "projectileDodgeDetectionRange": 20,
-      "projectileDodgeThreatOnly": true,
-      "projectileDodgeCooldown": 0.9,
-      "projectileDodgeChance": 0.5,
-      "color": 11832296
-    },
     "red": {
       "color": 16711680,
-      "maxHealth": 9000,
+      "maxHealth": 8000,
       "attackType": "punch",
-      "reloadDuration": 0.9,
+      "reloadDuration": 1.1,
       "attackCooldown": 0.55,
       "attackRange": 5.5,
       "ultimate": {
-        "id": "redGuard",
         "name": "레드 가드",
-        "description": "8초 동안 피해를 60% 감소시키는 보호막을 생성합니다. 피해를 받을 때마다 궁극기가 2칸 충전됩니다.",
-        "nameEn": "Red Guard",
-        "descriptionEn": "Creates a shield that reduces damage taken by 60% for 8 seconds. Taking a hit charges 2 ultimate units.",
         "duration": 8,
         "damageReduction": 0.6,
         "chargeRequired": 7,
+        "id": "redGuard",
+        "description": "8초 동안 피해를 60% 감소시키는 보호막을 생성합니다. 피해를 받을 때마다 궁극기가 2칸 충전됩니다.",
+        "nameEn": "Red Guard",
+        "descriptionEn": "Creates a shield that reduces damage taken by 60% for 8 seconds. Taking a hit charges 2 ultimate units.",
         "motionWindup": 0.16
       },
       "moveSpeedMultiplier": 1.15,
@@ -1357,7 +1535,7 @@ const editions={
       "maxAmmo": 3,
       "attackHalfAngle": 0.7853981633974483,
       "attackWidthMultiplier": 1.2941176470588236,
-      "attackDamage": 2400,
+      "attackDamage": 2200,
       "attackCount": 2,
       "attackIntervalMs": 240,
       "description": "레드는 TV에 나오는 복싱 선수입니다. 하지만 때로는 무식해서 펀치를 잘 못 때리죠.",
@@ -1403,15 +1581,15 @@ const editions={
         0.4363323129985824
       ],
       "ultimate": {
-        "id": "hidingBush",
         "name": "은신 수풀",
-        "description": "자신의 위치에 3타일 크기의 수풀을 소환해 최대 10초 동안 그 안에 숨습니다. 공격하면 3초간 노출됩니다.",
-        "nameEn": "Hiding Bush",
-        "descriptionEn": "Summons a 3-tile bush at your feet and hides inside it for up to 10 seconds. Attacking exposes you for 3 seconds.",
-        "chargeRequired": 7,
         "radius": 1.5,
         "duration": 10,
         "revealDuration": 3,
+        "chargeRequired": 7,
+        "id": "hidingBush",
+        "description": "자신의 위치에 3타일 크기의 수풀을 소환해 최대 10초 동안 그 안에 숨습니다. 공격하면 3초간 노출됩니다.",
+        "nameEn": "Hiding Bush",
+        "descriptionEn": "Summons a 3-tile bush at your feet and hides inside it for up to 10 seconds. Attacking exposes you for 3 seconds.",
         "motionWindup": 0.18
       },
       "walk": {
@@ -1448,13 +1626,21 @@ const editions={
       "bulletRange": 20,
       "bulletSpeed": 68.75,
       "ultimate": {
+        "id": "blueDash",
         "name": "돌진",
-        "damage": 1600,
+        "description": "빠르게 굴러 이동하며 벽에 부딪히면 튕겨 나갑니다. 경로의 적에게 피해와 넉백을 주고, 궁극기 준비·구르기 중 받는 피해가 70% 감소합니다. 종료·중단 시 보호막이 해제됩니다. 궁극기 5회 적중으로 다음 궁극기를 충전합니다.",
+        "nameEn": "Ricochet Dash",
+        "descriptionEn": "Rolls forward, bouncing off walls and damaging and knocking back enemies. Takes 70% less damage during preparation and rolling; the shield ends when the ultimate ends or is interrupted. Five ultimate hits recharge the next ultimate.",
+        "damage": 2000,
         "speed": 24,
         "duration": 1.15,
         "hitRadius": 1.2,
-        "chargeRequired": 4,
-        "rechargePerHit": 0.33
+        "chargeRequired": 2.5,
+        "rechargePerHit": 0.5,
+        "motionWindup": 0.12,
+        "damageReduction": 0.7,
+        "invulnerableDuringDash": false,
+        "guardDuringPreparation": true
       },
       "moveSpeedMultiplier": 1,
       "walk": {
@@ -1515,7 +1701,7 @@ const editions={
       "reloadDuration": 1,
       "attackCooldown": 0.35,
       "bombDamage": 750,
-      "bombSplashDamage": 1170,
+      "bombSplashDamage": 1000,
       "bombRange": 9,
       "bombSpeed": 22,
       "bombSplashCount": 5,
@@ -1579,30 +1765,30 @@ const editions={
     },
     "yellow": {
       "color": 16776960,
-      "maxHealth": 5800,
+      "maxHealth": 6800,
       "attackType": "electric",
       "reloadDuration": 0.9,
       "attackCooldown": 0.3,
-      "attackDelay": 0.12,
-      "electricDamage": 2200,
-      "electricRange": 12,
-      "electricSpeed": 16,
-      "shockSlowPercent": 0.25,
+      "attackDelay": 0,
+      "electricDamage": 2700,
+      "electricRange": 14,
+      "electricSpeed": 30,
+      "shockSlowPercent": 0.4,
       "shockDuration": 3,
       "ultimate": {
-        "id": "electricCircuit",
         "name": "전기 회로",
-        "description": "장치를 목표 지점으로 던지고 0.35초 설치 대기 후 사용할 수 있습니다. 장치가 2개 이상일 때 일반 공격으로 맞히면 설치 순서대로 전기가 흐르며 구간당 1500 피해를 줍니다.",
-        "nameEn": "Electric Circuit",
-        "descriptionEn": "Places a device anywhere. With two or more devices, hit one with a basic attack to power a three-second circuit that damages enemies along each connection.",
         "chargeRequired": 2,
         "maxDevices": 4,
-        "duration": null,
         "circuitDuration": 3,
         "connectionDamage": 1500,
         "connectionRadius": 0.7,
         "deviceThrowSpeed": 14,
         "deviceInstallDelay": 0.35,
+        "id": "electricCircuit",
+        "description": "장치를 목표 지점으로 던지고 0.35초 설치 대기 후 사용할 수 있습니다. 장치가 2개 이상일 때 일반 공격으로 맞히면 설치 순서대로 전기가 흐르며 구간당 1500 피해를 줍니다.",
+        "nameEn": "Electric Circuit",
+        "descriptionEn": "Places a device anywhere. With two or more devices, hit one with a basic attack to power a three-second circuit that damages enemies along each connection.",
+        "duration": null,
         "motionWindup": 0.24
       },
       "moveSpeedMultiplier": 1,
@@ -1617,46 +1803,49 @@ const editions={
       "descriptionEn": "Yellow is an ordinary electrician who joined the tournament to cover his rent.",
       "basicAttack": {
         "name": "찌릿찌릿 전기구슬",
-        "description": "전기구슬을 날립니다. 맞은 캐릭터는 이동속도가 대폭 감소됩니다. 그래서 적군이 자꾸 피하는 거군요! 적중 시 3초 동안 이동속도를 25% 감소시킵니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
+        "description": "전기구슬을 날립니다. 맞은 캐릭터는 이동속도가 대폭 감소됩니다. 그래서 적군이 자꾸 피하는 거군요! 적중 시 3초 동안 이동속도를 40% 감소시킵니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
         "nameEn": "Zappy Orb",
-        "descriptionEn": "Fires an electric orb. Anyone hit is slowed sharply, which is why enemies keep dodging it. Hits slow enemies by 25% for 3 seconds. Basic hits grant 50% of the previous ultimate charge."
+        "descriptionEn": "Fires an electric orb. Anyone hit is slowed sharply, which is why enemies keep dodging it. Hits slow enemies by 40% for 3 seconds. Basic hits grant 50% of the previous ultimate charge."
       },
       "botTargetCircuitDevices": true,
       "botAvoidLandingZones": true,
       "botLandingDodgeSpeedMultiplier": 2,
       "basicUltimateChargeMultiplier": 0.5,
-      "attackWindup": 0.12,
+      "attackWindup": 0,
       "botGroundAttackSpacing": 1,
       "projectileDodgeDuration": 0.28,
       "projectileDodgeSpeedMultiplier": 1,
       "projectileDodgeDetectionRange": 20,
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
-      "projectileDodgeChance": 0.5
+      "projectileDodgeChance": 0.5,
+      "electricRadius": 0.5,
+      "botCircuitOnlyOnEnemies": true
     },
     "cyan": {
       "color": 1044734,
-      "maxHealth": 6200,
+      "maxHealth": 7000,
       "attackType": "spreadLine",
       "reloadDuration": 0.8,
-      "attackCooldown": 0.35,
-      "spreadLineDamage": 700,
-      "spreadLineRange": 8.33,
+      "attackCooldown": 0.3,
+      "spreadLineDamage": 900,
+      "spreadLineRange": 9.5,
       "spreadLineSpeed": 18,
       "spreadLineCount": 6,
       "spreadLineSpacing": 0.75,
       "ultimate": {
-        "id": "galeStrike",
         "name": "질풍 강타",
-        "description": "전방으로 강풍을 발사해 5200 피해를 주고 적을 강하게 밀쳐냅니다. 필요한 궁극기 충전은 1.5칸이며 일반 공격 3회 적중으로 충전합니다.",
-        "nameEn": "Gale Strike",
-        "descriptionEn": "Launches a gust forward, dealing 5200 damage and strong knockback. Requires 1.5 ultimate charge units (three basic hits).",
         "damage": 5200,
-        "range": 10,
-        "projectileRadius": 4,
+        "range": 10.5,
+        "width": 10,
         "speedMultiplier": 1.6666666666666667,
         "knockback": 8,
         "chargeRequired": 1.5,
+        "id": "galeStrike",
+        "description": "전방으로 강풍을 발사해 5200 피해를 주고 적을 강하게 밀쳐냅니다. 필요한 궁극기 충전은 1.5칸이며 일반 공격 3회 적중으로 충전합니다.",
+        "nameEn": "Gale Strike",
+        "descriptionEn": "Launches a gust forward, dealing 5200 damage and strong knockback. Requires 1.5 ultimate charge units (three basic hits).",
+        "projectileRadius": 4,
         "motionWindup": 0.2
       },
       "moveSpeedMultiplier": 1,
@@ -1672,12 +1861,12 @@ const editions={
       "descriptionEn": "Cyan lives an ordinary life, but something about him is off. Was every product at his old company this strange?",
       "basicAttack": {
         "name": "압축 알약",
-        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 700 피해, 사거리 8.33타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
+        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 900 피해, 사거리 9.5타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
         "nameEn": "Compressed Pill",
-        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 700 damage with a 8.33-tile range and grants 0.5 ultimate charge per hit."
+        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 900 damage with a 9.5-tile range and grants 0.5 ultimate charge per hit."
       },
       "basicUltimateChargeMultiplier": 0.5,
-      "attackWindup": 0.08,
+      "attackWindup": 0.04,
       "botKnockbackUltimateTankRange": 5,
       "fullUltimateKnockback": true,
       "projectileDodgeDuration": 0.28,
@@ -1731,11 +1920,11 @@ const editions={
       "ultimate": {
         "id": "toxicLeap",
         "name": "독성 대도약",
-        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 1000 피해를 주고, 중앙에서 가시 16발을 사방으로 발사합니다. 가시는 사거리 10타일, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
+        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 5000 피해를 주고, 중앙에서 가시 16발을 바라보는 방향 60도 부채꼴로 발사합니다. 가시는 벽에 닿을 때까지 날아가고, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
         "nameEn": "Toxic Leap",
-        "descriptionEn": "On takeoff and landing, instantly deals 1000 damage within 3.5 tiles and fires 16 thorns from the center. Each thorn deals 550 damage with 10-tile range; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
+        "descriptionEn": "On takeoff and landing, instantly deals 5000 damage within 3.5 tiles and fires 16 thorns forward in a 60-degree fan. Each thorn flies until it hits a wall and deals 550 damage; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
         "chargeRequired": 2,
-        "damage": 1000,
+        "damage": 5000,
         "range": 12,
         "radius": 3.5,
         "duration": 0.8,
@@ -1744,9 +1933,10 @@ const editions={
         "projectileCount": 16,
         "projectileSpeed": 14,
         "projectileRadius": 0.14,
-        "projectileRange": 10,
+        "projectileRange": 60,
         "projectileDamage": 550,
-        "rechargePerHit": 0.25
+        "rechargePerHit": 0.25,
+        "projectileSpread": 1.0471975511965976
       },
       "purpleUltimateEnabled": true,
       "basicUltimateChargeMultiplier": 1,
@@ -1771,15 +1961,17 @@ const editions={
       "healCircleDamage": 2200,
       "healCircleHeal": 1400,
       "ultimate": {
-        "id": "encore",
         "name": "앙코르!",
+        "reviveHealthRatio": 0.4,
+        "duration": 12,
+        "reviveDelay": 3,
+        "invulnerabilityDuration": 2,
+        "radius": 8,
+        "chargeRequired": 12,
+        "id": "encore",
         "description": "반경 8타일 안의 모든 아군에게 12초 동안 부활 효과를 부여합니다. 효과를 받은 아군이 사망하면 그 자리에서 체력 40%와 2초 무적으로 부활하며, 이미 쓰러진 아군은 즉시 부활합니다.",
         "nameEn": "Encore!",
         "descriptionEn": "Grants every ally within 8 tiles a 12-second revival effect. If an affected ally falls, they revive in place at 40% health with 2 seconds of invulnerability; already-fallen allies revive immediately.",
-        "chargeRequired": 12,
-        "radius": 8,
-        "reviveHealthRatio": 0.4,
-        "invulnerabilityDuration": 2,
         "motionWindup": 0.26
       },
       "moveSpeedMultiplier": 1.3,
@@ -1815,7 +2007,7 @@ const editions={
       "maxHealth": 10500,
       "attackType": "punchCombo",
       "reloadDuration": 0.9,
-      "attackCooldown": 0.74,
+      "attackCooldown": 0.64,
       "moveSpeedMultiplier": 1.4,
       "attackRange": 3,
       "attackDamage": 1333.3333333333333,
@@ -1829,11 +2021,14 @@ const editions={
       ],
       "ultimate": {
         "name": "KO 스트레이트",
+        "damage": 6750,
+        "size": 6,
+        "knockback": 1,
+        "chargeRequired": 3,
         "description": "엄청난 펀치를 날립니다. 너무 강한 펀치를 날린 나머지 벽도 부서지고 적도 밀려납니다.",
         "nameEn": "KO Straight",
         "descriptionEn": "Throws a monstrous punch. It lands so hard that walls break and enemies are shoved away.",
-        "motionWindup": 0.22,
-        "damage": 6750
+        "motionWindup": 0.22
       },
       "walk": {
         "cycleSpeed": 9,
@@ -1891,15 +2086,17 @@ const editions={
       "projectileRadius": 0.2,
       "maxChargePerAttack": 6,
       "ultimate": {
-        "id": "malfunctionZone",
         "name": "고장 지대",
+        "damage": 0,
+        "radius": 6,
+        "duration": 4,
+        "delay": 0.2,
+        "chargeRequired": 6,
+        "id": "malfunctionZone",
         "description": "자신의 위치에 반경 6타일 장판을 소환합니다. 장판은 4초 동안 자신을 따라다니며 적의 공격을 막고 이동속도를 50% 감소시킵니다. 설치 대기는 0.2초이며, 장판 안 적에게 1초마다 138 피해를 줍니다.",
         "nameEn": "Malfunction Zone",
         "descriptionEn": "Summons a 6-tile radius field on Gold that follows for 4 seconds. Enemies inside cannot attack and move 50% slower. Activates after 0.2 seconds and deals 138 damage to enemies inside every 1 seconds.",
         "castRange": 0,
-        "radius": 6,
-        "duration": 4,
-        "delay": 0.2,
         "followsCaster": true,
         "tickDamage": 138,
         "tickInterval": 1,
@@ -1944,14 +2141,14 @@ const editions={
       "iceCreamZoneDuration": 4,
       "iceCreamZoneTickInterval": 1,
       "ultimate": {
-        "id": "groupOrder",
         "name": "단체 주문",
+        "patternRadius": 3.5,
+        "castRange": 20,
+        "chargeRequired": 3,
+        "id": "groupOrder",
         "description": "0~20타일 안의 조준한 위치를 중심으로 중앙과 대각선 네 방향에 아이스크림 5개를 던집니다. 착탄 피해는 2400, 장판 피해는 1초마다 2600입니다. 장판 피해는 중첩되지 않습니다. 궁극기로 발생한 공격 피해가 25% 증가합니다. 겹친 착탄 피해는 대상당 한 번만 받습니다.",
         "nameEn": "Group Order",
         "descriptionEn": "Aims the center within 20 tiles, including at your feet, and throws five ice creams in a diagonal pattern. Each deals 2400 impact damage and leaves a non-stacking zone dealing 2600 damage every 1 seconds. Damage from this ultimate is increased by 25%. Overlapping impacts damage each target only once.",
-        "castRange": 20,
-        "patternRadius": 3.5,
-        "chargeRequired": 3,
         "rechargePerHit": 0.1,
         "motionWindup": 0.28,
         "damageMultiplier": 1.25
@@ -1992,16 +2189,16 @@ const editions={
       "moveSpeedMultiplier": 1,
       "chartreuseRange": 9.5,
       "chartreuseSpeed": 22,
-      "chartreuseDamage": 1320,
-      "chartreuseEnhancedDamage": 2640,
+      "chartreuseDamage": 1450,
+      "chartreuseEnhancedDamage": 2900,
       "ultimate": {
-        "id": "clearMind",
         "name": "49% 정신 차림",
+        "duration": 6,
+        "chargeRequired": 4,
+        "id": "clearMind",
         "description": "6초 동안 무탄이 사라지고 세 탄환이 동일 확률로 등장합니다. 궁극기로 발생한 공격 피해가 25% 증가합니다.",
         "nameEn": "49% Clear Mind",
         "descriptionEn": "For 6 seconds, blank rounds are removed and the other three appear equally. Damage from this ultimate is increased by 25%.",
-        "chargeRequired": 4,
-        "duration": 6,
         "motionWindup": 0.18,
         "damageMultiplier": 1.25
       },
@@ -2020,7 +2217,7 @@ const editions={
         "nameEn": "What Attack?",
         "descriptionEn": "Fires one random round: enhanced, CC, plague, or blank. Basic hits grant 50% of the previous ultimate charge."
       },
-      "projectileSize": 0.3,
+      "projectileSize": 0.33,
       "projectileDodgeDuration": 0.12,
       "projectileDodgeSpeedMultiplier": 3,
       "projectileDodgeDetectionRange": 20,
@@ -2040,13 +2237,13 @@ const editions={
     },
     "mint": {
       "color": 10026972,
-      "maxHealth": 6600,
+      "maxHealth": 7000,
       "attackType": "mintIce",
       "reloadDuration": 1.15,
       "attackCooldown": 0.75,
       "moveSpeedMultiplier": 1.05,
       "maxAmmo": 3,
-      "iceBulletDamage": 1000,
+      "iceBulletDamage": 1100,
       "iceBulletRange": 10,
       "iceBulletSpeed": 20,
       "burstCount": 3,
@@ -2055,15 +2252,21 @@ const editions={
       "freezeThreshold": 100,
       "freezeDuration": 2,
       "ultimate": {
+        "id": "iceCreamField",
         "name": "아이스크림 장판",
+        "description": "지정한 위치에 10초 동안 반경 9타일의 얼음 장판을 생성합니다. 장판 위의 적은 중심에서 바깥으로 밀려나며, 미는 속도는 초당 3.2타일에서 시작해 매초 0.6씩 빨라집니다. 매초 563 피해와 얼음 수치 5를 받습니다. 얼어 있는 적은 밀리지 않으며 벽을 넘지 않습니다.",
+        "nameEn": "Ice Cream Field",
+        "descriptionEn": "Creates a 9-tile ice field for 10 seconds. Enemies on it are pushed outward from the centre, starting at 3.2 tiles per second and speeding up by 0.6 each second. They take 563 damage plus 5 ice each second. Frozen enemies are not pushed, and walls stop the push.",
         "castRange": 10,
         "radius": 9,
         "duration": 10,
         "icePerSecond": 5,
-        "damagePerSecond": 300,
+        "damagePerSecond": 563,
         "chargeRequired": 7,
         "slideStrength": 3.2,
-        "slideAcceleration": 0.6
+        "slideAcceleration": 0.6,
+        "rechargePerHit": 0.33,
+        "motionWindup": 0.24
       },
       "walk": {
         "cycleSpeed": 8,
@@ -2105,6 +2308,82 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5
+    },
+    "lavender": {
+      "maxHealth": 6000,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.9,
+      "reloadDuration": 1.2,
+      "maxAmmo": 3,
+      "attackRange": 9,
+      "sprayAngle": 1.0471975511965976,
+      "spraySpeed": 20,
+      "sprayDuration": 1.5,
+      "sprayTickInterval": 0.5,
+      "sprayDamage": 1100,
+      "description": "향수 분사로 전방을 압박하고 넓은 향기 장판으로 적의 이동을 방해하는 캐릭터입니다.",
+      "basicAttack": {
+        "name": "향수 스프레이",
+        "description": "전방 9타일·60도 범위에 향수를 분사합니다. 가까울수록 틱 간격이 0.25초, 지속시간이 0.75초까지 짧아지고, 최대 사거리에서는 0.5초 간격·1.5초 지속입니다. 첫 적중 거리로 간격과 지속시간을 정하며 최대 3회 적중합니다. 틱 피해는 근거리 0~3타일 1100, 중거리 3타일 초과~6타일 1375, 원거리 6타일 초과~9타일 1650으로 고정되며, 적중당 궁극기를 0.5칸 충전합니다.",
+        "descriptionEn": "Sprays perfume in a 9-tile, 60-degree fan. Nearby mist lasts 0.75 seconds and ticks every 0.25 seconds; at maximum range it lasts 1.5 seconds and ticks every 0.5 seconds. Timing is fixed at first contact, with up to three hits. Each hit deals fixed damage by current distance band: 1100 at 0–3 tiles, 1375 at over 3–6 tiles, and 1650 at over 6–9 tiles and grants 0.5 ultimate charge."
+      },
+      "special": {
+        "id": "fragranceField",
+        "name": "향기 장판",
+        "description": "자신을 따라다니는 반경 6타일의 향기 장판을 6초 동안 생성합니다. 장판 안 적은 70% 느려지고 매초 975 피해를 받습니다.",
+        "radius": 6,
+        "duration": 6,
+        "tickInterval": 1,
+        "damagePerSecond": 975,
+        "slowPercent": 0.7,
+        "chargeRequired": 1,
+        "rechargePerHit": 0.025,
+        "motionWindup": 0.24
+      },
+      "sprayDistanceDamageBonus": 0.5,
+      "basicUltimateChargeMultiplier": 0.5,
+      "attackWindup": 0.12,
+      "sprayCloseTickInterval": 0.25,
+      "sprayDamageBands": [
+        {
+          "maxRange": 3,
+          "multiplier": 1
+        },
+        {
+          "maxRange": 6,
+          "multiplier": 1.25
+        },
+        {
+          "maxRange": 9,
+          "multiplier": 1.5
+        }
+      ],
+      "projectileDodgeDuration": 0.28,
+      "projectileDodgeSpeedMultiplier": 1,
+      "projectileDodgeDetectionRange": 20,
+      "projectileDodgeThreatOnly": true,
+      "projectileDodgeCooldown": 0.9,
+      "projectileDodgeChance": 0.5,
+      "color": 11832296,
+      "walk": {
+        "cycleSpeed": 9,
+        "armAmp": 0.34,
+        "legAmp": 0.4,
+        "armRestZ": 0.3141592653589793
+      },
+      "ultimate": {
+        "id": "fragranceField",
+        "name": "향기 장판",
+        "description": "자신을 따라다니는 반경 6타일의 향기 장판을 6초 동안 생성합니다. 장판 안 적은 70% 느려지고 매초 975 피해를 받습니다.",
+        "radius": 6,
+        "duration": 6,
+        "tickInterval": 1,
+        "damagePerSecond": 975,
+        "slowPercent": 0.7,
+        "chargeRequired": 1,
+        "rechargePerHit": 0.025,
+        "motionWindup": 0.24
+      }
     },
     "azure": {
       "maxHealth": 10500,
@@ -2154,7 +2433,13 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "color": 32767
+      "color": 32767,
+      "walk": {
+        "cycleSpeed": 9,
+        "armAmp": 0.34,
+        "legAmp": 0.4,
+        "armRestZ": 0.3141592653589793
+      }
     },
     "crystal": {
       "maxHealth": 6000,
@@ -2197,7 +2482,8 @@ const editions={
         "bindStopsMovement": true,
         "telegraphWidth": 2.4,
         "telegraphReaction": 0.1,
-        "telegraphEscapeDuration": 2
+        "telegraphEscapeDuration": 2,
+        "width": 2.4
       },
       "botAimLeadFactor": 0.65,
       "basicUltimateChargeMultiplier": 0.5,
@@ -2211,7 +2497,13 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "color": 7268351
+      "color": 7268351,
+      "walk": {
+        "cycleSpeed": 9,
+        "armAmp": 0.34,
+        "legAmp": 0.4,
+        "armRestZ": 0.3141592653589793
+      }
     },
     "salmon": {
       "maxHealth": 7600,
@@ -2223,7 +2515,7 @@ const editions={
       "throwSpeed": 14,
       "throwWindup": 0.36,
       "impactRadius": 1.75,
-      "directDamage": 2400,
+      "directDamage": 2000,
       "splashDamage": 600,
       "landingDamage": 600,
       "noAutomaticReload": true,
@@ -2232,7 +2524,7 @@ const editions={
       "basicAttack": {
         "name": "낚시 찌 투척",
         "nameEn": "Bobber Toss",
-        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 3000 피해와 1.2초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 포획 시 탄약 1발과 궁 4포인트 회복. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
+        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 2,000 피해와 1.2초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 포획 시 탄약 1발과 궁 4포인트 회복. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
       },
       "ultimate": {
         "id": "bigCatch",
@@ -2259,7 +2551,13 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "color": 16677236
+      "color": 16677236,
+      "walk": {
+        "cycleSpeed": 9,
+        "armAmp": 0.34,
+        "legAmp": 0.4,
+        "armRestZ": 0.3141592653589793
+      }
     }
   },
   "beta": {
@@ -2324,8 +2622,8 @@ const editions={
       "color": 16711680,
       "maxHealth": 9000,
       "attackType": "punch",
-      "reloadDuration": 0.9,
-      "attackCooldown": 0.55,
+      "reloadDuration": 1.1,
+      "attackCooldown": 0.7,
       "attackRange": 4,
       "ultimate": {
         "id": "redGuard",
@@ -2348,7 +2646,7 @@ const editions={
       "maxAmmo": 3,
       "attackHalfAngle": 0.7853981633974483,
       "attackWidthMultiplier": 1.2941176470588236,
-      "attackDamage": 2000,
+      "attackDamage": 1700,
       "attackCount": 2,
       "attackIntervalMs": 240,
       "description": "레드는 TV에 나오는 복싱 선수입니다. 하지만 때로는 무식해서 펀치를 잘 못 때리죠.",
@@ -2428,15 +2726,16 @@ const editions={
       "projectileDodgeDetectionRange": 20,
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
-      "projectileDodgeChance": 0.5
+      "projectileDodgeChance": 0.5,
+      "botHoldFireOnDashingTarget": true
     },
     "blue": {
       "color": 255,
       "maxHealth": 5200,
       "attackType": "bullet",
-      "reloadDuration": 0.5,
+      "reloadDuration": 0.3,
       "attackCooldown": 0.3,
-      "bulletDamage": 1080,
+      "bulletDamage": 1100,
       "bulletRange": 20,
       "bulletSpeed": 68.75,
       "ultimate": {
@@ -2460,9 +2759,9 @@ const editions={
       "descriptionEn": "Blue is an ordinary guy. But nobody has hands as fast as his. Probably.",
       "basicAttack": {
         "name": "스피드 구슬",
-        "description": "사거리 20타일의 구슬을 빠르게 던져 1080 피해를 줍니다. 투사체 판정이 10% 커지며 일반 공격 5회 적중으로 궁극기를 충전합니다.",
+        "description": "사거리 20타일의 구슬을 빠르게 던져 1100 피해를 줍니다. 투사체 판정이 10% 커지며 일반 공격 5회 적중으로 궁극기를 충전합니다.",
         "nameEn": "Speed Marble",
-        "descriptionEn": "Throws a fast marble up to 20 tiles, dealing 1080 damage. Projectile hitboxes are 10% larger and five basic hits charge the ultimate."
+        "descriptionEn": "Throws a fast marble up to 20 tiles, dealing 1100 damage. Projectile hitboxes are 10% larger and five basic hits charge the ultimate."
       },
       "special": {
         "id": "blueDash",
@@ -2580,7 +2879,7 @@ const editions={
       "reloadDuration": 0.9,
       "attackCooldown": 0.3,
       "attackDelay": 0,
-      "electricDamage": 2500,
+      "electricDamage": 2700,
       "electricRange": 14,
       "electricSpeed": 30,
       "shockSlowPercent": 0.4,
@@ -2629,16 +2928,17 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "electricRadius": 0.5
+      "electricRadius": 0.5,
+      "botCircuitOnlyOnEnemies": true
     },
     "cyan": {
       "color": 1044734,
       "maxHealth": 8200,
       "attackType": "spreadLine",
       "reloadDuration": 0.8,
-      "attackCooldown": 0.35,
+      "attackCooldown": 0.3,
       "spreadLineDamage": 1000,
-      "spreadLineRange": 8.33,
+      "spreadLineRange": 9.5,
       "spreadLineSpeed": 18,
       "spreadLineCount": 6,
       "spreadLineSpacing": 0.75,
@@ -2649,7 +2949,7 @@ const editions={
         "nameEn": "Gale Strike",
         "descriptionEn": "Launches a gust forward, dealing 5200 damage and strong knockback. Requires 1.5 ultimate charge units (three basic hits).",
         "damage": 5200,
-        "range": 10,
+        "range": 10.5,
         "projectileRadius": 4,
         "speedMultiplier": 1.6666666666666667,
         "knockback": 8,
@@ -2669,12 +2969,12 @@ const editions={
       "descriptionEn": "Cyan lives an ordinary life, but something about him is off. Was every product at his old company this strange?",
       "basicAttack": {
         "name": "압축 알약",
-        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 1000 피해, 사거리 8.33타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
+        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 1000 피해, 사거리 9.5타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
         "nameEn": "Compressed Pill",
-        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 1000 damage with a 8.33-tile range and grants 0.5 ultimate charge per hit."
+        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 1000 damage with a 9.5-tile range and grants 0.5 ultimate charge per hit."
       },
       "basicUltimateChargeMultiplier": 0.5,
-      "attackWindup": 0.08,
+      "attackWindup": 0.04,
       "botKnockbackUltimateTankRange": 5,
       "fullUltimateKnockback": true,
       "projectileDodgeDuration": 0.28,
@@ -2728,11 +3028,11 @@ const editions={
       "ultimate": {
         "id": "toxicLeap",
         "name": "독성 대도약",
-        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 1000 피해를 주고, 중앙에서 가시 16발을 사방으로 발사합니다. 가시는 사거리 10타일, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
+        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 5000 피해를 주고, 중앙에서 가시 16발을 바라보는 방향 60도 부채꼴로 발사합니다. 가시는 벽에 닿을 때까지 날아가고, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
         "nameEn": "Toxic Leap",
-        "descriptionEn": "On takeoff and landing, instantly deals 1000 damage within 3.5 tiles and fires 16 thorns from the center. Each thorn deals 550 damage with 10-tile range; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
+        "descriptionEn": "On takeoff and landing, instantly deals 5000 damage within 3.5 tiles and fires 16 thorns forward in a 60-degree fan. Each thorn flies until it hits a wall and deals 550 damage; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
         "chargeRequired": 2,
-        "damage": 1000,
+        "damage": 5000,
         "range": 12,
         "radius": 3.5,
         "duration": 0.8,
@@ -2741,9 +3041,10 @@ const editions={
         "projectileCount": 16,
         "projectileSpeed": 14,
         "projectileRadius": 0.14,
-        "projectileRange": 10,
+        "projectileRange": 60,
         "projectileDamage": 550,
-        "rechargePerHit": 0.25
+        "rechargePerHit": 0.25,
+        "projectileSpread": 1.0471975511965976
       },
       "purpleUltimateEnabled": true,
       "basicUltimateChargeMultiplier": 1,
@@ -2764,16 +3065,16 @@ const editions={
       "attackType": "heal_circle",
       "reloadDuration": 0.8,
       "attackCooldown": 0.3,
-      "healCircleRange": 4.5,
-      "healCircleDamage": 2200,
-      "healCircleHeal": 1400,
+      "healCircleRange": 5,
+      "healCircleDamage": 2400,
+      "healCircleHeal": 1500,
       "ultimate": {
         "id": "encore",
         "name": "앙코르!",
         "description": "반경 8타일 안의 모든 아군에게 12초 동안 부활 효과를 부여합니다. 효과를 받은 아군이 사망하면 그 자리에서 체력 40%와 2초 무적으로 부활하며, 이미 쓰러진 아군은 즉시 부활합니다.",
         "nameEn": "Encore!",
         "descriptionEn": "Grants every ally within 8 tiles a 12-second revival effect. If an affected ally falls, they revive in place at 40% health with 2 seconds of invulnerability; already-fallen allies revive immediately.",
-        "chargeRequired": 12,
+        "chargeRequired": 10,
         "radius": 8,
         "reviveHealthRatio": 0.4,
         "invulnerabilityDuration": 2,
@@ -2812,7 +3113,7 @@ const editions={
       "maxHealth": 13000,
       "attackType": "punchCombo",
       "reloadDuration": 0.9,
-      "attackCooldown": 0.6,
+      "attackCooldown": 0.5,
       "moveSpeedMultiplier": 1.4,
       "attackRange": 3,
       "attackDamage": 1333.3333333333333,
@@ -2865,7 +3166,8 @@ const editions={
       "basicUltimateChargeMultiplier": 0.5,
       "attackWindup": 0.07,
       "botKnockbackUltimateTankRange": 3,
-      "projectileDodgeCooldown": 0.9
+      "projectileDodgeCooldown": 0.9,
+      "projectileDodgeChance": 0.5
     },
     "gold": {
       "color": 16766720,
@@ -2890,7 +3192,7 @@ const editions={
       "ultimate": {
         "id": "malfunctionZone",
         "name": "고장 지대",
-        "description": "자신의 위치에 반경 4.5타일 장판을 소환합니다. 장판은 4초 동안 자신을 따라다닙니다. 안에 있는 적에게 고장을 적용해 이동속도를 50% 감소시키고 일반공격과 궁극기 사용을 막습니다. 고장 중 공격·궁극기 UI가 회색으로 표시됩니다. 아군과 골드 본인은 영향을 받지 않습니다. 설치 대기는 0.2초이며, 장판 안 적에게 1초마다 138 피해를 줍니다.",
+        "description": "자신의 위치에 반경 4.5타일 장판을 소환합니다. 장판은 4초 동안 자신을 따라다니며 적의 공격을 막고 이동속도를 50% 감소시킵니다. 설치 대기는 0.2초이며, 장판 안 적에게 1초마다 138 피해를 줍니다.",
         "nameEn": "Malfunction Zone",
         "descriptionEn": "Summons a 4.5-tile radius field on Gold that follows for 4 seconds. Enemies inside cannot attack and move 50% slower. Activates after 0.2 seconds and deals 138 damage to enemies inside every 1 seconds.",
         "castRange": 0,
@@ -2936,9 +3238,9 @@ const editions={
       "reloadDuration": 1.05,
       "attackCooldown": 0.7,
       "iceCreamDamage": 1600,
-      "iceCreamRange": 9,
+      "iceCreamRange": 9.5,
       "iceCreamSpeed": 28,
-      "iceCreamZoneRadius": 4,
+      "iceCreamZoneRadius": 3.5,
       "iceCreamZoneDuration": 4,
       "iceCreamZoneTickInterval": 1,
       "ultimate": {
@@ -2952,7 +3254,8 @@ const editions={
         "chargeRequired": 3,
         "rechargePerHit": 0.1,
         "motionWindup": 0.28,
-        "damageMultiplier": 1.25
+        "damageMultiplier": 1.25,
+        "zoneRadius": 4
       },
       "moveSpeedMultiplier": 1,
       "walk": {
@@ -2966,9 +3269,9 @@ const editions={
       "descriptionEn": "A cheerful ice cream shop employee who controls the battlefield with ice cream that refuses to melt.",
       "basicAttack": {
         "name": "안 녹는 아이스크림",
-        "description": "0~9타일 안의 조준한 위치에 아이스크림을 던집니다. 착탄 시 1600 피해를 주고, 반경 4타일에 4초 동안 1초마다 1300 피해를 주는 장판을 만듭니다. 장판 피해는 중첩되지 않습니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
+        "description": "0~9.5타일 안의 조준한 위치에 아이스크림을 던집니다. 착탄 시 1600 피해를 주고, 반경 3.5타일에 4초 동안 1초마다 1300 피해를 주는 장판을 만듭니다. 장판 피해는 중첩되지 않습니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
         "nameEn": "Unmelting Ice Cream",
-        "descriptionEn": "Throws ice cream at an aimed position within 9 tiles, including at your feet. It deals 1600 impact damage and leaves a 4-tile-radius zone for 4 seconds that deals 1300 damage every 1 seconds. Zone damage does not stack. Basic hits grant 50% of the previous ultimate charge."
+        "descriptionEn": "Throws ice cream at an aimed position within 9.5 tiles, including at your feet. It deals 1600 impact damage and leaves a 3.5-tile-radius zone for 4 seconds that deals 1300 damage every 1 seconds. Zone damage does not stack. Basic hits grant 50% of the previous ultimate charge."
       },
       "iceCreamZoneDamage": 1300,
       "basicUltimateChargeMultiplier": 0.5,
@@ -2990,8 +3293,8 @@ const editions={
       "moveSpeedMultiplier": 1,
       "chartreuseRange": 11,
       "chartreuseSpeed": 26,
-      "chartreuseDamage": 1380,
-      "chartreuseEnhancedDamage": 2760,
+      "chartreuseDamage": 1500,
+      "chartreuseEnhancedDamage": 3000,
       "ultimate": {
         "id": "clearMind",
         "name": "49% 정신 차림",
@@ -3018,7 +3321,7 @@ const editions={
         "nameEn": "What Attack?",
         "descriptionEn": "Fires one random round: enhanced, CC, plague, or blank. Basic hits grant 50% of the previous ultimate charge."
       },
-      "projectileSize": 0.3,
+      "projectileSize": 0.33,
       "projectileDodgeDuration": 0.12,
       "projectileDodgeSpeedMultiplier": 3,
       "projectileDodgeDetectionRange": 20,
@@ -3107,37 +3410,38 @@ const editions={
       "iceBlockedWhileFrozen": true
     },
     "azure": {
-      "maxHealth": 10500,
+      "maxHealth": 9000,
       "moveSpeedMultiplier": 1.12,
       "attackCooldown": 0.2,
       "reloadDuration": 0.65,
       "maxAmmo": 3,
-      "surfDashDistance": 2,
+      "surfDashDistance": 3,
       "surfDamage": 3000,
-      "surfLength": 4,
+      "surfLength": 6,
       "surfWidth": 3,
       "description": "파도를 타고 전장을 가로지르는 베타 시즌 6 신규 돌격 캐릭터입니다.",
       "descriptionEn": "A Beta Season 6 diver who rides waves straight through the fight.",
       "basicAttack": {
         "name": "서프 대시",
-        "description": "파도를 타고 전방 2타일 이동하며, 앞쪽 4×3타일 범위의 적에게 3000 피해를 줍니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
+        "description": "파도를 타고 전방 3타일 이동하며, 앞쪽 6×3타일 범위의 적에게 3000 피해를 줍니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
         "nameEn": "Surf Dash",
-        "descriptionEn": "Rides a wave two tiles forward and deals 3000 damage in a 4-by-3-tile area ahead. Basic hits grant 50% of the previous ultimate charge."
+        "descriptionEn": "Rides a wave three tiles forward and deals 3000 damage in a 6-by-3-tile area ahead. Basic hits grant 50% of the previous ultimate charge."
       },
       "ultimate": {
         "id": "bigWave",
         "name": "빅 웨이브",
-        "description": "큰 파도를 전방 10타일·폭 5타일로 보내 6000 피해와 강한 넉백을 줍니다. 애저 본인은 이동하지 않습니다.",
+        "description": "큰 파도를 맵 끝까지 폭 5타일로, 벽을 뚫고 보내 2000 피해를 줍니다. 파도가 나가는 동안에도 애저는 자유롭게 움직이고 공격할 수 있습니다.",
         "nameEn": "Big Wave",
-        "descriptionEn": "Launches a huge 10-tile, 5-wide wave dealing 6000 damage and knockback while Azure remains in place.",
-        "damage": 6000,
-        "range": 10,
+        "descriptionEn": "Launches a huge 5-wide wave through walls to the edge of the arena dealing 2000 damage; Azure can move and attack freely while it travels.",
+        "damage": 2000,
+        "range": 80,
         "width": 5,
-        "knockback": 9,
+        "knockback": 0,
         "chargeRequired": 2,
-        "motionWindup": 0.24
+        "motionWindup": 0.24,
+        "freeMove": true
       },
-      "surfSpeed": 17,
+      "surfSpeed": 20,
       "approachSurfRange": 18,
       "approachSurfDistance": 4,
       "approachSurfCooldown": 0.5,
@@ -3158,7 +3462,7 @@ const editions={
       "color": 32767
     },
     "crystal": {
-      "maxHealth": 6600,
+      "maxHealth": 7500,
       "moveSpeedMultiplier": 1.05,
       "attackCooldown": 0.65,
       "reloadDuration": 1.1,
@@ -3187,12 +3491,12 @@ const editions={
         "name": "수정 분석",
         "chargeRequired": 1.5,
         "range": 18,
-        "dashSpeed": 28,
+        "dashSpeed": 25.2,
         "analysisDuration": 8,
-        "description": "긴 거리를 이동해 적 한 명을 붙잡고 양쪽의 행동을 제한합니다. 궁 사용 표시와 돌진 경로를 보여주고 1.5초 준비한 뒤 표시된 위치로 돌진하며, 분석 시작 8초 뒤 보호막을 무시하는 고정 28000 피해를 줍니다. 체력이 남으면 생존하며 분석이 해제됩니다. 피해 감소 보호막을 무시하며, 필요한 궁극기 충전은 1.5칸입니다.",
+        "description": "긴 거리를 이동해 적 한 명을 붙잡고 양쪽의 행동을 제한합니다. 궁 사용 표시와 돌진 경로를 보여주고 1초 준비한 뒤 표시된 위치로 돌진하며, 분석 시작 8초 뒤 보호막을 무시하는 고정 28000 피해를 줍니다. 체력이 남으면 생존하며 분석이 해제됩니다. 피해 감소 보호막을 무시하며, 필요한 궁극기 충전은 1.5칸입니다.",
         "nameEn": "Crystal Analysis",
-        "descriptionEn": "Shows an ultimate warning and waits 1.5 seconds before dashing along the marked path to bind an enemy, restricting both actors. Eight seconds after binding, deals a fixed 28000 damage ignoring damage-reduction guards. Surviving targets are released. Execution ignores damage-reduction guards and requires 1.5 charge units.",
-        "motionWindup": 1.5,
+        "descriptionEn": "Shows an ultimate warning and waits 1 second before dashing along the marked path to bind an enemy, restricting both actors. Eight seconds after binding, deals a fixed 28000 damage ignoring damage-reduction guards. Surviving targets are released. Execution ignores damage-reduction guards and requires 1.5 charge units.",
+        "motionWindup": 1,
         "executeBypassesGuard": true,
         "executionFixedAmount": 28000,
         "bindStopsMovement": true,
@@ -3215,7 +3519,7 @@ const editions={
       "color": 7268351
     },
     "salmon": {
-      "maxHealth": 7200,
+      "maxHealth": 7000,
       "moveSpeedMultiplier": 1,
       "attackCooldown": 1.5,
       "reloadDuration": null,
@@ -3224,7 +3528,7 @@ const editions={
       "throwSpeed": 26,
       "throwWindup": 0.22,
       "impactRadius": 2.3,
-      "directDamage": 2700,
+      "directDamage": 2300,
       "splashDamage": 600,
       "landingDamage": 600,
       "noAutomaticReload": true,
@@ -3233,13 +3537,13 @@ const editions={
       "basicAttack": {
         "name": "낚시 찌 투척",
         "nameEn": "Bobber Toss",
-        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 3300 피해와 2.4초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척 명중으로 포획 시 탄약 1발과 궁 4포인트 회복. 빗나간 찌도 적이 닿으면 1명을 2.4초간 띄운 뒤 사라지며, 착지 피해 600을 줍니다. 이 접촉에는 투척 명중 피해와 탄약·궁 회복이 없습니다. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
+        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 2,300 피해와 1.2초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 포획 시 탄약 1발과 궁 4포인트 회복. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
       },
       "ultimate": {
         "id": "bigCatch",
         "name": "월척이다!",
         "nameEn": "Big Catch!",
-        "description": "원형 테두리에 체력 900인 포획 장치 8개를 설치합니다. 접촉 시 3000 피해와 2.4초 포획 후 해당 장치는 즉시 파괴됩니다. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척물이 땅에 닿으면 설치 대기 없이 생성됩니다. 적은 장치를 파괴해 탈출할 수 있습니다.",
+        "description": "원형 테두리에 체력 900인 포획 장치 8개를 설치합니다. 접촉 시 3000 피해와 1.2초 포획 후 해당 장치는 즉시 파괴됩니다. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척물이 땅에 닿으면 설치 대기 없이 생성됩니다. 적은 장치를 파괴해 탈출할 수 있습니다.",
         "chargeRequired": 20,
         "castRange": 8.5,
         "throwSpeed": 14,
@@ -3260,7 +3564,7 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "salmonAirborneDuration": 2.4,
+      "salmonAirborneDuration": 1.2,
       "pursuesWhileLowHealth": true,
       "color": 16677236
     },
@@ -3279,7 +3583,7 @@ const editions={
       "vineSpeed": 36,
       "vineDamage": 2250,
       "vineRadius": 0.35,
-      "vineBindDuration": 0.6,
+      "vineBindDuration": 2.1,
       "vineTraitBindBonus": 1.4,
       "basicUltimateChargeMultiplier": 1,
       "pursuesWhileLowHealth": true,
@@ -3289,8 +3593,8 @@ const editions={
       "basicAttack": {
         "name": "덩굴 저격",
         "nameEn": "Vine Snipe",
-        "description": "사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 2초 동안 이동을 묶습니다(기본 0.6초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.",
-        "descriptionEn": "Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 2 seconds (0.6 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy."
+        "description": "사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 3.5초 동안 이동을 묶습니다(기본 2.1초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.",
+        "descriptionEn": "Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 3.5 seconds (2.1 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy."
       },
       "ultimate": {
         "id": "vinePrison",
@@ -3305,72 +3609,11 @@ const editions={
         "slowPercent": 0.3,
         "chargeRequired": 6,
         "rechargePerHit": 0,
-        "motionWindup": 0,
+        "motionWindup": 0.2,
         "description": "10타일 안의 지점에 반지름 3.5타일 덩굴 감옥을 예고하고 0.4초 뒤 발동합니다. 발동 순간 안에 있는 적은 600 피해와 2초 속박을 받고, 4초 동안 영역 안에서는 30% 느려집니다. 공중의 적과 벽 뒤의 적은 영향을 받지 않습니다.",
         "descriptionEn": "Marks a 3.5-tile vine prison within 10 tiles and triggers it after 0.4 seconds. Enemies inside take 600 damage and a 2-second bind, then are slowed by 30% while inside for 4 seconds. Airborne enemies and enemies behind walls are unaffected."
-      }
-    },
-    "black": {
-      "maxHealth": 7800,
-      "moveSpeedMultiplier": 1.2,
-      "maxAmmo": 3,
-      "reloadDuration": 1,
-      "attackCooldown": 0.45,
-      "attackRange": 3,
-      "attackHalfAngle": 0.4363323129985824,
-      "attackDamage": 2000,
-      "description": "그림자를 다루는 근접 암살자. 공격하거나 피해를 받으면 3초 동안 드러납니다.",
-      "basicAttack": {
-        "name": "그림자 주먹",
-        "description": "전방 3타일, 50도 범위에 2,000 피해를 줍니다."
       },
-      "ultimate": {
-        "name": "그림자 잠입",
-        "chargeRequired": 5,
-        "range": 9,
-        "damage": 1200,
-        "count": 3,
-        "interval": 0.2,
-        "description": "9타일 안의 가까운 적 뒤로 순간이동하고 1,200 피해를 3회 줍니다. 벽을 통과하지 않습니다."
-      },
-      "color": 0
-    },
-    "white": {
-      "maxHealth": 6200,
-      "moveSpeedMultiplier": 1,
-      "maxAmmo": 3,
-      "reloadDuration": 1.4,
-      "attackCooldown": 0.6,
-      "attackRange": 9,
-      "bottleSpeed": 18,
-      "bottleDamage": 1400,
-      "bottleRadius": 1.5,
-      "bugHealth": 600,
-      "bugSpeed": 8.8,
-      "bugDamage": 300,
-      "bugInterval": 0.8,
-      "bugRange": 7,
-      "bugDuration": 6,
-      "bugLimit": 6,
-      "description": "실험병과 흰 벌레로 견제하는 원거리 소환사.",
-      "basicAttack": {
-        "name": "화잇병 투척",
-        "description": "9타일 안에 병을 던져 반경 1.5타일에 1,400 피해를 주고 흰 벌레를 소환합니다."
-      },
-      "ultimate": {
-        "name": "대형 실험병",
-        "chargeRequired": 6,
-        "range": 9,
-        "damage": 2800,
-        "radius": 3,
-        "bugHealth": 3000,
-        "bugDamage": 700,
-        "bugSpeed": 7.2,
-        "bugDuration": 10,
-        "bugInterval": 1,
-        "description": "큰 병을 던져 반경 3타일에 2,800 피해를 주고 10초간 큰 벌레를 소환합니다."
-      },
-      "color": 16777215
+      "attackWindup": 0.1
     }
   },
   "official": {
@@ -3435,16 +3678,16 @@ const editions={
       "color": 16711680,
       "maxHealth": 9000,
       "attackType": "punch",
-      "reloadDuration": 0.9,
-      "attackCooldown": 0.55,
+      "reloadDuration": 1.1,
+      "attackCooldown": 0.7,
       "attackRange": 4,
       "ultimate": {
         "id": "redGuard",
         "name": "레드 가드",
-        "description": "4초 동안 피해를 75% 감소시키는 보호막을 생성합니다. 피해를 받을 때마다 궁극기가 2칸 충전됩니다.",
+        "description": "2초 동안 피해를 75% 감소시키는 보호막을 생성합니다. 피해를 받을 때마다 궁극기가 2칸 충전됩니다.",
         "nameEn": "Red Guard",
-        "descriptionEn": "Creates a shield that reduces damage taken by 75% for 4 seconds. Taking a hit charges 2 ultimate units.",
-        "duration": 4,
+        "descriptionEn": "Creates a shield that reduces damage taken by 75% for 2 seconds. Taking a hit charges 2 ultimate units.",
+        "duration": 2,
         "damageReduction": 0.75,
         "chargeRequired": 7,
         "motionWindup": 0.16
@@ -3459,7 +3702,7 @@ const editions={
       "maxAmmo": 3,
       "attackHalfAngle": 0.7853981633974483,
       "attackWidthMultiplier": 1.2941176470588236,
-      "attackDamage": 2000,
+      "attackDamage": 1700,
       "attackCount": 2,
       "attackIntervalMs": 240,
       "description": "레드는 TV에 나오는 복싱 선수입니다. 하지만 때로는 무식해서 펀치를 잘 못 때리죠.",
@@ -3539,15 +3782,16 @@ const editions={
       "projectileDodgeDetectionRange": 20,
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
-      "projectileDodgeChance": 0.5
+      "projectileDodgeChance": 0.5,
+      "botHoldFireOnDashingTarget": true
     },
     "blue": {
       "color": 255,
       "maxHealth": 5200,
       "attackType": "bullet",
-      "reloadDuration": 0.5,
+      "reloadDuration": 0.3,
       "attackCooldown": 0.3,
-      "bulletDamage": 1080,
+      "bulletDamage": 1100,
       "bulletRange": 20,
       "bulletSpeed": 68.75,
       "ultimate": {
@@ -3571,9 +3815,9 @@ const editions={
       "descriptionEn": "Blue is an ordinary guy. But nobody has hands as fast as his. Probably.",
       "basicAttack": {
         "name": "스피드 구슬",
-        "description": "사거리 20타일의 구슬을 빠르게 던져 1080 피해를 줍니다. 투사체 판정이 10% 커지며 일반 공격 5회 적중으로 궁극기를 충전합니다.",
+        "description": "사거리 20타일의 구슬을 빠르게 던져 1100 피해를 줍니다. 투사체 판정이 10% 커지며 일반 공격 5회 적중으로 궁극기를 충전합니다.",
         "nameEn": "Speed Marble",
-        "descriptionEn": "Throws a fast marble up to 20 tiles, dealing 1080 damage. Projectile hitboxes are 10% larger and five basic hits charge the ultimate."
+        "descriptionEn": "Throws a fast marble up to 20 tiles, dealing 1100 damage. Projectile hitboxes are 10% larger and five basic hits charge the ultimate."
       },
       "special": {
         "id": "blueDash",
@@ -3691,7 +3935,7 @@ const editions={
       "reloadDuration": 0.9,
       "attackCooldown": 0.3,
       "attackDelay": 0,
-      "electricDamage": 2500,
+      "electricDamage": 2700,
       "electricRange": 14,
       "electricSpeed": 30,
       "shockSlowPercent": 0.4,
@@ -3740,16 +3984,17 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "electricRadius": 0.5
+      "electricRadius": 0.5,
+      "botCircuitOnlyOnEnemies": true
     },
     "cyan": {
       "color": 1044734,
       "maxHealth": 8200,
       "attackType": "spreadLine",
       "reloadDuration": 0.8,
-      "attackCooldown": 0.35,
+      "attackCooldown": 0.3,
       "spreadLineDamage": 1000,
-      "spreadLineRange": 8.33,
+      "spreadLineRange": 9.5,
       "spreadLineSpeed": 18,
       "spreadLineCount": 6,
       "spreadLineSpacing": 0.75,
@@ -3760,7 +4005,7 @@ const editions={
         "nameEn": "Gale Strike",
         "descriptionEn": "Launches a gust forward, dealing 5200 damage and strong knockback. Requires 1.5 ultimate charge units (three basic hits).",
         "damage": 5200,
-        "range": 10,
+        "range": 10.5,
         "projectileRadius": 4,
         "speedMultiplier": 1.6666666666666667,
         "knockback": 8,
@@ -3780,12 +4025,12 @@ const editions={
       "descriptionEn": "Cyan lives an ordinary life, but something about him is off. Was every product at his old company this strange?",
       "basicAttack": {
         "name": "압축 알약",
-        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 1000 피해, 사거리 8.33타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
+        "description": "알약 6발을 0.75타일 간격으로 평행 발사합니다. 알약당 1000 피해, 사거리 9.5타일입니다. 일반 공격 적중당 궁극기를 0.5칸 충전합니다.",
         "nameEn": "Compressed Pill",
-        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 1000 damage with a 8.33-tile range and grants 0.5 ultimate charge per hit."
+        "descriptionEn": "Fires 6 parallel pills spaced 0.75 tiles apart. Each deals 1000 damage with a 9.5-tile range and grants 0.5 ultimate charge per hit."
       },
       "basicUltimateChargeMultiplier": 0.5,
-      "attackWindup": 0.08,
+      "attackWindup": 0.04,
       "botKnockbackUltimateTankRange": 5,
       "fullUltimateKnockback": true,
       "projectileDodgeDuration": 0.28,
@@ -3839,11 +4084,11 @@ const editions={
       "ultimate": {
         "id": "toxicLeap",
         "name": "독성 대도약",
-        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 1000 피해를 주고, 중앙에서 가시 16발을 사방으로 발사합니다. 가시는 사거리 10타일, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
+        "description": "도약 이륙·착지 때 반경 3.5타일에 즉시 5000 피해를 주고, 중앙에서 가시 16발을 바라보는 방향 60도 부채꼴로 발사합니다. 가시는 벽에 닿을 때까지 날아가고, 한 발당 550 피해이며 여러 발이 각각 적중할 수 있습니다. 중앙 피해로 궁 0.25칸, 가시 첫 명중으로 별도 0.25칸을 충전하며 같은 적의 나머지 가시는 해당 단계에서 추가 충전하지 않습니다.",
         "nameEn": "Toxic Leap",
-        "descriptionEn": "On takeoff and landing, instantly deals 1000 damage within 3.5 tiles and fires 16 thorns from the center. Each thorn deals 550 damage with 10-tile range; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
+        "descriptionEn": "On takeoff and landing, instantly deals 5000 damage within 3.5 tiles and fires 16 thorns forward in a 60-degree fan. Each thorn flies until it hits a wall and deals 550 damage; multiple thorns can hit. Central damage and the first thorn hit each grant 0.25 ultimate units per enemy per phase. Further thorns in that phase grant no extra charge.",
         "chargeRequired": 2,
-        "damage": 1000,
+        "damage": 5000,
         "range": 12,
         "radius": 3.5,
         "duration": 0.8,
@@ -3852,9 +4097,10 @@ const editions={
         "projectileCount": 16,
         "projectileSpeed": 14,
         "projectileRadius": 0.14,
-        "projectileRange": 10,
+        "projectileRange": 60,
         "projectileDamage": 550,
-        "rechargePerHit": 0.25
+        "rechargePerHit": 0.25,
+        "projectileSpread": 1.0471975511965976
       },
       "purpleUltimateEnabled": true,
       "basicUltimateChargeMultiplier": 1,
@@ -3875,16 +4121,16 @@ const editions={
       "attackType": "heal_circle",
       "reloadDuration": 0.8,
       "attackCooldown": 0.3,
-      "healCircleRange": 4.5,
-      "healCircleDamage": 2200,
-      "healCircleHeal": 1400,
+      "healCircleRange": 5,
+      "healCircleDamage": 2400,
+      "healCircleHeal": 1500,
       "ultimate": {
         "id": "encore",
         "name": "앙코르!",
         "description": "반경 8타일 안의 모든 아군에게 12초 동안 부활 효과를 부여합니다. 효과를 받은 아군이 사망하면 그 자리에서 체력 40%와 2초 무적으로 부활하며, 이미 쓰러진 아군은 즉시 부활합니다.",
         "nameEn": "Encore!",
         "descriptionEn": "Grants every ally within 8 tiles a 12-second revival effect. If an affected ally falls, they revive in place at 40% health with 2 seconds of invulnerability; already-fallen allies revive immediately.",
-        "chargeRequired": 12,
+        "chargeRequired": 10,
         "radius": 8,
         "reviveHealthRatio": 0.4,
         "invulnerabilityDuration": 2,
@@ -3923,7 +4169,7 @@ const editions={
       "maxHealth": 13000,
       "attackType": "punchCombo",
       "reloadDuration": 0.9,
-      "attackCooldown": 0.6,
+      "attackCooldown": 0.5,
       "moveSpeedMultiplier": 1.4,
       "attackRange": 3,
       "attackDamage": 1333.3333333333333,
@@ -3976,7 +4222,8 @@ const editions={
       "basicUltimateChargeMultiplier": 0.5,
       "attackWindup": 0.07,
       "botKnockbackUltimateTankRange": 3,
-      "projectileDodgeCooldown": 0.9
+      "projectileDodgeCooldown": 0.9,
+      "projectileDodgeChance": 0.5
     },
     "gold": {
       "color": 16766720,
@@ -4001,7 +4248,7 @@ const editions={
       "ultimate": {
         "id": "malfunctionZone",
         "name": "고장 지대",
-        "description": "자신의 위치에 반경 4.5타일 장판을 소환합니다. 장판은 4초 동안 자신을 따라다닙니다. 안에 있는 적에게 고장을 적용해 이동속도를 50% 감소시키고 일반공격과 궁극기 사용을 막습니다. 고장 중 공격·궁극기 UI가 회색으로 표시됩니다. 아군과 골드 본인은 영향을 받지 않습니다. 설치 대기는 0.2초이며, 장판 안 적에게 1초마다 138 피해를 줍니다.",
+        "description": "자신의 위치에 반경 4.5타일 장판을 소환합니다. 장판은 4초 동안 자신을 따라다니며 적의 공격을 막고 이동속도를 50% 감소시킵니다. 설치 대기는 0.2초이며, 장판 안 적에게 1초마다 138 피해를 줍니다.",
         "nameEn": "Malfunction Zone",
         "descriptionEn": "Summons a 4.5-tile radius field on Gold that follows for 4 seconds. Enemies inside cannot attack and move 50% slower. Activates after 0.2 seconds and deals 138 damage to enemies inside every 1 seconds.",
         "castRange": 0,
@@ -4047,9 +4294,9 @@ const editions={
       "reloadDuration": 1.05,
       "attackCooldown": 0.7,
       "iceCreamDamage": 1600,
-      "iceCreamRange": 9,
+      "iceCreamRange": 9.5,
       "iceCreamSpeed": 28,
-      "iceCreamZoneRadius": 4,
+      "iceCreamZoneRadius": 3.5,
       "iceCreamZoneDuration": 4,
       "iceCreamZoneTickInterval": 1,
       "ultimate": {
@@ -4063,7 +4310,8 @@ const editions={
         "chargeRequired": 3,
         "rechargePerHit": 0.1,
         "motionWindup": 0.28,
-        "damageMultiplier": 1.25
+        "damageMultiplier": 1.25,
+        "zoneRadius": 4
       },
       "moveSpeedMultiplier": 1,
       "walk": {
@@ -4077,9 +4325,9 @@ const editions={
       "descriptionEn": "A cheerful ice cream shop employee who controls the battlefield with ice cream that refuses to melt.",
       "basicAttack": {
         "name": "안 녹는 아이스크림",
-        "description": "0~9타일 안의 조준한 위치에 아이스크림을 던집니다. 착탄 시 1600 피해를 주고, 반경 4타일에 4초 동안 1초마다 1300 피해를 주는 장판을 만듭니다. 장판 피해는 중첩되지 않습니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
+        "description": "0~9.5타일 안의 조준한 위치에 아이스크림을 던집니다. 착탄 시 1600 피해를 주고, 반경 3.5타일에 4초 동안 1초마다 1300 피해를 주는 장판을 만듭니다. 장판 피해는 중첩되지 않습니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
         "nameEn": "Unmelting Ice Cream",
-        "descriptionEn": "Throws ice cream at an aimed position within 9 tiles, including at your feet. It deals 1600 impact damage and leaves a 4-tile-radius zone for 4 seconds that deals 1300 damage every 1 seconds. Zone damage does not stack. Basic hits grant 50% of the previous ultimate charge."
+        "descriptionEn": "Throws ice cream at an aimed position within 9.5 tiles, including at your feet. It deals 1600 impact damage and leaves a 3.5-tile-radius zone for 4 seconds that deals 1300 damage every 1 seconds. Zone damage does not stack. Basic hits grant 50% of the previous ultimate charge."
       },
       "iceCreamZoneDamage": 1300,
       "basicUltimateChargeMultiplier": 0.5,
@@ -4101,8 +4349,8 @@ const editions={
       "moveSpeedMultiplier": 1,
       "chartreuseRange": 11,
       "chartreuseSpeed": 26,
-      "chartreuseDamage": 1380,
-      "chartreuseEnhancedDamage": 2760,
+      "chartreuseDamage": 1500,
+      "chartreuseEnhancedDamage": 3000,
       "ultimate": {
         "id": "clearMind",
         "name": "49% 정신 차림",
@@ -4129,7 +4377,7 @@ const editions={
         "nameEn": "What Attack?",
         "descriptionEn": "Fires one random round: enhanced, CC, plague, or blank. Basic hits grant 50% of the previous ultimate charge."
       },
-      "projectileSize": 0.3,
+      "projectileSize": 0.33,
       "projectileDodgeDuration": 0.12,
       "projectileDodgeSpeedMultiplier": 3,
       "projectileDodgeDetectionRange": 20,
@@ -4218,37 +4466,38 @@ const editions={
       "iceBlockedWhileFrozen": true
     },
     "azure": {
-      "maxHealth": 10500,
+      "maxHealth": 9000,
       "moveSpeedMultiplier": 1.12,
       "attackCooldown": 0.2,
       "reloadDuration": 0.65,
       "maxAmmo": 3,
-      "surfDashDistance": 2,
+      "surfDashDistance": 3,
       "surfDamage": 3000,
-      "surfLength": 4,
+      "surfLength": 6,
       "surfWidth": 3,
       "description": "파도를 타고 전장을 가로지르는 베타 시즌 6 신규 돌격 캐릭터입니다.",
       "descriptionEn": "A Beta Season 6 diver who rides waves straight through the fight.",
       "basicAttack": {
         "name": "서프 대시",
-        "description": "파도를 타고 전방 2타일 이동하며, 앞쪽 4×3타일 범위의 적에게 3000 피해를 줍니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
+        "description": "파도를 타고 전방 3타일 이동하며, 앞쪽 6×3타일 범위의 적에게 3000 피해를 줍니다. 일반 공격 적중으로 얻는 궁극기 충전량이 기존의 50%입니다.",
         "nameEn": "Surf Dash",
-        "descriptionEn": "Rides a wave two tiles forward and deals 3000 damage in a 4-by-3-tile area ahead. Basic hits grant 50% of the previous ultimate charge."
+        "descriptionEn": "Rides a wave three tiles forward and deals 3000 damage in a 6-by-3-tile area ahead. Basic hits grant 50% of the previous ultimate charge."
       },
       "ultimate": {
         "id": "bigWave",
         "name": "빅 웨이브",
-        "description": "큰 파도를 전방 10타일·폭 5타일로 보내 6000 피해와 강한 넉백을 줍니다. 애저 본인은 이동하지 않습니다.",
+        "description": "큰 파도를 맵 끝까지 폭 5타일로, 벽을 뚫고 보내 2000 피해를 줍니다. 파도가 나가는 동안에도 애저는 자유롭게 움직이고 공격할 수 있습니다.",
         "nameEn": "Big Wave",
-        "descriptionEn": "Launches a huge 10-tile, 5-wide wave dealing 6000 damage and knockback while Azure remains in place.",
-        "damage": 6000,
-        "range": 10,
+        "descriptionEn": "Launches a huge 5-wide wave through walls to the edge of the arena dealing 2000 damage; Azure can move and attack freely while it travels.",
+        "damage": 2000,
+        "range": 80,
         "width": 5,
-        "knockback": 9,
+        "knockback": 0,
         "chargeRequired": 2,
-        "motionWindup": 0.24
+        "motionWindup": 0.24,
+        "freeMove": true
       },
-      "surfSpeed": 17,
+      "surfSpeed": 20,
       "approachSurfRange": 18,
       "approachSurfDistance": 4,
       "approachSurfCooldown": 0.5,
@@ -4269,7 +4518,7 @@ const editions={
       "color": 32767
     },
     "crystal": {
-      "maxHealth": 6600,
+      "maxHealth": 7500,
       "moveSpeedMultiplier": 1.05,
       "attackCooldown": 0.65,
       "reloadDuration": 1.1,
@@ -4298,12 +4547,12 @@ const editions={
         "name": "수정 분석",
         "chargeRequired": 1.5,
         "range": 18,
-        "dashSpeed": 28,
+        "dashSpeed": 25.2,
         "analysisDuration": 8,
-        "description": "긴 거리를 이동해 적 한 명을 붙잡고 양쪽의 행동을 제한합니다. 궁 사용 표시와 돌진 경로를 보여주고 1.5초 준비한 뒤 표시된 위치로 돌진하며, 분석 시작 8초 뒤 보호막을 무시하는 고정 28000 피해를 줍니다. 체력이 남으면 생존하며 분석이 해제됩니다. 피해 감소 보호막을 무시하며, 필요한 궁극기 충전은 1.5칸입니다.",
+        "description": "긴 거리를 이동해 적 한 명을 붙잡고 양쪽의 행동을 제한합니다. 궁 사용 표시와 돌진 경로를 보여주고 1초 준비한 뒤 표시된 위치로 돌진하며, 분석 시작 8초 뒤 보호막을 무시하는 고정 28000 피해를 줍니다. 체력이 남으면 생존하며 분석이 해제됩니다. 피해 감소 보호막을 무시하며, 필요한 궁극기 충전은 1.5칸입니다.",
         "nameEn": "Crystal Analysis",
-        "descriptionEn": "Shows an ultimate warning and waits 1.5 seconds before dashing along the marked path to bind an enemy, restricting both actors. Eight seconds after binding, deals a fixed 28000 damage ignoring damage-reduction guards. Surviving targets are released. Execution ignores damage-reduction guards and requires 1.5 charge units.",
-        "motionWindup": 1.5,
+        "descriptionEn": "Shows an ultimate warning and waits 1 second before dashing along the marked path to bind an enemy, restricting both actors. Eight seconds after binding, deals a fixed 28000 damage ignoring damage-reduction guards. Surviving targets are released. Execution ignores damage-reduction guards and requires 1.5 charge units.",
+        "motionWindup": 1,
         "executeBypassesGuard": true,
         "executionFixedAmount": 28000,
         "bindStopsMovement": true,
@@ -4326,7 +4575,7 @@ const editions={
       "color": 7268351
     },
     "salmon": {
-      "maxHealth": 7200,
+      "maxHealth": 7000,
       "moveSpeedMultiplier": 1,
       "attackCooldown": 1.5,
       "reloadDuration": null,
@@ -4335,7 +4584,7 @@ const editions={
       "throwSpeed": 26,
       "throwWindup": 0.22,
       "impactRadius": 2.3,
-      "directDamage": 2700,
+      "directDamage": 2300,
       "splashDamage": 600,
       "landingDamage": 600,
       "noAutomaticReload": true,
@@ -4344,13 +4593,13 @@ const editions={
       "basicAttack": {
         "name": "낚시 찌 투척",
         "nameEn": "Bobber Toss",
-        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 3300 피해와 2.4초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척 명중으로 포획 시 탄약 1발과 궁 4포인트 회복. 빗나간 찌도 적이 닿으면 1명을 2.4초간 띄운 뒤 사라지며, 착지 피해 600을 줍니다. 이 접촉에는 투척 명중 피해와 탄약·궁 회복이 없습니다. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
+        "description": "8.5타일 곡사 투척. 가장 가까운 적 1명에게 2,300 피해와 1.2초 포획, 주변에 600 피해. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 포획 시 탄약 1발과 궁 4포인트 회복. 4타일 이내 빗나간 찌는 공격 버튼으로 회수합니다."
       },
       "ultimate": {
         "id": "bigCatch",
         "name": "월척이다!",
         "nameEn": "Big Catch!",
-        "description": "원형 테두리에 체력 900인 포획 장치 8개를 설치합니다. 접촉 시 3000 피해와 2.4초 포획 후 해당 장치는 즉시 파괴됩니다. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척물이 땅에 닿으면 설치 대기 없이 생성됩니다. 적은 장치를 파괴해 탈출할 수 있습니다.",
+        "description": "원형 테두리에 체력 900인 포획 장치 8개를 설치합니다. 접촉 시 3000 피해와 1.2초 포획 후 해당 장치는 즉시 파괴됩니다. 포획 대상은 착지할 때 추가 600 피해를 받습니다. 투척물이 땅에 닿으면 설치 대기 없이 생성됩니다. 적은 장치를 파괴해 탈출할 수 있습니다.",
         "chargeRequired": 20,
         "castRange": 8.5,
         "throwSpeed": 14,
@@ -4371,7 +4620,7 @@ const editions={
       "projectileDodgeThreatOnly": true,
       "projectileDodgeCooldown": 0.9,
       "projectileDodgeChance": 0.5,
-      "salmonAirborneDuration": 2.4,
+      "salmonAirborneDuration": 1.2,
       "pursuesWhileLowHealth": true,
       "color": 16677236
     },
@@ -4390,7 +4639,7 @@ const editions={
       "vineSpeed": 36,
       "vineDamage": 2250,
       "vineRadius": 0.35,
-      "vineBindDuration": 0.6,
+      "vineBindDuration": 2.1,
       "vineTraitBindBonus": 1.4,
       "basicUltimateChargeMultiplier": 1,
       "pursuesWhileLowHealth": true,
@@ -4400,8 +4649,8 @@ const editions={
       "basicAttack": {
         "name": "덩굴 저격",
         "nameEn": "Vine Snipe",
-        "description": "사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 2초 동안 이동을 묶습니다(기본 0.6초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.",
-        "descriptionEn": "Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 2 seconds (0.6 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy."
+        "description": "사거리 18타일의 직선 덩굴탄을 쏴 2,250 피해를 주고 3.5초 동안 이동을 묶습니다(기본 2.1초 + 특성 1.4초). 묶인 적은 공격과 제자리 궁극기는 쓸 수 있지만 이동·돌진·점프는 할 수 없습니다. 벽이나 첫 적에게 맞으면 사라집니다.",
+        "descriptionEn": "Fires a straight 18-tile vine shot dealing 2,250 damage and binding movement for 3.5 seconds (2.1 base + 1.4 trait). Bound enemies can still attack and use in-place ultimates but cannot move, dash or jump. Stops at walls and the first enemy."
       },
       "ultimate": {
         "id": "vinePrison",
@@ -4416,24 +4665,26 @@ const editions={
         "slowPercent": 0.3,
         "chargeRequired": 6,
         "rechargePerHit": 0,
-        "motionWindup": 0,
+        "motionWindup": 0.2,
         "description": "10타일 안의 지점에 반지름 3.5타일 덩굴 감옥을 예고하고 0.4초 뒤 발동합니다. 발동 순간 안에 있는 적은 600 피해와 2초 속박을 받고, 4초 동안 영역 안에서는 30% 느려집니다. 공중의 적과 벽 뒤의 적은 영향을 받지 않습니다.",
         "descriptionEn": "Marks a 3.5-tile vine prison within 10 tiles and triggers it after 0.4 seconds. Enemies inside take 600 damage and a 2-second bind, then are slowed by 30% while inside for 4 seconds. Airborne enemies and enemies behind walls are unaffected."
-      }
+      },
+      "attackWindup": 0.1
     },
     "black": {
-      "maxHealth": 7800,
+      "maxHealth": 9000,
       "moveSpeedMultiplier": 1.2,
       "maxAmmo": 3,
       "reloadDuration": 1,
-      "attackCooldown": 0.45,
+      "attackCooldown": 0.4,
       "attackRange": 3,
-      "attackHalfAngle": 0.4363323129985824,
-      "attackDamage": 2000,
+      "attackShape": "rectangle",
+      "attackWidth": 3,
+      "attackDamage": 3000,
       "description": "그림자를 다루는 근접 암살자. 공격하거나 피해를 받으면 3초 동안 드러납니다.",
       "basicAttack": {
         "name": "그림자 주먹",
-        "description": "전방 3타일, 50도 범위에 2,000 피해를 줍니다."
+        "description": "전방 3타일 × 폭 3타일의 직사각형 범위에 3,000 피해를 줍니다. 벽을 통과하지 않습니다."
       },
       "ultimate": {
         "name": "그림자 잠입",
