@@ -247,7 +247,14 @@ export default {
   // not wait for the next visitor. Requests do the same work, so a repeated run changes nothing.
   async scheduled(event, env) {
     const store = name => env.LeaderboardStore.getByName(name);
-    await Promise.allSettled([store('beta9-champions-global').champions(), store('main-champions-global').mainChampions()]);
+    const jobs = [
+      ['베타', async () => store('beta9-champions-global').champions()],
+      ['메인', async () => store('main-champions-global').mainChampions()],
+    ];
+    const results = await Promise.allSettled(jobs.map(([, run]) => run()));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') console.error('챔피언스 집계 실패:', jobs[index][0], result.reason);
+    });
   },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
