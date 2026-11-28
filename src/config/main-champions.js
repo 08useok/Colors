@@ -1,7 +1,7 @@
 // Main (Season 8) Champions: its own event and standings, separate from the beta Champions.
 // Opens 11.16 18:10 KST; every day at 18:10 the last character of each mode group is out. 17 → 10 or fewer:
 // Soccer Kick final (bottom 2 out daily) → 4: 1v1 duel tournament → the winner's crown skin for everyone who took part.
-import { createChampionsRules } from './champions-rules.js';
+import { createChampionsRules } from './champions-rules.js?v=2';
 
 export const MAIN_CHAMPIONS = createChampionsRules({
   id: 'main-s8-champions-2026',

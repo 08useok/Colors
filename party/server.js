@@ -2,6 +2,7 @@ import { routePartykitRequest, Server } from "partyserver";
 import { DurableObject } from "cloudflare:workers";
 import { createRankedQueue, assignRankedSeats, RANKED_MAP_COUNT } from "../src/official/ranked-match.js";
 import { getMainChampions, startMainChampions, finishMainChampions } from "./main-champions-store.js";
+import { getBetaChampions, startBetaChampions, finishBetaChampions } from './beta-champions-store.js';
 
 const ROOM_MAX = 8;
 const SOCCER_ROOM_MAX = 6;
@@ -12,6 +13,9 @@ export class LeaderboardStore extends DurableObject {
   mainChampions() { return getMainChampions(this.ctx.storage); }
   mainChampionsStart(input) { return startMainChampions(this.ctx.storage, input); }
   mainChampionsFinish(input) { return finishMainChampions(this.ctx.storage, input); }
+  champions() { return getBetaChampions(this.ctx.storage); }
+  championsStart(input) { return startBetaChampions(this.ctx.storage, input); }
+  championsFinish(input) { return finishBetaChampions(this.ctx.storage, input); }
   async getLeaderboard() {
     return await this.ctx.storage.get("global-leaderboard") ?? [];
   }
@@ -278,16 +282,22 @@ export default {
       }
     }
 
-    // Main (Season 8) Champions: its own store, separate from the beta Champions.
-    if (pathname === '/api/main-champions' || pathname === '/api/main-champions/start' || pathname === '/api/main-champions/finish') {
-      const store = env.LeaderboardStore.getByName('main-champions-global');
+    const championsRoute = pathname.match(/^\/api\/(main-)?champions(?:\/(start|finish))?$/);
+    if (championsRoute) {
+      const [, mainPrefix, action] = championsRoute;
+      const store = env.LeaderboardStore.getByName(mainPrefix ? 'main-champions-global' : 'beta9-champions-global');
       const headers = { ...corsHeaders, 'cache-control': 'no-store' };
       try {
-        if (pathname === '/api/main-champions' && request.method === 'GET') return Response.json(await store.mainChampions(), { headers });
-        if (request.method !== 'POST' || pathname === '/api/main-champions') return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
-        const raw = await request.text(); if (raw.length > 2048) throw Error('요청이 너무 큽니다.');
+        if (!action && request.method === 'GET') {
+          const state = mainPrefix ? await store.mainChampions() : await store.champions();
+          return Response.json(state, { headers });
+        }
+        if (!action || request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
+        const raw = await request.text();
+        if (raw.length > 2048) throw Error('요청이 너무 큽니다.');
         const input = JSON.parse(raw);
-        return Response.json(pathname.endsWith('/start') ? await store.mainChampionsStart(input) : await store.mainChampionsFinish(input), { headers });
+        const method = (mainPrefix ? 'mainChampions' : 'champions') + (action === 'start' ? 'Start' : 'Finish');
+        return Response.json(await store[method](input), { headers });
       } catch (error) { return Response.json({ error: error.message || '챔피언스 서버에 연결할 수 없습니다.' }, { status: 400, headers }); }
     }
 

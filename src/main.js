@@ -33,7 +33,7 @@ import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=1";
 import { applyBetaWallModel } from "./visuals/beta-wall.js?v=1";
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=1.6.0";
 import { SKINS, migrateSkinId } from "./config/skins.js?v=1.7.0.4";
-import { MAIN_CHAMPIONS, mainChampionsCrownSkin } from "./config/main-champions.js?v=1";
+import { MAIN_CHAMPIONS, mainChampionsCrownSkin } from "./config/main-champions.js?v=2";
 import { createMainChampions } from "./main-champions.js?v=1";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";

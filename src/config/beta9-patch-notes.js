@@ -13,6 +13,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   updates: [
     { date: '2026.11.28', sections: {
       system: [
+        { target: '챔피언스', text: '서버를 다시 배포해도 베타 챔피언스의 누적 순위와 진행 중인 경기 기록을 이어서 집계합니다.' },
         { target: '위키', text: '베타와 정식 테스트 로비의 「위키」에서 해당 버전의 자료를 새 탭으로 열 수 있습니다.' },
       ],
       balance: [

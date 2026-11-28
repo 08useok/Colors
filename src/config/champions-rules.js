@@ -5,8 +5,14 @@ const KST = 9 * 3600000, DAY = 86400000, CUT_TIME = (18 * 60 + 10) * 60000;
 // Cuts always fall at 18:10 KST on the day the round ends, even when a cut was processed late.
 export const championsCutAt = t => Math.floor((t + KST) / DAY) * DAY - KST + CUT_TIME;
 
-export function createChampionsRules({ id, start, roundMs, swapRound, finalSize, finalCut, tournamentSize, groups }) {
+export function createChampionsRules({
+  id, start, roundMs, swapRound, finalSize, finalCut, tournamentSize, groups,
+  cutWithoutNewResults = false, reverseRosterTies = false,
+  roundDurationAt = () => roundMs,
+  rewardFor = character => ({ character, type: 'crown', skin: `crown_main_champions_${character}` }),
+}) {
   const roster = groups.flatMap(g => g.characters);
+  const tieOrder = reverseRosterTies ? [...roster].reverse() : roster;
   const empty = () => ({ games: 0, wins: 0, losses: 0, draws: 0, damage: 0, kills: 0 });
   const table = ids => Object.fromEntries(ids.map(c => [c, empty()]));
   const games = (stats, ids) => ids.reduce((sum, c) => sum + (stats[c]?.games || 0), 0);
@@ -21,7 +27,7 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
   function rank(stats, ids) {
     return [...ids].sort((a, b) => {
       const x = stats[a] || empty(), y = stats[b] || empty();
-      return y.wins - x.wins || (y.games ? y.wins / y.games : 0) - (x.games ? x.wins / x.games : 0) || y.damage - x.damage || y.kills - x.kills || roster.indexOf(a) - roster.indexOf(b);
+      return y.wins - x.wins || (y.games ? y.wins / y.games : 0) - (x.games ? x.wins / x.games : 0) || y.damage - x.damage || y.kills - x.kills || tieOrder.indexOf(a) - tieOrder.indexOf(b);
     });
   }
   const openMatches = state => (state.tournament?.matches || []).filter(m => m.round === state.round && !m.winner);
@@ -34,8 +40,8 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
     const match = openMatches(state).find(m => m.a === character || m.b === character);
     return match ? (match.a === character ? match.b : match.a) : null;
   }
-  function startTournament(state) {
-    const seeds = rank(state.finalStats, state.finalists);
+  function startTournament(state, finalRanking) {
+    const seeds = rank(finalRanking, state.finalists);
     state.phase = 'tournament'; state.round = 1;
     state.tournament = { seeds, matches: [
       { id: 'semi-1', round: 1, a: seeds[0], b: seeds[3], wins: { a: 0, b: 0 }, games: 0, winner: null },
@@ -57,10 +63,11 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
       // have played (a group with no games, or a character never picked, is not cut by roster order). Wait while no
       // group has new results, and never replay several missed cuts at once.
       const stats = state.survivalStats;
-      const due = groups.filter(g => games(stats, state.groups[g.id]) > state.checkpointGames[g.id] && state.groups[g.id].some(c => stats[c]?.games > 0));
+      const due = cutWithoutNewResults ? groups : groups.filter(g => games(stats, state.groups[g.id]) > state.checkpointGames[g.id] && state.groups[g.id].some(c => stats[c]?.games > 0));
       if (!due.length) return;
       for (const g of due) {
-        const loser = rank(stats, state.groups[g.id].filter(c => stats[c]?.games > 0)).at(-1);
+        const eligible = cutWithoutNewResults ? state.groups[g.id] : state.groups[g.id].filter(c => stats[c]?.games > 0);
+        const loser = rank(stats, eligible).at(-1);
         state.groups[g.id] = state.groups[g.id].filter(c => c !== loser);
         state.eliminations.push({ character: loser, mode: g.id, phase: 'survival', round: state.round, at: now });
       }
@@ -77,25 +84,28 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
       }
     } else if (state.phase === 'final') {
       const all = Object.keys(state.finalStats);
-      if (games(state.finalStats, all) <= state.checkpointGames.soccer) return;
-      const out = rank(state.finalStats, state.finalists).slice(-Math.min(finalCut, state.finalists.length - tournamentSize));
+      const totalGames = games(state.finalStats, all);
+      if (!cutWithoutNewResults && totalGames <= state.checkpointGames.soccer) return;
+      const finalRanking = cutWithoutNewResults && totalGames === 0 ? state.survivalStats : state.finalStats;
+      const cut = Math.min(finalCut, state.finalists.length - tournamentSize);
+      const out = cut > 0 ? rank(finalRanking, state.finalists).slice(-cut) : [];
       for (const loser of out) state.eliminations.push({ character: loser, mode: 'soccer', phase: 'final', round: state.round, at: now });
       state.finalists = state.finalists.filter(c => !out.includes(c));
       state.checkpointGames.soccer = games(state.finalStats, all); state.round++;
-      if (state.finalists.length <= tournamentSize) startTournament(state);
+      if (state.finalists.length <= tournamentSize) startTournament(state, finalRanking);
     } else if (state.phase === 'tournament') {
       for (const match of openMatches(state)) settleMatch(state, match, now);
       const winners = state.tournament.matches.filter(m => m.round === state.round).map(m => m.winner);
       if (winners.length === 1) {
         state.phase = 'complete'; state.champion = winners[0];
-        state.reward = { character: state.champion, type: 'crown', skin: `crown_main_champions_${state.champion}` };
+        state.reward = rewardFor(state.champion);
       } else {
         state.round++;
         state.tournament.matches.push({ id: 'final', round: state.round, a: winners[0], b: winners[1], wins: { a: 0, b: 0 }, games: 0, winner: null });
       }
     }
     // The next cut counts from this cut's scheduled time, so a cut processed late does not push the schedule back.
-    state.nextEliminationAt = championsCutAt(state.nextEliminationAt + roundMs);
+    state.nextEliminationAt = championsCutAt(state.nextEliminationAt + roundDurationAt(state.nextEliminationAt));
   }
   // Records one finished match: all six participants for team modes, or one duel game for the tournament.
   function record(state, ticket, result, now) {
@@ -113,6 +123,7 @@ export function createChampionsRules({ id, start, roundMs, swapRound, finalSize,
     const stats = state.phase === 'survival' ? state.survivalStats : state.finalStats;
     for (const p of participants) {
       const s = stats[p.character];
+      s.losses ??= Math.max(0, s.games - s.wins - s.draws);
       const draw = !result.abandoned && result.draw;
       const won = !result.abandoned && !draw && (p.team === 'a' ? result.won : !result.won);
       s.games++; s.wins += Number(won); s.draws += Number(draw); s.losses += Number(!won && !draw);
