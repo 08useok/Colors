@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>공개 베타 종료 | COLORS</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; background: #151d36; color: #fff4d9; font-family: system-ui, sans-serif }
+    body { min-height: 100dvh; margin: 0; display: grid; place-items: center }
+    main { box-sizing: border-box; width: min(40rem, 100%); padding: 2rem }
+    h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem) }
+    p { color: #e0e5f1; line-height: 1.65 }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.5rem }
+    a { color: #ffe0a3; text-underline-offset: .18em }
+    a.primary { border-radius: .6rem; background: #f2c970; color: #171b2a; padding: .65rem 1rem; font-weight: 700; text-decoration: none }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="ko">
+      <h1>공개 베타가 종료되었습니다</h1>
+      <p>2026년 12월 1일 정식 시즌 1이 열리면서 공개 베타를 마쳤습니다. 베타에서 쌓은 기록은 보관되며 메인 계정에는 이어지지 않습니다. 지금 메인에서 정식 시즌 1을 즐겨 보세요.</p>
+      <nav><a class="primary" href="./index.html">메인으로 이동</a><a href="./wiki/index.html?edition=beta">베타 위키</a><a href="?lang=en" lang="en">English</a></nav>
+    </section>
+    <section id="en" hidden lang="en">
+      <h1>The public beta has ended</h1>
+      <p>The public beta closed on December 1, 2026 with the launch of Official Season 1. Your beta records are kept safe but do not carry over to your main account. Play Official Season 1 on the main site now.</p>
+      <nav><a class="primary" href="./index.html">Go to Main</a><a href="./wiki/index.html?edition=beta">Beta Wiki</a><a href="?lang=ko" lang="ko">한국어</a></nav>
+    </section>
+  </main>
+  <script>
+    const language = new URLSearchParams(location.search).get("lang");
+    let savedLanguage;
+    try { savedLanguage = localStorage.getItem("skullCreekLang"); } catch {}
+    if (language === "en" || (language !== "ko" && savedLanguage === "en")) {
+      document.documentElement.lang = "en";
+      document.getElementById("ko").hidden = true;
+      document.getElementById("en").hidden = false;
+      document.title = "Public Beta Closed | COLORS";
+    }
+  </script>
+</body>
+</html>
