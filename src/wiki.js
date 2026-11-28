@@ -1,4 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=20261112';
+import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261128';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
 const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:'main';
@@ -491,6 +492,23 @@ function moveSpeedLabel(multiplier) {
 
 function betaAttackStats(id) { return currentAttackStats(id,wikiStats(id)); }
 
+// 상성 줄: 꼬리잡기 순환(beta8-counter-targets.js)에서 이 버전에 있는 캐릭터만 남겨
+// 앞(나를 잡는 캐릭터)과 뒤(내가 잡는 캐릭터)를 읽는다. 순환 밖 캐릭터는 안내만 보여 준다.
+const COUNTER_CYCLE=BETA8_COUNTER_CYCLE.filter(id=>CURRENT_IDS.includes(id));
+function counterNeighbors(id) {
+  const index=COUNTER_CYCLE.indexOf(id);
+  if (index<0) return null;
+  const size=COUNTER_CYCLE.length;
+  return { countersMe:COUNTER_CYCLE[(index+size-1)%size], iCounter:COUNTER_CYCLE[(index+1)%size] };
+}
+function counterChain(id) {
+  const pair=counterNeighbors(id);
+  if (!pair) return `<div class="counter-chain counter-chain-none">${lang==="ko"?"아직 상성 순환에 들어가지 않은 캐릭터입니다.":"This fighter is not in the counter cycle yet."}</div>`;
+  const hex=target=>`#${wikiStats(target).color.toString(16).padStart(6,"0")}`;
+  const link=(target,label)=>`<button type="button" class="counter-link" data-open="char:${target}" style="--char:${hex(target)}"><small>${label}</small><strong>${displayName(target)}</strong></button>`;
+  return `<div class="counter-chain" aria-label="${lang==="ko"?"상성 순환":"Counter cycle"}">${link(pair.countersMe,lang==="ko"?"나를 잡는 캐릭터":"Counters me")}<span class="counter-arrow" aria-hidden="true">→</span><div class="counter-self" style="--char:${hex(id)}"><small>${lang==="ko"?"이 캐릭터":"This fighter"}</small><strong>${displayName(id)}</strong></div><span class="counter-arrow" aria-hidden="true">→</span>${link(pair.iCounter,lang==="ko"?"내가 잡는 캐릭터":"I counter")}</div>`;
+}
+
 function applyLanguage() {
   document.documentElement.lang = lang;
   $$("[data-t]").forEach((el) => {
@@ -672,6 +690,7 @@ function openCharacter(id, updateUrl = true) {
       </section>
 
       <section class="character-section" id="char-section-6"><h3><span>6</span>${labels[5]}</h3>
+        ${counterChain(id)}
         <div class="matchup-grid">
           <div class="matchup-good"><small>${lang === "ko" ? "상대하기 좋음" : "Favorable"}</small><strong>${loc(detail.strong)}</strong></div>
           <div class="matchup-bad"><small>${lang === "ko" ? "주의할 상대" : "Watch out for"}</small><strong>${loc(detail.weak)}</strong></div>

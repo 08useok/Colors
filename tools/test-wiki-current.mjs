@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {wikiCharacters,wikiAttackStats,WIKI_EDITIONS} from '../src/wiki-data/current.js';
 import {BETA_CHARACTERS} from '../src/config/beta-characters.js';
+import {BETA8_COUNTER_CYCLE} from '../src/config/beta8-counter-targets.js';
 const before=JSON.stringify(BETA_CHARACTERS);
 for(const edition of Object.keys(WIKI_EDITIONS)) {
  const characters=wikiCharacters(edition);
@@ -37,9 +38,18 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  }
  const cards=wiki.renderCharacters();
  assert.equal((cards.match(/class="character-card"/g)??[]).length,edition==='main'?17:20);
+ const cycle=BETA8_COUNTER_CYCLE.filter(id=>wikiCharacters(edition)[id]);
  for(const id of Object.keys(wikiCharacters(edition))) {
   wiki.openCharacter(id);
-  assert(!/NaN|undefined/.test(element('#dialog-content').innerHTML),edition+' '+language+' article '+id);
+  const article=element('#dialog-content').innerHTML;
+  assert(!/NaN|undefined/.test(article),edition+' '+language+' article '+id);
+  assert(article.includes('class="counter-chain'),edition+' '+language+' counter line '+id);
+  const index=cycle.indexOf(id);
+  if(index<0){assert(article.includes('counter-chain-none'),edition+' '+id+' outside cycle');continue;}
+  const before=cycle[(index+cycle.length-1)%cycle.length],after=cycle[(index+1)%cycle.length];
+  const chain=article.slice(article.indexOf('class="counter-chain"'));
+  const links=[...chain.matchAll(/data-open="char:([a-z]+)"/g)].slice(0,2).map(m=>m[1]);
+  assert.deepEqual(links,[before,after],edition+' '+id+' counter neighbours from counter cycle');
  }
  for(const guide of ['combat','maps','modes','account','champions','transform','models']) {
   wiki.openGuide(guide,false);assert(element('#dialog-content').innerHTML.length>100);
@@ -48,7 +58,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
 }
 for(const id of ['crystal','lavender','salmon','raspberry','black','white']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
- assert(html.includes('../../boot.js?v=20261112'),'new character deep link cache version');
+ assert(html.includes('../../boot.js?v=20261128'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=20261112'));
-console.log('PASS: main/beta/official data isolation; 17/20/20 fighters; both languages; five routes; all character articles; current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=20261128'));
+console.log('PASS: main/beta/official data isolation; 17/20/20 fighters; both languages; five routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');

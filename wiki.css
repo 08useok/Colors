@@ -200,6 +200,18 @@ dialog::backdrop { background:rgba(10,14,20,.72); backdrop-filter:blur(5px); }
 .matchup-grid strong { font-size:10px; }
 .matchup-good { color:#22663d; background:#e9f6ee; }
 .matchup-bad { color:#8d3535; background:#fbecec; }
+.counter-chain { display:flex; align-items:stretch; gap:8px; margin-bottom:12px; }
+.counter-chain-none { display:block; padding:12px 15px; border-radius:8px; color:#5d6570; background:#f2f1ee; font-size:10px; }
+.counter-link,.counter-self { flex:1; min-width:0; padding:11px 13px; border:0; border-left:4px solid var(--char); border-radius:8px; text-align:left; font:inherit; background:color-mix(in srgb,var(--char) 8%,#f7f6f3); }
+.counter-link { cursor:pointer; color:inherit; }
+.counter-link:hover,.counter-link:focus-visible { background:color-mix(in srgb,var(--char) 18%,#f7f6f3); }
+.counter-self { color:#fff; background:#1c222c; }
+.counter-link small,.counter-self small,.counter-link strong,.counter-self strong { display:block; }
+.counter-link small { color:#777f89; font-size:8px; font-weight:800; }
+.counter-self small { color:#9fa6b1; font-size:8px; font-weight:800; }
+.counter-link strong,.counter-self strong { margin-top:2px; font-size:13px; }
+.counter-link strong { text-decoration:underline; text-underline-offset:3px; }
+.counter-arrow { align-self:center; color:#8a919b; font-size:16px; font-weight:800; }
 .history-table th { width:90px; color:var(--red); font-weight:800; }
 .stat-table { width:100%; border-collapse:collapse; font-size:11px; }
 .stat-table th,.stat-table td { padding:10px 12px; border-bottom:1px solid #ece9e4; text-align:left; }
@@ -236,6 +248,8 @@ footer > a:last-child { color:#fff; font-weight:800; }
   .article-body { padding:24px; }
   .article-toc { grid-template-columns:repeat(2,1fr); }
   .matchup-grid { grid-template-columns:1fr; }
+  .counter-chain { flex-direction:column; }
+  .counter-arrow { transform:rotate(90deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; }
