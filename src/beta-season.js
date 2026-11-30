@@ -46,13 +46,14 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=64";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=65";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=80";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly } from "./official/progression.js?v=7";
 import { createOfficialUi } from "./official/official-ui.js?v=8";
+import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
@@ -402,6 +403,8 @@ const CHARACTERS = [
 // 이 페이지는 베타 시즌 4 테스트 샌드박스다. 기존 시즌 2 콘텐츠는
 // 시즌 4 이식 전 회귀 테스트를 위해 유지한다.
 const BETA_SEASON_ACTIVE = true;
+// Main Champions winner crown (Purple): known to the official skin table so a carried-over crown survives loading.
+if (IS_OFFICIAL_SEASON) SKINS[MAIN_CHAMPIONS_CROWN.id] ??= MAIN_CHAMPIONS_CROWN;
 const BETA_SKINS = IS_OFFICIAL_TEST ? Object.values(SKINS) : BETA_SEASON_ACTIVE ? [...getSkinsForSeason(BETA_SEASON_ID), ...(IS_BETA8_TEST ? getSkinsForSeason("beta7") : [])] : [];
 if (IS_BETA6_TEST) {
   document.title = "Colors - Beta Season 6 Test";
@@ -638,6 +641,12 @@ function saveSkinSelection() {
   if (IS_OFFICIAL_TEST) localStorage.setItem(officialTestSkinKey, JSON.stringify(betaState.selectedSkins));
   else saveBetaState();
 }
+// Main Champions (ended 11.30, champion Purple): main accounts in this browser that played an event match bring
+// Purple's crown into the official save. It is listed among the skins only once owned (never sold).
+if (IS_OFFICIAL_SEASON && grantMainChampionsCrown(betaState, localStorage)) {
+  setTimeout(() => { saveBetaState(); showToast("🏆 메인 챔피언스 참가 보상 · 퍼플 「챔피언스 왕관」을 받았습니다!"); }, 0);
+}
+if (IS_OFFICIAL_SEASON && !IS_OFFICIAL_TEST && betaState.ownedSkins.includes(MAIN_CHAMPIONS_CROWN.id)) BETA_SKINS.push(SKINS[MAIN_CHAMPIONS_CROWN.id]);
 const betaRecords = IS_BETA8_TEST ? createBetaRecords({state:betaState,save:saveBetaState,storageKey:BETA_STORAGE_KEY,account:betaAccount,characters:CHARACTERS,title:modalTitle,content:modalContent,open:()=>openPanel('records')}) : null;
 // Official Season 1 screens (battle pass, gem shop, ranked, Christmas event, power on character cards).
 // official.html?xmasDate=2026-12-05 shifts the Christmas event clock to that KST day, to try the event before 12.1.
@@ -2601,7 +2610,7 @@ function renderShop() {
     const owned = betaState.ownedSkins.includes(skin.id);
     return `<article class="beta-card">
       <span class="rarity ${skin.rarity}">${rarityName(skin.rarity)}</span>
-      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · 시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨</p>
+      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
       ${IS_OFFICIAL_TEST
         ? `<button type="button" data-test-skin="${skin.id}" ${equipped ? "disabled" : ""}>${equipped ? "장착 중" : "장착"}</button>`
         : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>`}
