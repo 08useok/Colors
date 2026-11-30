@@ -46,7 +46,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=69";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=70";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=80";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -368,8 +368,10 @@ if (!IS_BETA5_TEST && beta6LoadingScreen) {
   if (document.readyState === "complete") finishBeta6Loading();
   else window.addEventListener("load", finishBeta6Loading, { once: true });
 }
+// The public Official Season 1 page (index.html from 12.1) keeps its own save, apart from the official test page.
+const IS_OFFICIAL_PUBLIC = IS_OFFICIAL_SEASON && !IS_OFFICIAL_TEST;
 const BASE_BETA_STORAGE_KEY = IS_OFFICIAL_SEASON
-  ? "colorsOfficialSeason1"
+  ? (IS_OFFICIAL_PUBLIC ? "colorsOfficialSeason1Live" : "colorsOfficialSeason1")
   : IS_BETA8_TEST
   ? "colorsBetaSeason8Test"
   : IS_BETA7_TEST
@@ -379,7 +381,8 @@ const BASE_BETA_STORAGE_KEY = IS_OFFICIAL_SEASON
   : IS_BETA5_TEST
     ? "colorsBetaSeason5Test"
     : "colorsBetaSeasonTest";
-const betaAccount = IS_BETA8_TEST ? await initBetaAccount(BASE_BETA_STORAGE_KEY) : {storageKey:BASE_BETA_STORAGE_KEY,queueSave(){},isOpen:false};
+// The beta account server (local test server only) is not used by the public page, so its saves stay in this browser.
+const betaAccount = IS_BETA8_TEST && !IS_OFFICIAL_PUBLIC ? await initBetaAccount(BASE_BETA_STORAGE_KEY) : {storageKey:BASE_BETA_STORAGE_KEY,queueSave(){},isOpen:false};
 const BETA_STORAGE_KEY = betaAccount.storageKey;
 const officialTestSkinKey = BETA_STORAGE_KEY + ":test-skins";
 const CHARACTER_MODEL_VERSION = "86";
@@ -663,8 +666,9 @@ if (IS_OFFICIAL_SEASON && !IS_OFFICIAL_TEST) for (const id of betaState.ownedSki
 const betaRecords = IS_BETA8_TEST ? createBetaRecords({state:betaState,save:saveBetaState,storageKey:BETA_STORAGE_KEY,account:betaAccount,characters:CHARACTERS,title:modalTitle,content:modalContent,open:()=>openPanel('records')}) : null;
 // Official Season 1 screens (battle pass, gem shop, ranked, Christmas event, power on character cards).
 // official.html?xmasDate=2026-12-05 shifts the Christmas event clock to that KST day, to try the event before 12.1.
+// Test page only: on the public page it would open calendar boxes ahead of their day.
 const christmasNow = (() => {
-  const day = IS_OFFICIAL_SEASON ? new URLSearchParams(location.search).get('xmasDate') : null;
+  const day = IS_OFFICIAL_TEST ? new URLSearchParams(location.search).get('xmasDate') : null;
   const offset = day ? Date.parse(`${day}T12:00:00+09:00`) - Date.now() : 0;
   return () => Date.now() + (Number.isFinite(offset) ? offset : 0);
 })();

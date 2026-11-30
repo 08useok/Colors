@@ -1,1813 +1,285 @@
 <!DOCTYPE html>
-<html lang="ko">
+<!-- Public Official Season 1 (from 2026-12-01). Same code as official.html without data-official-test;
+     the season 8 main page is kept as main-season8.html. -->
+<html lang="ko" data-official-season="1">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Colors - 3D TPS Battle Royale</title>
+  <title>Colors - 정식 시즌 1</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./styles.css?v=1.8.0">
-  <link rel="stylesheet" href="./patchnotes.css?v=1">
-  <style>.hidden{display:none!important}</style>
+  <link rel="stylesheet" href="./beta-season.css?v=0.9.25">
+  <script>
+    // Official Season 1 always loads the current season look.
+    const loadingSeason = "beta8";
+    document.documentElement.classList.add("official-loading");
+    if (loadingSeason === "beta8") document.documentElement.classList.add("beta8-loading", "beta9-loading");
+    if (loadingSeason === "beta5") {
+      document.documentElement.classList.add("beta5-loading");
+    } else {
+      document.documentElement.classList.add("beta6-loading");
+      if (loadingSeason === "beta7") document.documentElement.classList.add("beta7-loading");
+    }
+  </script>
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/",
-      "partysocket": "https://esm.sh/partysocket@1.3.0"
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
     }
   }
   </script>
+  <style>
+    .storybook-panel { color: #eaf6ff; line-height: 1.85; }
+    .storybook-intro { margin: 0 0 28px; padding: 22px; border: 1px solid rgba(126, 206, 255, .42); border-radius: 16px; background: linear-gradient(135deg, rgba(15, 57, 90, .93), rgba(33, 109, 157, .72)); }
+    .storybook-intro span { color: #8ed9ff; font-size: .72rem; font-weight: 800; letter-spacing: .13em; }
+    .storybook-intro h2 { margin: 6px 0; color: #fff; font-size: 1.7rem; }
+    .storybook-intro p { margin: 0; color: #cceaff; font-size: .86rem; }
+    .storybook-era { margin: 34px 0 18px; padding: 0 0 10px; border-bottom: 1px solid rgba(159, 217, 250, .42); }
+    .storybook-era h2 { margin: 0; color: #fff4a7; font-size: 1.35rem; }
+    .storybook-chapter { margin: 0 0 34px; padding: 0 0 28px; border-bottom: 1px solid rgba(159, 217, 250, .25); }
+    .storybook-chapter h3 { margin: 0 0 18px; color: #9ee4ff; font-size: 1.2rem; }
+    .storybook-chapter h4 { margin: 24px 0 8px; color: #d4efff; font-size: 1rem; }
+    .storybook-text { margin: 0 0 14px; color: #e9f6ff; word-break: keep-all; }
+    .storybook-text strong { color: #fff4a7; }
+    .storybook-quote { padding: 11px 15px; border-left: 3px solid #84d5f4; border-radius: 0 10px 10px 0; background: rgba(122, 205, 246, .12); }
+    .storybook-loading { color: #d6edff; text-align: center; padding: 40px 0; }
+    .storybook-toc { margin: 0 0 30px; padding: 16px 18px; border: 1px solid rgba(142, 217, 255, .38); border-radius: 14px; background: rgba(9, 34, 54, .72); }
+    .storybook-toc summary { color: #fff4a7; font-weight: 800; cursor: pointer; user-select: none; }
+    .storybook-toc-groups { display: grid; gap: 18px; margin-top: 16px; }
+    .storybook-toc-group h3 { margin: 0 0 8px; color: #8ed9ff; font-size: .9rem; }
+    .storybook-toc-group ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 18px; margin: 0; padding-left: 22px; }
+    .storybook-toc-group a { color: #dcefff; font-size: .82rem; text-decoration: none; }
+    .storybook-toc-group a:hover, .storybook-toc-group a:focus-visible { color: #fff4a7; text-decoration: underline; }
+    .storybook-chapter { scroll-margin-top: 24px; }
+  </style>
   <link rel="stylesheet" href="./model-loading.css?v=1">
-  <link rel="stylesheet" href="./main-champions.css?v=2">
+  <link rel="stylesheet" href="./beta-account.css?v=2">
+  <link rel="stylesheet" href="./beta-records.css?v=1">
+  <link rel="stylesheet" href="./beta-champions.css?v=2">
+  <link rel="stylesheet" href="./official-season.css?v=3">
 </head>
 <body>
   <div id="model-loading-screen" class="model-loading-screen" role="status" aria-live="polite" aria-busy="true">
-    <h1>COLORS</h1><p data-model-loading-label>캐릭터 모델을 준비하는 중…</p>
+    <h1>COLORS · CHRISTMAS</h1><p data-model-loading-label>캐릭터 모델을 준비하는 중…</p>
     <progress aria-label="모델 준비 진행률" max="100" value="0"></progress><small data-model-loading-detail>0%</small><button type="button" hidden>다시 시도</button>
   </div>
-  <div id="game-shell">
-    <canvas id="game-canvas"></canvas>
-
-    <div id="hud">
-      <div class="panel top-left">
-        <div id="map-name" class="map-name hidden"></div>
-        <button id="exit-training-btn" class="exit-training-btn hidden" type="button" data-i18n="exitTraining">훈련장 나가기</button>
-      </div>
-
-      <div class="panel top-center">
-        <div class="stat-label" data-i18n="survivorsLabel">생존 인원</div>
-        <div class="stat-value" id="survivors">10</div>
-      </div>
-
-      <div class="panel top-right is-hidden-panel" id="zone-panel">
-        <div class="stat-label" data-i18n="zoneLabel">자기장</div>
-        <div class="stat-value" id="zone-state" data-i18n="zoneWaiting">대기 중</div>
-        <div class="zone-timer" id="zone-timer">00:30</div>
-      </div>
-
-      <div class="panel bottom-left">
-        <div class="stat-label" id="char-name">Red</div>
-        <div class="health-bar">
-          <div class="health-fill" id="health-fill"></div>
-          <div class="health-segments">
-            <span></span><span></span><span></span><span></span>
-          </div>
-          <div class="health-value" id="health-value">10000</div>
-        </div>
-        <div class="stat-row">
-          <span id="health-text">10000 / 10000</span>
-          <span id="reload-state" data-i18n="ammoFull">탄약 가득</span>
-        </div>
-        <div class="reload-bar-outer">
-          <div class="reload-bar-inner" id="reload-bar"></div>
-        </div>
-      </div>
-
-      <div class="panel bottom-right">
-        <div class="stat-label" data-i18n="ammoLabel">탄약</div>
-        <div class="ammo-fan" id="ammo-fan"></div>
-        <div class="stat-row">
-          <span id="attack-state" data-i18n="mainUi169">공격</span>
-          <span id="spread-state">안정성 100%</span>
-        </div>
-      </div>
-
-      <div id="emote-btns" class="hidden">
-        <button id="emote-btn-0" class="emote-btn hidden" type="button" data-key="1"></button>
-        <button id="emote-btn-1" class="emote-btn hidden" type="button" data-key="2"></button>
-        <button id="emote-btn-2" class="emote-btn hidden" type="button" data-key="3"></button>
-      </div>
-
-      <div id="crosshair">
-        <div class="crosshair-line horizontal"></div>
-        <div class="crosshair-line vertical"></div>
-        <div class="hit-marker" id="hit-marker"></div>
-        <div class="damage-indicator damage-taken" id="damage-taken-indicator"></div>
-      </div>
-
-      <div id="showdown-announce" class="showdown-announce hidden" data-i18n="showdownAnnounce">쇼다운!</div>
-      <div id="game-title-announce" class="game-title-announce hidden">COLORS</div>
-
-      <div id="mobile-joystick" aria-hidden="true">
-        <div id="mobile-joystick-base">
-          <div id="mobile-joystick-thumb"></div>
-        </div>
-      </div>
-
-      <button id="mobile-attack-button" type="button" aria-label="공격" data-i18n-aria="mainUi169" data-i18n="attack">공격</button>
-      <button id="aim-mode-button" class="aim-mode-button" type="button" aria-pressed="false" data-i18n="mainUi180">
-        좌클릭 공격 · 드래그해 조준
-      </button>
-      <button id="ultimate-button" class="ultimate-button hidden" type="button" aria-label="궁극기" data-i18n-aria="mainUi170">
-        <span data-i18n="mainUi170">궁극기</span>
-        <strong id="ultimate-state">0%</strong>
-      </button>
-
-      <div id="chop-wood-hud" class="hidden">
-        <div class="cw-tree-bar cw-tree-left">
-          <div class="cw-tree-label" id="cw-tree-a-label" data-i18n="mainUi176">아군 나무</div>
-          <div class="cw-tree-hp-outer"><div class="cw-tree-hp-fill cw-fill-ally" id="cw-tree-a-fill"></div></div>
-          <div class="cw-tree-hp-text" id="cw-tree-a-text">100</div>
-        </div>
-        <div class="cw-tree-bar cw-tree-right">
-          <div class="cw-tree-label" id="cw-tree-b-label" data-i18n="mainUi177">적군 나무</div>
-          <div class="cw-tree-hp-outer"><div class="cw-tree-hp-fill cw-fill-enemy" id="cw-tree-b-fill"></div></div>
-          <div class="cw-tree-hp-text" id="cw-tree-b-text">100</div>
-        </div>
-        <div class="cw-axe-display" id="cw-axe-display">
-          <span class="cw-axe-icon" id="cw-axe-icon"></span>
-          <span class="cw-axe-name" id="cw-axe-name" data-i18n="mainUi178">나무 도끼</span>
-        </div>
-        <div class="cw-chop-bar hidden" id="cw-chop-bar">
-          <div class="cw-chop-label" id="cw-chop-label" data-i18n="mainUi179">벌목 중...</div>
-          <div class="cw-chop-progress-outer"><div class="cw-chop-progress-fill" id="cw-chop-progress-fill"></div></div>
-        </div>
-        <div class="cw-respawn hidden" id="cw-respawn"></div>
-      </div>
-
-      <div id="takedown-hud" class="hidden">
-        <button id="td-map-info-btn" class="td-info-btn" type="button">ℹ️</button>
-        <div class="td-boss-bar">
-          <div class="td-boss-label">💀 BOSS</div>
-          <div class="td-boss-hp-outer"><div class="td-boss-hp-fill" id="td-boss-hp-fill"></div></div>
-          <div class="td-boss-hp-text" id="td-boss-hp-text">120000 / 120000</div>
-        </div>
-        <div class="td-timer" id="td-timer">2:00</div>
-        <div class="td-my-rank" id="td-my-rank">내 순위: -</div>
-        <div class="td-my-score" id="td-my-score">내 점수: 0</div>
-        <div class="td-ranking" id="td-ranking"></div>
-      </div>
-      <div id="boss-direction-indicator" class="boss-direction-indicator hidden" aria-hidden="true">
-        <span id="boss-direction-arrow" class="boss-direction-arrow">▲</span>
-        <span class="boss-direction-icon">💀</span>
-        <span id="boss-direction-distance" class="boss-direction-distance"></span>
-      </div>
-
-      <div id="warning" class="hidden" data-i18n="zoneWarning">자기장 밖입니다</div>
-      <div id="kill-feed"></div>
-      <button id="spectator-exit-button" class="spectator-exit-button hidden" type="button" data-i18n="mainUi209">나가기</button>
-
-      <div id="message-overlay">
-        <div id="lobby-side-panel" class="lobby-side-panel hidden">
-          <div class="sidebar-profile-card">
-            <div id="sidebar-profile-nickname" data-i18n="mainUi210">플레이어</div>
-            <div class="sidebar-profile-meta">
-              <span id="sidebar-profile-level">Lv.1</span>
-              <span id="sidebar-profile-season">알파 시즌 4</span>
-            </div>
-          </div>
-          <button id="lang-toggle" class="side-toggle-btn" type="button">EN</button>
-          <div class="side-nav-divider"></div>
-          <button id="character-toggle" class="side-nav-btn" type="button" data-i18n="mainUi172">🎨 캐릭터</button>
-          <button id="daily-reward-toggle" class="side-nav-btn" type="button">★ 일일 보상<span id="daily-reward-badge" class="daily-reward-badge hidden">0</span></button>
-          <button id="mobile-event-toggle" class="side-nav-btn mobile-event-toggle" type="button" data-i18n="mainUi173">🎯 이벤트</button>
-          <button id="open-shop-btn" class="side-nav-btn" type="button" data-i18n="mainUi49">🪙 상점</button>
-          <a id="open-wiki-btn" class="side-nav-btn side-nav-link" href="./wiki/" data-i18n="mainUi174">📖 위키</a>
-          <button id="settings-toggle" class="side-nav-btn" type="button" data-i18n="mainUi22">⚙️ 설정</button>
-          <div class="side-nav-divider"></div>
-          <button id="season-quest-toggle" class="side-toggle-btn" type="button" data-i18n="mainUiSeasonQuest" hidden>🎃 시즌 퀘스트</button>
-          <div id="season-quest-panel" class="season-quest-panel hidden"></div>
-          <button id="leaderboard-toggle" class="side-toggle-btn" type="button" data-i18n="leaderboardBtn">리더보드</button>
-          <button id="matchup-toggle" class="side-toggle-btn" type="button" data-i18n="matchupBtn">상성표</button>
-          <div id="matchup-table" class="matchup-table hidden">
-            <p class="matchup-desc" data-i18n="mainS8MatchupDesc">시즌 8 · 17종 · 6레벨 · 궁 충전 0에서 시작 · 총 32,640경기(상대별 240경기). 무승부는 0.5승입니다. 굵은 숫자는 지정 상성 연결, 이탤릭은 지정 외 100%·0%입니다. 장애물·팀 효과를 제외한 봇 시뮬레이션이며 실전 승률은 아닙니다.</p><table><thead><tr><th data-i18n="mainUi63">카운터 / 카운팅</th><th data-character-name="red">레드</th><th data-character-name="chartreuse">샤르트뢰즈</th><th data-character-name="yellow">옐로우</th><th data-character-name="ivory">아이보리</th><th data-character-name="salmon">살몬</th><th data-character-name="gold">골드</th><th data-character-name="green">그린</th><th data-character-name="azure">애저</th><th data-character-name="lavender">라벤더</th><th data-character-name="crimson">크림슨</th><th data-character-name="blue">블루</th><th data-character-name="orange">오렌지</th><th data-character-name="mint">민트</th><th data-character-name="cyan">시안</th><th data-character-name="pink">핑크</th><th data-character-name="purple">퍼플</th><th data-character-name="crystal">크리스탈</th></tr></thead><tbody><tr><th data-character-name="red">레드</th><td>×</td><td><strong>100.0</strong></td><td><em>100.0</em></td><td>98.3</td><td>46.7</td><td><em>100.0</em></td><td>92.3</td><td>99.2</td><td>77.5</td><td><em>100.0</em></td><td>97.5</td><td>20.4</td><td><em>100.0</em></td><td>81.7</td><td><em>100.0</em></td><td><em>100.0</em></td><td><strong>0.0</strong></td></tr><tr><th data-character-name="chartreuse">샤르트뢰즈</th><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>22.9</td><td>70.4</td><td>51.7</td><td>90.0</td><td>55.0</td><td>71.2</td><td>11.3</td><td>94.0</td><td>4.8</td><td><em>100.0</em></td><td>96.7</td><td>24.2</td><td>11.3</td><td>72.3</td></tr><tr><th data-character-name="yellow">옐로우</th><td><em>0.0</em></td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>43.3</td><td>98.3</td><td>94.2</td><td>47.9</td><td>46.2</td><td>2.1</td><td><em>0.0</em></td><td><em>0.0</em></td><td>77.9</td><td>92.5</td><td>93.3</td><td>8.3</td><td>42.5</td></tr><tr><th data-character-name="ivory">아이보리</th><td>1.7</td><td>77.1</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td><em>100.0</em></td><td>90.8</td><td>21.7</td><td>99.2</td><td><em>0.0</em></td><td>16.7</td><td>19.6</td><td>96.7</td><td><em>100.0</em></td><td><em>0.0</em></td><td>90.4</td><td><em>100.0</em></td></tr><tr><th data-character-name="salmon">살몬</th><td>53.3</td><td>29.6</td><td>56.7</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>60.0</td><td>0.4</td><td>5.4</td><td>51.2</td><td><em>0.0</em></td><td>9.6</td><td>20.2</td><td>69.6</td><td>61.7</td><td><em>0.0</em></td><td>44.6</td></tr><tr><th data-character-name="gold">골드</th><td><em>0.0</em></td><td>48.3</td><td>1.7</td><td><em>0.0</em></td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>5.0</td><td>12.3</td><td>2.1</td><td>99.0</td><td><em>100.0</em></td><td><em>100.0</em></td><td><em>100.0</em></td><td><em>0.0</em></td><td>98.8</td><td>27.5</td></tr><tr><th data-character-name="green">그린</th><td>7.7</td><td>10.0</td><td>5.8</td><td>9.2</td><td>40.0</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>36.3</td><td>92.9</td><td>1.7</td><td>17.5</td><td>25.8</td><td>84.0</td><td><em>100.0</em></td><td>61.7</td><td>5.8</td></tr><tr><th data-character-name="azure">애저</th><td>0.8</td><td>45.0</td><td>52.1</td><td>78.3</td><td>99.6</td><td>95.0</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td><em>100.0</em></td><td>93.3</td><td>3.3</td><td>73.8</td><td><em>100.0</em></td><td>5.4</td><td><em>100.0</em></td><td>98.8</td></tr><tr><th data-character-name="lavender">라벤더</th><td>22.5</td><td>28.7</td><td>53.8</td><td>0.8</td><td>94.6</td><td>87.7</td><td>63.7</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>0.4</td><td>0.2</td><td>50.4</td><td>36.2</td><td>50.0</td><td>71.2</td><td>68.3</td></tr><tr><th data-character-name="crimson">크림슨</th><td><em>0.0</em></td><td>88.8</td><td>97.9</td><td><em>100.0</em></td><td>48.8</td><td>97.9</td><td>7.1</td><td><em>0.0</em></td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>14.2</td><td>54.6</td><td>99.6</td><td><em>100.0</em></td><td>96.0</td><td><em>0.0</em></td></tr><tr><th data-character-name="blue">블루</th><td>2.5</td><td>6.0</td><td><em>100.0</em></td><td>83.3</td><td><em>100.0</em></td><td>1.0</td><td>98.3</td><td>6.7</td><td>99.6</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>99.6</td><td><em>100.0</em></td><td>72.1</td><td>73.3</td><td>96.2</td></tr><tr><th data-character-name="orange">오렌지</th><td>79.6</td><td>95.2</td><td><em>100.0</em></td><td>80.4</td><td>90.4</td><td><em>0.0</em></td><td>82.5</td><td>96.7</td><td>99.8</td><td>85.8</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>99.6</td><td>78.8</td><td>87.5</td><td>84.6</td></tr><tr><th data-character-name="mint">민트</th><td><em>0.0</em></td><td><em>0.0</em></td><td>22.1</td><td>3.3</td><td>79.8</td><td><em>0.0</em></td><td>74.2</td><td>26.2</td><td>49.6</td><td>45.4</td><td>0.4</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td>56.9</td><td>9.6</td><td>13.8</td></tr><tr><th data-character-name="cyan">시안</th><td>18.3</td><td>3.3</td><td>7.5</td><td><em>0.0</em></td><td>30.4</td><td><em>0.0</em></td><td>16.0</td><td><em>0.0</em></td><td>63.7</td><td>0.4</td><td><em>0.0</em></td><td>0.4</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td><em>0.0</em></td><td>17.1</td></tr><tr><th data-character-name="pink">핑크</th><td><em>0.0</em></td><td>75.8</td><td>6.7</td><td><em>100.0</em></td><td>38.3</td><td><em>100.0</em></td><td><em>0.0</em></td><td>94.6</td><td>50.0</td><td><em>0.0</em></td><td>27.9</td><td>21.3</td><td>43.1</td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td><td><em>0.0</em></td></tr><tr><th data-character-name="purple">퍼플</th><td><em>0.0</em></td><td>88.8</td><td>91.7</td><td>9.6</td><td><em>100.0</em></td><td>1.2</td><td>38.3</td><td><em>0.0</em></td><td>28.7</td><td>4.0</td><td>26.7</td><td>12.5</td><td>90.4</td><td><em>100.0</em></td><td><strong>0.0</strong></td><td>×</td><td><strong>100.0</strong></td></tr><tr><th data-character-name="crystal">크리스탈</th><td><strong>100.0</strong></td><td>27.7</td><td>57.5</td><td><em>0.0</em></td><td>55.4</td><td>72.5</td><td>94.2</td><td>1.2</td><td>31.7</td><td><em>100.0</em></td><td>3.7</td><td>15.4</td><td>86.2</td><td>82.9</td><td><em>100.0</em></td><td><strong>0.0</strong></td><td>×</td></tr></tbody></table>
-          </div>
-          <button id="patchnotes-toggle" class="side-toggle-btn" type="button" data-i18n="patchnotesBtn">패치노트</button>
-          <div id="patchnotes" class="patchnotes hidden">
-            <div class="patch-section-label" data-i18n="pnSeasonBeta">베타 시즌 패치노트</div>
-            <!-- Main-update patch notes: character stats/skills only; omit AI-only changes. -->
-            <div id="main-v1810-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.10</span><span class="patch-date">2026.11.27</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn1810_0">챔피언스 일정</b><span data-i18n="pn1810_1">탈락 처리가 늦어지면 그다음 탈락 시각까지 뒤로 밀리던 문제를 수정했습니다. 이제 탈락은 매일 18:10에 처리되고, 늦게 처리되더라도 다음 탈락 시각은 원래 일정대로 유지됩니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v189-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.9</span><span class="patch-date">2026.11.26</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn189_0">체공 무적</b><span data-i18n="pn189_1">공중에 떠 있는 동안에는 피해와 상태이상을 받지 않습니다. 퍼플 궁극기 「독성 대도약」으로 뛰어오른 동안, 살몬의 공격에 맞아 떠 있는 동안, 샤르트뢰즈 CC탄의 띄우기로 떠 있는 동안이 해당합니다. 살몬의 착지 피해와 뜨기 전에 걸린 독 피해는 그대로 들어갑니다.</span></li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_yellow">옐로우</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn189_2">체력: 5,800 → 6,800</li>
-                <li data-i18n="pn189_3">전기구슬 피해: 2,200 → 2,700</li>
-                <li data-i18n="pn189_4">사거리: 12타일 → 14타일</li>
-                <li data-i18n="pn189_5">탄속: 16 → 30</li>
-                <li data-i18n="pn189_6">판정 크기: 0.4타일 → 1타일</li>
-                <li data-i18n="pn189_7">감전 둔화: 25% → 40%</li>
-                <li data-i18n="pn189_8">발사 지연: 0.12초 → 없음</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn189_9">일반 공격 선딜: 0.08초 → 0.04초</li>
-                <li data-i18n="pn189_10">일반 공격 간격: 0.35초 → 0.3초</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_chartreuse">샤르트뢰즈</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn189_11">일반 공격 피해: 1,320 → 1,450</li>
-                <li data-i18n="pn189_12">강화탄 피해: 2,640 → 2,900</li>
-                <li data-i18n="pn189_13">탄 크기: 0.3타일 → 0.33타일</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_crimson">크림슨</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn189_14">공격 간격: 0.74초 → 0.64초</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_salmon">살몬</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn189_15">직격 피해: 2,400 → 2,000</li>
-              </ul>
-            </div>
-            <div id="main-v188-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.8</span><span class="patch-date">2026.11.25</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pnCh_red">레드</b><span data-i18n="pn188_1">벽 너머의 적에게도 일반 공격 펀치가 맞던 문제를 수정했습니다. 이제 벽에 가려진 적에게는 펀치가 들어가지 않습니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v187-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.7</span><span class="patch-date">2026.11.24</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pnCh_purple">퍼플</b><span data-i18n="pn187_1">궁극기 「독성 대도약」으로 뛰어오른 동안 기절·빙결 같은 행동 불가 효과를 받아도, 착지하는 순간 바로 풀리던 문제를 수정했습니다. 이제 도약 중에 받은 효과는 원래 시간만큼 유지됩니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_crimson">크림슨</b><span data-i18n="pn187_2">벽 너머의 적에게도 일반 공격 펀치가 맞던 문제를 수정했습니다. 이제 벽에 가려진 적에게는 펀치가 들어가지 않습니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v186-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.6</span><span class="patch-date">2026.11.24</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn186_1">탄약 1발 재장전 시간: 0.9초 → 1.1초</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn186_2">「독성 대도약」 이륙·착지 중앙 피해: 1,000 → 5,000</li>
-                <li data-i18n="pn186_3">「독성 대도약」 가시 16발 방향: 사방 → 바라보는 방향 60도 부채꼴</li>
-                <li data-i18n="pn186_4">「독성 대도약」 가시 사거리: 10타일 → 벽에 닿을 때까지</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn186_5">사거리: 9 → 9.5타일</li>
-                <li data-i18n="pn186_6">궁극기 「질풍 강타」 사거리: 10 → 10.5타일</li>
-              </ul>
-            </div>
-            <div id="main-v185-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.5</span><span class="patch-date">2026.11.22</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pnCh_lavender">라벤더</b><span data-i18n="pn185_1">궁극기 사용 중 쓰러져도 향기 장판이 남아 계속 피해를 주던 문제를 수정했습니다. 이제 라벤더가 쓰러지면 장판도 바로 사라집니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v184-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.4</span><span class="patch-date">2026.11.19</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn184_1">체력: 9,000 → 8,000</li>
-                <li data-i18n="pn184_2">일반 공격 피해: 2,400 → 2,200</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn184_3">과즙 피해: 1,170 → 1,000</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn184_4">체력: 6,200 → 7,000</li>
-                <li data-i18n="pn184_5">알약 피해: 700 → 900</li>
-                <li data-i18n="pn184_6">사거리: 8.33 → 9타일</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_mint">민트</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn184_7">체력: 6,600 → 7,000</li>
-                <li data-i18n="pn184_8">아이스크림 탄환 피해: 1,000 → 1,100</li>
-              </ul>
-            </div>
-            <div id="main-v183-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.3</span><span class="patch-date">2026.11.19</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn183_1">사커 킥</b><span data-i18n="pn183_2">봇이 공을 쫓지 않고 몰려다니거나 제자리에 서 있던 문제와, 봇과 플레이어가 골대 뒤로 경기장을 벗어나던 문제를 수정했습니다. 이제 봇이 공을 차고 지원·수비 위치를 나눠 움직입니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_3">젬 그랩</b><span data-i18n="pn183_4">양 팀이 모두 젬 10개 이상일 때 먼저 모은 팀이 아닌 팀의 탈출 시간이 표시될 수 있던 문제와, 결과 화면에 쓰지 않는 금 개수가 표시되던 문제를 수정했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_5">젬 그랩</b><span data-i18n="pn183_6">졌을 때 결과 화면에 아군이 탈출한 것처럼 읽히는 문구가 표시되던 문제를 수정했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_salmon">살몬</b><span data-i18n="pn183_7">궁극기 「월척이다!」 장치가 설치되면 경기가 멈춰 끝나지 않던 문제를 수정했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_8">궁극기</b><span data-i18n="pn183_9">가장 가까운 적이 덤불에 숨어 있으면 궁극기 버튼을 눌러도 나가지 않던 문제를 수정했습니다. 이제 보이는 적을 기준으로 쓰고, 보이는 적이 없으면 조준한 곳이나 바라보는 방향으로 나갑니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_crystal">크리스탈</b><span data-i18n="pn183_10">궁극기가 조준한 적이 아니라 가장 가까운 적을 노려 자주 빗나가던 문제를 수정했습니다. 이제 조준선(폭 2.4칸) 안의 첫 적을 붙잡습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_pink">핑크</b><span data-i18n="pn183_11">녹아웃에서 궁극기를 쓸 수 없던 문제를 수정했습니다. 녹아웃에서는 쓰러진 아군을 부활시키지 않고, 주변의 살아 있는 아군에게 앙코르만 겁니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_purple">퍼플</b><span data-i18n="pn183_12">궁극기 조준선에 뛰어오를 때와 착지할 때 퍼지는 가시의 사거리가 표시되지 않던 문제를 수정했습니다. 이제 10칸 범위도 함께 보입니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_13">모바일</b><span data-i18n="pn183_14">조이스틱을 놓으면 캐릭터가 조이스틱이 있던 화면 쪽으로 돌던 문제를 수정했습니다. 이제 이동하던 방향을 계속 바라봅니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_15">모바일</b><span data-i18n="pn183_16">이동하면서 궁극기 버튼을 끌면 손가락 위치가 무시되던 문제를 수정했습니다. 이제 조준선과 궁극기가 손가락이 가리키는 곳으로 향합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn183_17">챔피언스 왕관</b><span data-i18n="pn183_18">블루와 라벤더에게 챔피언스 왕관이 보이지 않던 문제를 수정했습니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v182-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.2</span><span class="patch-date">2026.11.16</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn182_1">메인 챔피언스 개막</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn182_2">메인 챔피언스</b><span data-i18n="pn182_3">로비 오른쪽 위 「🏆 챔피언스」에서 참가합니다. 베타 챔피언스와 따로 집계하는 메인 전용 대회로, 11월 16일 18:10(KST)에 열립니다. 메인 17명이 젬 그랩·녹아웃 두 조로 생존전을 치르고 매일 18:10 각 조 최하위 1명이 탈락합니다(3차부터 두 조의 모드 교체). 10명 이하가 남으면 사커 킥 최종전(매일 하위 2명 탈락), 4명이 남으면 1대1 듀얼 토너먼트(4강 1위 vs 4위·2위 vs 3위 → 결승)로 우승 캐릭터를 정합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn182_4">참가 방식</b><span data-i18n="pn182_5">생존 캐릭터를 골라 참가하면 보유하지 않은 캐릭터도 그 경기에서 쓸 수 있고, 같은 조 생존 캐릭터 AI가 나머지 자리를 채웁니다. 플레이어와 AI 6명 전원의 승패·피해·처치를 서버에서 캐릭터별로 함께 집계하며, 승수 → 승률 → 피해량 → 처치 순으로 순위를 정합니다. 경기 중 나가면 기권(패배)으로 기록됩니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn182_6">우승 보상</b><span data-i18n="pn182_7">대회 경기를 한 번이라도 끝까지 치른 플레이어 모두에게 우승 캐릭터의 「챔피언스 왕관」 스킨을 지급합니다.</span></li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn182_8">챔피언스 집계 (11.17)</b><span data-i18n="pn182_9">각 조는 그 조에 새 경기가 있을 때만 탈락자를 정하고, 경기에 한 번 이상 나온 캐릭터 중에서만 고릅니다. 첫 집계에서 녹아웃 조 경기가 없는데 탈락한 크리스탈은 대회에 복귀합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn182_10">공지 로드맵</b><span data-i18n="pn182_11">시즌 9 칸에 베타·메인 챔피언스 일정과 보상을 함께 표시합니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-v181-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.1</span><span class="patch-date">2026.11.12</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn181_1">3대3 진영 업데이트</div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn181_2">3대3 시작 위치</b><span data-i18n="pn181_3">녹아웃·젬 그랩·사커 킥·찹 우드에서 내 팀 진영이 항상 화면 아래쪽에 보이고 상대는 위쪽에서 내려옵니다. 녹아웃·젬 그랩은 시작·부활 위치와 봇이 돌아가는 기지 위치를 바꿨고, 사커 킥·찹 우드는 내 기지가 위쪽인 팀일 때 고정 카메라가 반대편에서 비춥니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn181_4">조작</b><span data-i18n="pn181_5">WASD와 조이스틱은 화면 기준이라 위쪽 키를 누르면 항상 상대 진영으로 이동합니다. 마우스 조준은 그대로 정확합니다. 카메라는 지금처럼 위에서 내려다보는 고정 시점입니다.</span></li>
-              </ul>
-            </div>
-            <div id="main-season-8-balance-preview" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.8.0</span><span class="patch-date">2026.10.31</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn180_1">베타 시즌 8 메인 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn180_2">신규 모드 KNOCKOUT</b><span data-i18n="pn180_3">플레이어와 아군 AI 2명 대 적 AI 3명, 2라운드 선승. 라운드 중 부활이 없고 핑크 부활 궁극기를 쓸 수 없습니다. 45초부터 독안개가 좁혀지고 90초에 남은 인원·체력으로 판정합니다. 맵 3종(유령 결투장·저주받은 성벽·안개 묘지).</span></li>
-                <li><b class="patch-label" data-i18n="pn180_4">신규 캐릭터</b><span data-i18n="pn180_5">라벤더·살몬이 합류합니다. 살몬은 낚시찌를 꺼내 던져 적을 포획하고, 궁극기로 포획 장치를 설치합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn180_6">할로윈 스킨</b><span data-i18n="pn180_7">해골 아이보리·잭오랜턴 오렌지·마녀 퍼플·유령 신부 라벤더를 상점에서 각 2,500코인에 판매합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn180_8">시즌 퀘스트</b><span data-i18n="pn180_9">킬 1회 = 1점, 회복량 2,000 = 1점, 피해량 1,000 = 1점. 103단계·최종 10,000점, 합계 코인 8,400·크레딧 1,900. 개별·일괄 수령. 훈련장은 제외합니다.</span></li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_salmon">살몬</span><span class="patch-dir new" data-i18n="pnDir_new">★ 신규</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_10">일반 포획 피해: 3,000 + 착지 600</li>
-                <li data-i18n="pn180_11">공중 지속: 1.2초</li>
-                <li data-i18n="pn180_12">탄약: 5발 · 자동 재장전 없음</li>
-                <li data-i18n="pn180_13">궁극기 장치: 땅에 닿으면 즉시 설치 · 접촉 피해 3,000 + 착지 600 · 한 번 포획하면 소모</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn180_14">부활 보호막</b><span data-i18n="pn180_15">부활한 캐릭터는 5초간 무적이며 하늘색 보호막으로 표시됩니다. 공격해도 보호 시간이 끝나지 않습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn180_16">테마</b><span data-i18n="pn180_17">할로윈 바닥·벽 색상과 로비·전투·KNOCKOUT·젬 그랩 음악을 적용했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn180_18">모션·스킨 효과</b><span data-i18n="pn180_19">캐릭터별 일반 공격·궁극기 모션을 정비합니다. 스킨 등급별로 희귀는 외형, 초희귀는 일반 공격까지, 영웅은 궁극기까지, 전설은 주변 효과까지 변경합니다.</span></li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_20">이동 속도 배율: 1.4 → 1.15</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_21">궁극기 피해: 5,200</li>
-                <li data-i18n="pn180_22">궁극기 충전 요구량: 10 → 1.5칸 (일반 공격 유효 명중 10회 → 3회)</li>
-                <li data-i18n="pn180_23">궁극기: 알약 6발 평행 발사</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_gold">골드</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_24">체력: 7,380</li>
-                <li data-i18n="pn180_25">일반 공격 단계별 피해: 1,300 / 600 / 300</li>
-                <li data-i18n="pn180_26">받는 투사체 피해 감소: 1,650</li>
-                <li data-i18n="pn180_27">궁극기 틱 피해: 138</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_blue">블루</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_28">일반 공격 넉백: 삭제</li>
-                <li data-i18n="pn180_29">사거리: 20타일</li>
-                <li data-i18n="pn180_30">투사체 판정: 10% 확대</li>
-                <li data-i18n="pn180_31">궁극기 충전: 일반 공격 5회 또는 궁극기 5회 유효 명중</li>
-                <li data-i18n="pn180_32">궁 준비·구르기 중 받는 피해: 70% 감소 (종료·중단 시 해제)</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_azure">애저</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_33">일반 파도 크기: 4×3타일</li>
-                <li data-i18n="pn180_34">일반 파도 피해: 3,000</li>
-                <li data-i18n="pn180_35">일반 공격 이동 거리: 2타일</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_36">독 피해: 초당 1,250 · 5초</li>
-                <li data-i18n="pn180_37">궁극기 충전: 일반 공격 2회 유효 명중</li>
-                <li data-i18n="pn180_38">궁극기 이륙·착지 중심 피해: 1,000</li>
-                <li data-i18n="pn180_39">가시 피해: 550</li>
-                <li data-i18n="pn180_40">중심·첫 가시 명중 시 단계별 제한 재충전</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_crystal">크리스탈</span><span class="patch-dir rework" data-i18n="pnDir_rework">◆ 개편</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn180_41">일반 공격 단계별 피해: 2,000 / 1,000 / 500</li>
-                <li data-i18n="pn180_42">궁극기: 사용 표시와 돌진 경로를 보여 주고 1.5초 후 돌진</li>
-                <li data-i18n="pn180_43">궁극기: 붙잡은 적을 8초 분석한 뒤 피해 감소 보호막을 무시하는 고정 28,000 피해</li>
-              </ul>
-            </div>
-            <div id="main-season-7-release-notes" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.7.0.1</span><span class="patch-date">2026.10.13</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn1701_1">베타 시즌 7 메인 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn1701_2">캐릭터·기술</b><span data-i18n="pn1701_3">크리스탈과 오렌지 궁극기 「껍질 회수」·퍼플 궁극기 「독성 대도약」을 메인에 추가했습니다. 시즌 7 캐릭터 15종의 전투 수치를 반영했으며 라벤더는 시즌 8 출시 예정입니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn1701_4">시즌 스킨</b><span data-i18n="pn1701_5">파라오 골드·미라 그린·스카라베 블루·보석 공주 크리스탈을 추가하고 모델·걷기 모션을 연결했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn1701_6">정규 이벤트</b><span data-i18n="pn1701_7">젬 그랩 3대3과 SHOWDOWN+를 메인에 추가했습니다. 젬 그랩은 젬 10개 이상을 15초 유지하면 승리하며, SHOWDOWN+는 플레이어 처치당 트로피 +2를 제공합니다. 각 모드의 맵 3종을 지원합니다.</span></li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn1701_8">테마</b><span data-i18n="pn1701_9">잃어버린 황금 유적의 사막·석벽·오벨리스크와 시즌 7 로비·젬 그랩 음악을 적용했습니다.</span></li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver" data-i18n="pn16f_1">시즌 6 후속</span><span class="patch-date">2026.10.06</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn16f_2">정규 이벤트 맵 3종</div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn16f_3">메인</b><span data-i18n="pn16f_4">쇼다운·찹 우드·골드 러쉬·사커 킥·테이크다운을 상시 운영하며, 모드별 기본·벽 중심·부쉬 중심 맵 3종과 새로운 맵 이름을 적용했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn16f_5">전투 지형</b><span data-i18n="pn16f_6">부쉬 은신과 호수 통행 제한, 봇의 벽 우회 이동, 사커 공의 내부 벽 충돌을 반영했습니다. 같은 모드·같은 맵을 선택한 플레이어끼리 매칭합니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn16f_7">베타 전용</b><span data-i18n="pn16f_8">젬 그랩·쇼다운+도 맵 3종을 제공합니다. 골드 러쉬를 로비와 분리하고, 높은 방 입구 4곳에 스카라베 신전 계단과 발판·난간 판정을 적용했습니다.</span></li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.6.0</span><span class="patch-date">2026.09.21</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn160_1">베타 시즌 6 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn160_2">출시</b><span data-i18n="pn160_3">애저와 궁극기 「빅 웨이브」, 옐로우 궁극기 「전기 회로」, 3대3 사커 킥을 추가했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn160_4">신규 스킨</b><span data-i18n="pn160_5">프로 서퍼 애저·잠수부 시안·복어 샤트·트로피컬 오렌지를 추가하고, 스킨 모델과 걷기 모션 적용을 보완했습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pn160_6">시즌 테마</b><span data-i18n="pn160_7">애저 해변 로비, High Noon Tide 음악, 바다 테마 로딩 화면을 적용했습니다.</span></li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn160_8">밸런스·봇</b><span data-i18n="pn160_9">시즌 6 캐릭터 수치를 메인에 반영하고, 캐릭터별 봇 전투와 궁극기 포함 상성표를 적용했습니다.</span></li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.5</span><span class="patch-date">2026.09.17</span><span class="patch-tag fix" data-i18n="pnTag_fix">버그 수정</span></div>
-              <div class="patch-title" data-i18n="pn155_1">상성표 수정·민트 누락 보완</div>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn155_2">상성표</b><span data-i18n="pn155_3">기존 캐릭터들의 상성이 맞지 않았습니다. 민트 포함 13종의 상성을 다시 계산해 상성표를 수정했습니다. 블루→샤르트뢰즈는 불가능→완전 유리, 레드→오렌지는 완전 불리→불리로 표기가 바뀌었습니다. 궁극기·지형을 제외한 일반 공격 1대1 기준이며, 실전 승률을 뜻하지 않습니다.</span></li>
-                <li><b class="patch-label" data-i18n="pnCh_mint">민트</b><span data-i18n="pn155_4">민트가 처음 출시된 뒤 메인에 누락된 기능이 많았습니다. 특히 적중당 얼음 25 누적, 얼음 100에서 2초 빙결, 얼음 수치·빙결 표시, 궁극기 충전과 발동이 빠져 있었습니다. 7회 적중으로 준비되는 아이스크림 장판과 장판의 피해·얼음 누적·미끄러짐을 추가했습니다.</span></li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.4.3</span><span class="patch-date">2026.09.01</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-title" data-i18n="pn1543_1">베타 시즌 5 밸런스 패치</div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1543_2">공격 쿨다운: 0.35 → 0.40초</li>
-                <li data-i18n="pn1543_3">과즙 피해: 700 → 600</li>
-                <li data-i18n="pn1543_4">직격 추가 과즙: 4 → 3개</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_pink">핑크</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1543_5">체력: 10,500 → 10,000</li>
-                <li data-i18n="pn1543_6">공격 피해: 2,100 → 2,000</li>
-                <li data-i18n="pn1543_7">아군 회복: 1,400 → 1,300</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1543_8">일반 공격 사거리: 8.33 → 9</li>
-                <li data-i18n="pn1543_9">탄속: 18 → 20</li>
-                <li data-i18n="pn1543_10">궁극기 피해: 1,300 → 1,400</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.4.2</span><span class="patch-date">2026.08.31</span><span class="patch-tag hotfix" data-i18n="pnTag_hotfix">긴급 패치</span></div>
-              <div class="patch-title" data-i18n="pn1542_1">골드 긴급 패치 2</div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn1542_2">시각 조정</b><span data-i18n="pn1542_3">골드 대표 색상을 #FFD700으로 통일하고 궁극기 장판 가시성 강화</span></li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_gold">골드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1542_4">제1탄 사거리: 8타일 (유지)</li>
-                <li data-i18n="pn1542_5">제2탄 사거리: 4 → 8타일</li>
-                <li data-i18n="pn1542_6">제3탄 사거리: 3 → 6타일</li>
-                <li data-i18n="pn1542_7">궁극기 「고장 지대」 장판 반경: 3 → 6타일</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.4.1</span><span class="patch-date">2026.08.27</span><span class="patch-tag hotfix" data-i18n="pnTag_hotfix">긴급 패치</span></div>
-              <div class="patch-title" data-i18n="pn1541_1">시안 긴급 버프</div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1541_2">체력: 6,200 → 7,200</li>
-                <li data-i18n="pn1541_3">일반 공격: 650 → 750</li>
-                <li data-i18n="pn1541_4">궁극기 충전량: 12 → 6회</li>
-              </ul>
-            </div>
-            <div id="beta-season-4-patch" class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.4</span><span class="patch-date">2026.08.24</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn154_1">베타 시즌 4 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn154_2">레드 궁극기 「레드 가드」</b><span data-i18n="pn154_3">8초간 투명 구형 보호막과 받는 피해 60% 감소</span></li>
-                <li><b class="patch-label" data-i18n="pn154_4">시즌 이벤트</b><span data-i18n="pn154_5">「도시 봉쇄 작전」과 테이크다운 전용 맵 추가</span></li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_chartreuse">샤르트뢰즈</span><span class="patch-dir new" data-i18n="pnDir_new">★ 신규</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_6">신규 영웅 캐릭터: 강화탄·CC탄·흑사병탄·무탄을 무작위로 발사</li>
-                <li data-i18n="pn154_7">궁극기 「49% 정신 차림」: 6초간 무탄 제거, 나머지 탄환 3종이 같은 확률로 등장</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn154_8">쇼다운을 회색 벽·아스팔트·콘크리트 바닥의 도시 테마로 변경하고 수풀 제거</li>
-                <li data-i18n="pn154_9">베타 시즌 4 전용 음악 적용</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_10">사거리: 5 → 5.5</li>
-                <li data-i18n="pn154_11">궁극기 충전: 8 → 7</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_12">피해: 950 → 1,000</li>
-                <li data-i18n="pn154_13">사거리: 6.5 → 7</li>
-                <li data-i18n="pn154_14">귀환 피해: 25% → 35%</li>
-                <li data-i18n="pn154_15">은신 투명도: 28%</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_16">일반 공격: 600 → 650</li>
-                <li data-i18n="pn154_17">궁극기: 1,200 → 1,300</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_pink">핑크</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_18">체력: 11,500 → 10,500</li>
-                <li data-i18n="pn154_19">이속: 1.4 → 1.3</li>
-                <li data-i18n="pn154_20">쿨다운: 0.2 → 0.3초</li>
-                <li data-i18n="pn154_21">피해: 2,400 → 2,100</li>
-                <li data-i18n="pn154_22">회복: 1,800 → 1,400</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_crimson">크림슨</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_23">이속: 1.5 → 1.4</li>
-                <li data-i18n="pn154_24">재장전: 0.8 → 0.9초</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn154_25">독병 피해: 2,840 → 2,700</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pnCh_yellow">옐로우</b><span data-i18n="pn154_26">둔화 25%·2초가 제대로 적용되지 않던 문제를 수정했습니다.</span></li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.3.1</span><span class="patch-date">2026.08.12</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn1531_1">핑크 궁극기 패치</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn1531_2">핑크 궁극기 추가·리워크</b><span data-i18n="pn1531_3">아군에게 부활 효과를 부여하고, 사망 시 3초 연출 후 사망 위치에서 부활</span></li>
-                <li data-i18n="pn1531_4">부활 대상 아군 머리 위 음표 표시와 SSS급 부활 이펙트 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1531_5">로비·캐릭터 미리보기 분리, GLB 로딩 중 임시 모델 노출 방지, 캐릭터 UI 즉시 전환</li>
-              </ul>
-            </div>
-            <div id="beta-season-3-patch" class="patch-entry hidden">
-              <div class="patch-version"><span class="patch-ver">v1.5.3</span><span class="patch-date">2026.08.10</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn153_1">베타 시즌 3 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn153_2">신규 플레이어블 캐릭터 아이보리 추가</li>
-                <li><b class="patch-label" data-i18n="pn153_3">그린 궁극기</b><span data-i18n="pn153_4">부메랑을 활용한 광역 공격</span></li>
-                <li><b class="patch-label" data-i18n="pn153_5">「주문 왔어요~!」 승리 누적 이벤트</b><span data-i18n="pn153_6">AI전 +1승, 플레이어전 +2승</span></li>
-                <li data-i18n="pn153_7">신규 시즌 스킨 및 이벤트 보상 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn153_8">모든 전투 맵에 베타 시즌 3 신규 테마 적용</li>
-                <li data-i18n="pn153_9">아이보리 아이스크림 투사체·장판 이펙트와 스프링클 연출 추가</li>
-                <li data-i18n="pn153_10">캐릭터 모델·체력바·공격 이펙트 표시 개선</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn153_11">캐릭터별 재장전 속도와 공격 판정 전반 조정</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_yellow">옐로우</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn153_12">피해: 2,400 → 2,200</li>
-                <li data-i18n="pn153_13">공격 쿨다운: 0.35 → 0.45초</li>
-                <li data-i18n="pn153_14">발사 지연: 0.12초</li>
-                <li data-i18n="pn153_15">사거리: 12</li>
-                <li data-i18n="pn153_16">감속: 12%</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn153_17">독침 확산각: 90도 → 24도</li>
-                <li data-i18n="pn153_18">독병 사거리: 14 → 11</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn153_19">재시작 시 잔여 이펙트와 오브젝트가 남아 렉이 발생하던 문제를 수정했습니다.</li>
-                <li data-i18n="pn153_20">쇼다운 시작 시 승리 효과음이 먼저 재생되던 문제를 수정했습니다.</li>
-                <li data-i18n="pn153_21">캐릭터 설명이 누락되고 UI 텍스트가 어긋나던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div id="beta-season-2-patch" class="patch-entry hidden">
-              <div class="patch-version"><span class="patch-ver">v1.5.2</span><span class="patch-date">2026.08.03</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn152_1">베타 시즌 2 업데이트</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn152_2">시즌 일정</b><span data-i18n="pn152_3">베타 시즌 2를 2026.08.03 00:00~2026.08.10 00:00 KST로 정식 개시</span></li>
-                <li><b class="patch-label" data-i18n="pn152_4">신규 전설 캐릭터 골드</b><span data-i18n="pn152_5">3단 분열 광석 공격과 고장 지대 궁극기</span></li>
-                <li><b class="patch-label" data-i18n="pn152_6">골드 러쉬 모드</b><span data-i18n="pn152_7">AI 9명과 금 10개를 10초간 지키는 경쟁</span></li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn152_8">전체 캐릭터 상성표와 공식 위키를 최신 밸런스로 갱신</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_9">일반 공격 판정 폭: +0.5타일</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_10">돌아오는 부메랑 피해: 최초 피해의 25%</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_blue">블루</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_11">재장전 시간: 0.3 → 0.2초</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_12">폭탄 직격 시 과즙 최대 적중 수: 5개 전부 → 4개</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_cyan">시안</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_13">투사체 피해: 450 → 600</li>
-                <li data-i18n="pn152_14">궁극기 피해: 800 → 1,200</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_15">독침: 2발·11도 → 3발·90도</li>
-                <li data-i18n="pn152_16">독병 피해: 3,040 → 2,840</li>
-                <li data-i18n="pn152_17">독병 사거리: 13 → 12</li>
-                <li data-i18n="pn152_18">폭발 반경: 5 → 4</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_pink">핑크</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_19">아군 회복량: 1,600 → 1,800</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_crimson">크림슨</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn152_20">일반 공격 총피해: 2,700 → 4,000</li>
-                <li data-i18n="pn152_21">궁극기 피해: 2,500 → 3,000</li>
-                <li data-i18n="pn152_22">궁극기 범위: 5×5 → 6×6</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.5.1</span><span class="patch-date">2026.08.01</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn151_1">베타 시즌 1 업데이트</div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn151_2">그린·오렌지·레드·옐로우 전용 3D 모델을 본 게임에 연결하고 전 캐릭터 렌더링을 카툰 셰이딩으로 통일</li>
-                <li data-i18n="pn151_3">크림슨 콤보 조준선 추가</li>
-                <li data-i18n="pn151_4">상성표에 크림슨 추가, 오렌지 상성 관계를 최신 밸런스에 맞게 갱신</li>
-                <li data-i18n="pn151_5">전투 카메라 기울기를 2.5도로 고정</li>
-                <li data-i18n="pn151_6">오렌지 스킨 모자 부착 위치·크기 개선</li>
-                <li data-i18n="pn151_7">종료된 이벤트 탭·맵 숨김</li>
-                <li data-i18n="pn151_8">캐릭터 소개·기술 설명에 영어 번역 추가</li>
-                <li data-i18n="pn151_9">베타 시즌 로비 음악과 시즌 표시 적용, 패치노트 위치를 로비 우측 상단으로 이동</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn151_10">전역 사거리 배율을 제거하고 캐릭터별 사거리를 재조정</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn151_11">원격 플레이어의 타격 이펙트·타격음이 어긋나던 문제를 수정했습니다.</li>
-                <li data-i18n="pn151_12">만료된 로테이션 능력이 남아 있던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div id="beta-season-patch" class="patch-entry hidden">
-              <div class="patch-version"><span class="patch-ver">v1.5.0</span><span class="patch-date">2026.07.27</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn150_1">베타 시즌 1 시작</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li><b class="patch-label" data-i18n="pn150_2">시즌 전환</b><span data-i18n="pn150_3">알파 시즌 4 종료, 베타 시즌 1 시작 — 알파 시즌 1~4 전적은 그대로 보존됩니다</span></li>
-                <li><b class="patch-label" data-i18n="pn150_4">캐릭터 등급</b><span data-i18n="pn150_5">일반(레드·그린·블루) / 희귀(오렌지·옐로우·시안·퍼플·핑크, 200크레딧) / 영웅(크림슨, 900크레딧)</span></li>
-                <li data-i18n="pn150_6">기존 계정은 쓰던 8캐릭터를 그대로 보유합니다 (크림슨만 신규 구매 대상)</li>
-                <li><b class="patch-label" data-i18n="pn150_7">신규 화폐 β 크레딧</b><span data-i18n="pn150_8">쇼다운·찹 우드·테이크다운 승리마다 100 크레딧 자동 지급</span></li>
-                <li data-i18n="pn150_9">상점에 캐릭터 구매 탭 추가</li>
-                <li><b class="patch-label" data-i18n="pn150_10">베타 시즌 1 신규 스킨 6종</b><span data-i18n="pn150_11">크림슨 오렌지(1,000) · 블러드 크림슨(2,500) · 스칼렛 레드(5,000) · 왕관 3종(무료)</span></li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_crimson">크림슨</span><span class="patch-dir new" data-i18n="pnDir_new">★ 신규</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn150_12">신규 영웅 캐릭터: 체력 9,800 · 게임 내 최고 이동속도</li>
-                <li data-i18n="pn150_13">일반 공격 3연속 펀치: 부채꼴 범위에 900 피해 3회</li>
-                <li data-i18n="pn150_14">궁극기 「KO 스트레이트」: 정면 5×5 범위에 2,500 피해, 범위 안 벽을 부수고 적을 밀쳐냅니다</li>
-                <li data-i18n="pn150_15">궁극기 충전: 일반 공격 9회 명중 (사망해도 충전량 유지)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn150_16">상점 스킨·캐릭터 카드에 등급 배지 표시</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn150_17">직격 피해: 750 → 900</li>
-                <li data-i18n="pn150_18">폭탄 속도: 22 → 26</li>
-                <li data-i18n="pn150_19">스플래시 판정 반경: 0.60 → 0.75</li>
-              </ul>
-            </div>
-            <div class="patch-section-label" data-i18n="pnSeasonAlpha">이전 시즌(알파) 아카이브</div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.14</span><span class="patch-date">2026.07.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-title" data-i18n="pn1414_1">알파 시즌 라스트 패치</div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn1414_2">쇼다운 멀티플레이 매칭과 실제 계정 기반 글로벌 트로피 리더보드 추가</li>
-                <li data-i18n="pn1414_3">사망 후 AI 전투 관전·조기 나가기와 1위 캐릭터 줌 연출 및 전용 결과 효과음 추가</li>
-                <li data-i18n="pn1414_4">캐릭터별·시즌별 승률과 승수 추가</li>
-                <li data-i18n="pn1414_5">블루 전용 3D 모델과 걷기 애니메이션 적용</li>
-                <li data-i18n="pn1414_6">8개 캐릭터 공식 기본 공격명과 6개 역할군 확정</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1414_7">쇼다운 스폰·AI 배치를 경기마다 무작위화하고 모든 참가자에게 동일하게 동기화</li>
-                <li data-i18n="pn1414_8">렌더 해상도·HUD·수풀 판정·로비 렌더링 등 전반적인 성능 최적화</li>
-                <li data-i18n="pn1414_9">핑크 회복 시 실제 회복량을 초록색 숫자로 표시</li>
-                <li data-i18n="pn1414_10">로비 시즌 소개 카드를 정리하고 버튼 클릭 애니메이션 추가</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_pink">핑크</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1414_11">어빌리티 추가 범위: +35% → +20% (최종 범위 6.075 → 5.4타일)</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn1414_12">찹 우드 승리 보상·전적 판정이 잘못되던 문제를 수정했습니다.</li>
-                <li><b class="patch-label" data-i18n="pnCh_green">그린</b><span data-i18n="pn1414_13">원거리 튕김 공격의 피해가 기본 피해로 뻥튀기되던 문제를 수정했습니다.</span></li>
-                <li data-i18n="pn1414_14">테이크다운 최종 순위에서 다시 시작 후 캐릭터 선택을 취소하면 정지 화면처럼 보이던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.13</span><span class="patch-date">2026.07.16</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1413_1">멀티플레이 공격 효과·사운드 동기화 및 호스트 이탈 대응 개선</li>
-                <li data-i18n="pn1413_2">보스 공격 모션·방사형 충격파 추가</li>
-                <li data-i18n="pn1413_3">피격 사운드 추가</li>
-                <li data-i18n="pn1413_4">테이크다운 맵 방사형 벽과 화면 밖 보스 방향 아이콘 추가</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn1413_5">플레이어·AI 공격 사거리 50% 증가</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1413_6">부메랑 사거리: 약 8.3% 증가</li>
-                <li data-i18n="pn1413_7">부메랑 공격 각도: 약 16.7% 감소</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn1413_8">보스 이동·사망 판정이 잘못되던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.12</span><span class="patch-date">2026.07.15</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn1412_1">Cloudflare 기반 테이크다운 멀티플레이 추가</li>
-                <li data-i18n="pn1412_2">아이디·닉네임 계정 생성 및 탭별 계정 전환 추가</li>
-                <li data-i18n="pn1412_3">캐릭터 미리보기, 선택, 훈련장 체험 흐름 추가</li>
-                <li data-i18n="pn1412_4">전투 시작 전 오른쪽 맵 선택 패널 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1412_5">로비 사이드바와 오른쪽 하단 전투 시작 버튼 개편</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn1412_6">멀티플레이 연결·전투 동기화 오류를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.11</span><span class="patch-date">2026.07.09</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1411_1">캐릭터별 전용 자세 + 소품 추가 (그린·블루·오렌지·옐로우·시안·퍼플)</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.10</span><span class="patch-date">2026.07.05</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn1410_1">테이크다운 캐릭터 선택 화면 추가</li>
-                <li data-i18n="pn1410_2">테이크다운 멀티플레이어 추가 (WebSocket 자동 매칭)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn1410_3">전 캐릭터 봇 AI 개선 (거리 유지 후퇴 로직 추가)</li>
-                <li data-i18n="pn1410_4">퍼플 봇 AI: 체력 30% 이하 시 독병 마무리</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1410_5">체력: 4,800 → 6,000</li>
-                <li data-i18n="pn1410_6">독침 직격 피해: 700 (추가)</li>
-                <li data-i18n="pn1410_7">독침 사거리: 12 → 13</li>
-                <li data-i18n="pn1410_8">독침 명중 시 은신 해제 (발각)</li>
-                <li data-i18n="pn1410_9">독병 피해: 2,292 → 3,040</li>
-                <li data-i18n="pn1410_10">독병 사거리: 12 → 13</li>
-                <li data-i18n="pn1410_11">독 피해: 568 → 760</li>
-                <li data-i18n="pn1410_12">중독 대상 회복량: 50% 감소</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1410_13">펀치 가로 사거리: 4.3 → 2.3 (v1.4.9 롤백)</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn1410_14">재장전: 0.6 → 0.5초</li>
-                <li data-i18n="pn1410_15">폭탄 사거리: 8 → 9</li>
-                <li data-i18n="pn1410_16">폭발 반경: +15%</li>
-                <li data-i18n="pn1410_17">파편 사거리: +25%</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn1410_18">테이크다운 extraPool 로직 오류와 재시작 시 캐릭터 선택이 빠지던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.9</span><span class="patch-date">2026.06.30</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn149_1">펀치 가로 사거리: +2타일</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.8</span><span class="patch-date">2026.06.30</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn148_1">알파 시즌 4 전환</li>
-                <li data-i18n="pn148_2">테이크다운 이벤트 모드 추가 (1~4위 승리 판정)</li>
-                <li data-i18n="pn148_3">테이크다운 전용 8방향 대칭 고정 맵 추가</li>
-                <li data-i18n="pn148_4">테이크다운 봇 캐릭터 중복 없이 랜덤 배정</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.7</span><span class="patch-date">2026.06.29</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn147_1">캐릭터 모델링 개선 — 관절 구체 제거, 매끄러운 외형</li>
-                <li data-i18n="pn147_2">핑크 V자 일렉기타 디테일 대폭 추가</li>
-                <li data-i18n="pn147_3">핑크 사운드 웨이브 이펙트 (충격파 링 + 음표 파티클)</li>
-                <li data-i18n="pn147_4">공중 이펙트 빌보딩 — 항상 카메라를 향하도록</li>
-                <li data-i18n="pn147_5">상점 레벨업 UI 업그레이드</li>
-                <li data-i18n="pn147_6">캐릭터 정보 패널에 스킨 장착/해제 버튼 추가</li>
-                <li data-i18n="pn147_7">favicon 추가 (레드 캐릭터 실루엣)</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn147_8">재장전 속도 1발당 기준 정리 (레드 0.5, 블루 0.3, 오렌지 0.6 등)</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.6</span><span class="patch-date">2026.06.28</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn146_1">핑크 캐릭터 추가 — 탱크/서포터 (원형 범위 공격 + 아군 회복)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn146_2">상성표 8캐릭터로 갱신</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_purple">퍼플</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn146_3">약병 범위: 6.0 → 5.0</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.5</span><span class="patch-date">2026.06.28</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn145_1">슬로우/독/피격 발광 전신(팔·다리 포함)에 적용</li>
-                <li data-i18n="pn145_2">슬로우/독 발광색 개선 (하늘색 / 연두색)</li>
-                <li data-i18n="pn145_3">봇 AI 경로 탐색 개선 — 벽·호수 우회 이동</li>
-                <li data-i18n="pn145_4">클릭 공격 시 자동조준 추가 (가장 가까운 적 방향)</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.4</span><span class="patch-date">2026.06.28</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn144_1">퍼플 캐릭터 추가 — 포이즌 컨트롤러 (독침/독병 교대 공격)</li>
-                <li data-i18n="pn144_2">스킨 시스템 추가 — 알파 레드 황금 왕관 한정 스킨</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn144_3">전 캐릭터 적중 이펙트 추가</li>
-                <li data-i18n="pn144_4">레드 펀치 이펙트 강화 (충격파 링 + 버스트)</li>
-                <li data-i18n="pn144_5">옐로우 감전 이펙트 강화 (번개선 4갈래 + 스파크)</li>
-                <li data-i18n="pn144_6">슬로우/독 상태 이펙트 추가 (얼음 결정 / 독 거품)</li>
-                <li data-i18n="pn144_7">블루·옐로우·퍼플 투사체 꼬리 이펙트 추가</li>
-                <li data-i18n="pn144_8">수동 공격 시 자동조준 해제</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn144_9">탭을 전환하면 게임이 멈추던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.3</span><span class="patch-date">2026.06.27</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn143_1">캐릭터 최대 레벨 Lv.6 추가 (비용 4,000, 최대 +10%)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn143_2">캐릭터 모델링 개선: 팔꿈치·무릎 관절 추가, 몸통 슬림화</li>
-                <li data-i18n="pn143_3">레드 전용 가드 스탠스 + 강펀치 애니메이션</li>
-                <li data-i18n="pn143_4">벽/호수와 겹치는 수풀 제거 (해골 협곡 9개, 마른 호수 3개)</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_yellow">옐로우</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn143_5">데미지: 3,400 → 2,400</li>
-                <li data-i18n="pn143_6">사거리: 8 → 12</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn143_7">부메랑 데미지: 1,100 → 950</li>
-                <li data-i18n="pn143_8">히트박스: +30%</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_blue">블루</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn143_9">체력: 4,400 → 4,800</li>
-                <li data-i18n="pn143_10">탄속: 28 → 32</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn143_11">직격 데미지: 850 → 750</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.2</span><span class="patch-date">2026.06.25</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn142_1">알파 시즌 3 전환</li>
-                <li data-i18n="pn142_2">코인 재화 시스템 추가 (승리/패배/1위/연승 보너스)</li>
-                <li data-i18n="pn142_3">캐릭터 레벨 시스템 추가 (Lv.1~5, 레벨당 체력·공격력 +2%)</li>
-                <li data-i18n="pn142_4">마스터리 시스템 추가 (Bronze~Master 5등급)</li>
-                <li data-i18n="pn142_5">상점 화면 추가 (캐릭터 레벨업 구매)</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn142_6">파편 데미지: 400 → 300</li>
-                <li data-i18n="pn142_7">재장전: 1.0 → 1.3초</li>
-                <li data-i18n="pn142_8">파편 범위: 2.5 → 3.5</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.1</span><span class="patch-date">2026.06.25</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn141_1">체력: 9,000 → 9,800</li>
-                <li data-i18n="pn141_2">공격 쿨다운: 0.62 → 0.55</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn141_3">체력: 6,500 → 5,800</li>
-                <li data-i18n="pn141_4">직격 데미지: 1,000 → 850</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_yellow">옐로우</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn141_5">사거리: 10 → 8</li>
-                <li data-i18n="pn141_6">감전 지속: 2.0 → 1.5초</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.4.0</span><span class="patch-date">2026.06.25</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn140_1">시안 캐릭터 추가 — 컨트롤 파이터 (알약 6연발, 넓은 범위 제압)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn140_2">상성표 7캐릭터로 갱신</li>
-                <li data-i18n="pn140_3">찹 우드 맵 세로 레이아웃으로 변경</li>
-                <li data-i18n="pn140_4">전체 캐릭터 색상 통일</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.9</span><span class="patch-date">2026.06.25</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn139_1">선택 캐릭터 강조 강화 (glow + 떠오르는 효과)</li>
-                <li data-i18n="pn139_2">3D 캐릭터 프리뷰 150% 확대</li>
-                <li data-i18n="pn139_3">좌측 패널에 스탯 바 추가 (체력/공격/사거리/기동)</li>
-                <li data-i18n="pn139_4">레벨 옆에 시즌 + 버전 표시 추가</li>
-                <li data-i18n="pn139_5">캐릭터 설명을 컬러 버튼 패널로 이동</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.8</span><span class="patch-date">2026.06.25</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn138_1">캐릭터 모델링 개선: 어깨·허벅지 관절 추가</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.7</span><span class="patch-date">2026.06.24</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn137_1">옐로우 캐릭터 추가 (전기 투사체 + 감전 감속)</li>
-                <li data-i18n="pn137_2">로비 왼쪽 캐릭터 컬러 버튼 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn137_3">상성표 5캐릭터 + 경합 열 추가</li>
-                <li data-i18n="pn137_4">캐릭터 카드 실제 인게임 수치 동기화</li>
-                <li data-i18n="pn137_5">리더보드 봇 이름 고정</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_yellow">옐로우</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn137_6">사거리: 8 → 10</li>
-                <li data-i18n="pn137_7">데미지: 4,400 → 3,400</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn137_8">블루 아이콘 색상이 잘못 표시되던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.6</span><span class="patch-date">2026.06.22</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn136_1">알파 시즌 2 전환</li>
-                <li data-i18n="pn136_2">내 정보 + 리더보드 패널 추가</li>
-                <li data-i18n="pn136_3">시즌별 승률 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn136_4">AI 랜덤 이름 (한글/영어/혼용)</li>
-                <li data-i18n="pn136_5">리더보드 봇 유저 순위 표시</li>
-                <li data-i18n="pn136_6">그린 봇 AI 적정 교전 거리 3.5타일</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn136_7">체력: 10,000 → 9,000</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn136_8">사거리: 5 → 6</li>
-                <li data-i18n="pn136_9">부메랑: 900 → 1,100</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn136_10">폭탄 속도: 14 → 16</li>
-                <li data-i18n="pn136_11">분산: 1,000 → 400</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.5</span><span class="patch-date">2026.06.22</span><span class="patch-tag balance" data-i18n="pnTag_balance">밸런스</span></div>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn135_1">분산 데미지: 10 → 1,000</li>
-                <li data-i18n="pn135_2">투사체 히트박스: 2배</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn135_3">공격력: 4,000 → 4,400 (10% 증가)</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn135_4">탄약 UI가 갱신되지 않던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.4</span><span class="patch-date">2026.06.22</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pn134_1">찹 우드</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn134_2">자기장 판정: 제거</li>
-                <li data-i18n="pn134_3">플레이어 이동 제한: 해제</li>
-                <li data-i18n="pn134_4">나무 체력: 100 → 50</li>
-                <li data-i18n="pn134_5">벌목 시간: 2초 → 1초</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.3</span><span class="patch-date">2026.06.22</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn133_1">모드 선택 UI 추가 (쇼다운/찹 우드 분기)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn133_2">찹 우드 팀 구분 (머리 위 색상 마커 + 킬피드 색상)</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn133_3">공격력: 4,000 → 4,400 (10% 증가)</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.2</span><span class="patch-date">2026.06.22</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn132_1">죽은 코드 정리 (-1,400줄)</li>
-                <li data-i18n="pn132_2">찹 우드 모드 스펙 작성</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn132_3">분산 사거리: 5 → 2.5</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_red">레드</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn132_4">이동속도: +4%</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_blue">블루</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn132_5">공속: 0.25 → 0.3초</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.1</span><span class="patch-date">2026.06.21</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn131_1">오렌지 조준선 추가</li>
-                <li data-i18n="pn131_2">상성표 4캐릭터로 갱신</li>
-                <li data-i18n="pn131_3">3개 맵 자기장 밖 오브젝트 제거 + 경계 벽 추가</li>
-                <li data-i18n="pn131_4">로비 UI 가로 25% 증가</li>
-                <li data-i18n="pn131_5">LANGS 번역 데이터 모듈 분리</li>
-                <li data-i18n="pn131_6">bestStreakLabel 번역 키 추가</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn131_7">승리 시 결과 화면이 뜨지 않던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.3.0</span><span class="patch-date">2026.06.21</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn130_1">오렌지 캐릭터 정식 추가 (폭탄 + 5갈래 폭발)</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn130_2">자기장 색상 초록으로 변경</li>
-                <li data-i18n="pn130_3">자기장 축소 시간 단축 (136초 → 75초)</li>
-                <li data-i18n="pn130_4">받은 데미지 빨간 팝업 표시</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_orange">오렌지</span><span class="patch-dir adjust" data-i18n="pnDir_adjust">◆ 조정</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn130_5">사거리: 8타일</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.9</span><span class="patch-date">2026.06.20</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn129_1">봇 AI 개선 (타겟 선택, 자기장 인식, 캐릭터별 전략)</li>
-                <li data-i18n="pn129_2">수풀 전투 발각 시스템 (공격/피격 시 3초 노출)</li>
-                <li data-i18n="pn129_3">훈련장 더미 3초 리스폰 + 킬로그 제거</li>
-                <li data-i18n="pn129_4">로딩 화면 추가</li>
-                <li data-i18n="pn129_5">다른 탭 전환 시에도 게임 진행</li>
-                <li data-i18n="pn129_6">타이틀 Colors로 변경</li>
-                <li data-i18n="pn129_7">HUD 로고 제거</li>
-                <li data-i18n="pn129_8">봇 수풀 매복 시스템 제거</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn129_9">이동속도 밸런스 (레드 빠름 &gt; 그린 중간 &gt; 블루 보통)</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn129_10">부메랑 히트박스: +25%</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn129_11">무한 로딩 문제를 수정했습니다.</li>
-                <li data-i18n="pn129_12">CSS 문법 오류로 스타일이 깨지던 문제를 수정했습니다.</li>
-                <li data-i18n="pn129_13">Three.js 로컬 로드 실패에 대응해 CDN을 복원했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.8</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn128_1">킬 로그, 승률, 최고 기록 시스템 추가</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn128_2">알파 시즌 1 UI와 전투 경험 다듬기</li>
-                <li data-i18n="pn128_3">캐릭터 카드 간소화 및 오렌지 카드 개선</li>
-                <li data-i18n="pn128_4">재장전 UI 개선 및 피격 이펙트 강화</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.6</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn126_1">캐릭터 통계 표시 개선</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir nerf" data-i18n="pnDir_nerf">▼ 하향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn126_2">공격 쿨다운: 0.40 → 0.45</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn126_3">사소한 버그를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.5</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn125_1">HUD 로고 제거</li>
-                <li data-i18n="pn125_2">훈련장 더미 3초 후 자동 리스폰</li>
-                <li data-i18n="pn125_3">훈련장 더미 사망 킬로그 제거</li>
-                <li data-i18n="pn125_4">로딩 화면 추가 (진행 바 + 단계별 메시지)</li>
-                <li data-i18n="pn125_5">타이틀 Colors로 변경</li>
-                <li data-i18n="pn125_6">다른 탭 전환 시에도 게임 계속 진행</li>
-                <li data-i18n="pn125_7">봇 수풀 매복 시스템 제거</li>
-              </ul>
-              <div class="patch-sec balance" data-i18n="pnSec_balance">밸런스 조정</div>
-              <ul>
-                <li data-i18n="pn125_8">이동속도 밸런스 조정 (레드 빠름 &gt; 그린 중간 &gt; 블루 보통)</li>
-              </ul>
-              <div class="patch-char"><span class="patch-char-name" data-i18n="pnCh_green">그린</span><span class="patch-dir buff" data-i18n="pnDir_buff">▲ 상향</span></div>
-              <ul class="patch-lines">
-                <li data-i18n="pn125_9">부메랑 투사체 히트박스: +25%</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn125_10">무한 로딩 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.3</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn123_1">다국어 시스템 추가 (한국어/영어)</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.2</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn122_1">상성표 · 패치노트를 로비 우측 상단으로 이동</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2.1</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn121_1">알파 시즌 1 시작</li>
-              </ul>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn121_2">상성표 설명 텍스트 추가</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn121_3">패치노트가 스크롤되지 않던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.2</span><span class="patch-date">2026.06.19</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn12_1">캐릭터별 승률 · 판수 · 승리 횟수 표시 추가</li>
-                <li data-i18n="pn12_2">연승 시스템 추가 (2연승 +1 ~ 5연승 이상 +4 보너스 트로피)</li>
-                <li data-i18n="pn12_3">상성표 추가</li>
-                <li data-i18n="pn12_4">패치노트 추가</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.1</span><span class="patch-date">2026.06.18</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec system" data-i18n="pnSec_system">시스템·UI</div>
-              <ul>
-                <li data-i18n="pn11_1">즉시회복 시스템 변경 (3초 후 25% 일괄 회복, 봇은 5초)</li>
-                <li data-i18n="pn11_2">자기장 피해 중 자연회복 동시 적용 차단</li>
-                <li data-i18n="pn11_3">수풀 GPU 최적화</li>
-                <li data-i18n="pn11_4">봇 타겟팅 로직 개선</li>
-              </ul>
-              <div class="patch-sec fix" data-i18n="pnSec_fix">버그 수정</div>
-              <ul>
-                <li data-i18n="pn11_5">봇이 수풀 매복 중 영구 정지하던 문제를 수정했습니다.</li>
-              </ul>
-            </div>
-            <div class="patch-entry">
-              <div class="patch-version"><span class="patch-ver">v1.0</span><span class="patch-date">2026.06.14</span><span class="patch-tag update" data-i18n="pnTag_update">업데이트</span></div>
-              <div class="patch-sec new" data-i18n="pnSec_new">신규</div>
-              <ul>
-                <li data-i18n="pn10_1">3종 캐릭터 (레드 / 그린 / 블루)</li>
-                <li data-i18n="pn10_2">배틀 맵 3종 로테이션</li>
-                <li data-i18n="pn10_3">트로피 · 순위 시스템</li>
-                <li data-i18n="pn10_4">수풀 은신 메커닉</li>
-                <li data-i18n="pn10_5">훈련장</li>
-              </ul>
-            </div>
-          </div>
-          <button id="pinkfront-toggle" class="side-toggle-btn" type="button" data-i18n="mainUi175">앞모습</button>
-          <canvas id="pink-front-canvas" class="pink-front-canvas hidden"></canvas>
-        </div>
-
-        <div id="patchnotes-dock" class="patchnotes-dock">
-          <div id="lobby-dock-actions" class="lobby-dock-actions">
-            <button id="notice-toggle" class="side-toggle-btn notice-toggle" type="button" data-i18n="mainUi0">📢 공지</button>
-            <button id="main-champions-toggle" class="side-toggle-btn main-champions-toggle" type="button">🏆 챔피언스</button>
-          </div>
-          <section id="notice-panel" class="lobby-notice hidden" aria-live="polite">
-            <div class="notice-tabs" role="tablist" aria-label="공지 구분" data-i18n-aria="mainUi163">
-              <button class="notice-tab active" type="button" role="tab" aria-selected="true" aria-controls="notice-current" data-notice-tab="current" data-i18n="mainUi1">현재</button>
-              <button class="notice-tab" type="button" role="tab" aria-selected="false" aria-controls="notice-next" data-notice-tab="next" data-i18n="mainUi2">로드맵</button>
-            </div>
-            <div id="notice-current" class="notice-content" role="tabpanel" data-notice-content="current">
-              <div class="notice-kicker">BETA SEASON 8 · v1.8.0 · UPDATED 2026.10.31</div>
-<h2 data-i18n="mainS8Title">베타 시즌 8 · 할로윈 KNOCKOUT</h2>
-<p class="notice-summary" data-i18n="mainS8Summary">자정의 묘지에 호박등이 켜졌습니다. 라벤더·살몬과 새 모드 KNOCKOUT, 할로윈 스킨과 시즌 퀘스트를 메인에서 만나 보세요.</p>
-<ul class="notice-highlights">
-<li data-i18n="mainS8Characters">신규 캐릭터 — 라벤더(향수 스프레이·둔화 장판)와 살몬(낚시찌 포획·포획 장치)이 합류해 17종이 됩니다.</li>
-<li data-i18n="mainS8Knockout">KNOCKOUT — 3대3, 2라운드 선승, 라운드 중 부활 없음, 45초부터 독안개.</li>
-<li data-i18n="mainS8Skins">할로윈 스킨 — 해골 아이보리·잭오랜턴 오렌지·마녀 퍼플·유령 신부 라벤더(각 2,500코인).</li>
-<li data-i18n="mainS8Quests">시즌 퀘스트 — 킬·회복·피해로 포인트를 모아 103단계 보상을 받으세요(사이드바 🎃 시즌 퀘스트).</li>
-<li data-i18n="mainS8Balance">밸런스·모션 — 베타 시즌 8 최종 수치와 17종 일반 공격·궁극기 모션, 스킨 등급별 효과, 부활 후 5초 보호막.</li>
-</ul>
-<div class="order-event-lobby-card">
-                <strong data-i18n="mainUi7">정규 이벤트 · 맵 3종</strong>
-                <span data-i18n="mainUi8">벽이 많은 맵과 부쉬가 많은 맵에서 다른 전략을 펼치세요.</span>
-                <small data-i18n="mainUi9">기본 맵 · 벽 많음/부쉬 적음 · 부쉬 많음/벽 적음</small>
-                <button id="notice-event-start-btn" type="button" data-i18n="mainUi6">정규 이벤트 선택</button>
-                <a href="./beta-season.html" data-i18n="mainUi10">시즌 8 베타 테스트</a>
-              </div>
-              <p class="notice-timezone" data-i18n="mainUi11">한국 시간(KST) 기준 · 베타 미리보기 콘텐츠는 베타 테스트 페이지에서 이용할 수 있습니다.</p>
-            </div>
-            <div id="notice-next" class="notice-content hidden" role="tabpanel" data-notice-content="next">
-              <div class="notice-kicker">PUBLIC ROADMAP</div>
-              <h2 data-i18n="mainUi15">Project Colors 베타 로드맵</h2>
-              <p class="notice-summary" data-i18n="mainUi16">베타 시즌 5~9의 테마와 콘텐츠 계획입니다. 출시된 모드는 시즌에 관계없이 정규 이벤트로 운영합니다.</p>
-              <dl class="notice-schedule">
-                <div><dt data-i18n="mainUi17">공개 범위</dt><dd data-i18n="mainUi18">베타 시즌 5~9</dd></div>
-                <div><dt data-i18n="mainUi19">정기 업데이트</dt><dd data-i18n="mainUi20">오후 6:00</dd></div>
-              </dl>
-              <ol class="public-roadmap">
-                <li class="roadmap-season roadmap-season-5">
-                  <span>SEASON 5</span>
-                  <div>
-                    <strong data-i18n="mainUi141">🎡 놀이공원</strong>
-                    <small data-i18n="mainUi142">놀이공원을 배경으로 베타 후반부가 시작됩니다.</small>
-                    <small><b>SHOWDOWN+</b><span data-i18n="mainUi143"> — 쇼다운과 별도로 선택하는 정규 이벤트입니다. 순위는 생존 순서로 정해지고, 적 처치 1회마다 트로피 +2가 추가로 붙습니다.</span></small>
-                    <small data-i18n="mainUi144">🍨 신규 영웅 민트 · 🔵 블루 특수 공격 등 새로운 전투 콘텐츠 추가</small>
-                  </div>
-                </li>
-                <li class="roadmap-season roadmap-season-6">
-                  <span>SEASON 6</span>
-                  <div>
-                    <strong data-i18n="mainUi145">🌊 바다</strong>
-                    <small data-i18n="mainUi146">여름 분위기의 바다 테마 시즌입니다.</small>
-                    <small><b>SOCCER KICK</b><span data-i18n="mainUi147"> — 공을 패스하고 슛해 상대 골대에 넣는 팀 기반 축구 모드</span></small>
-                  </div>
-                </li>
-                <li class="roadmap-season roadmap-season-7">
-                  <span>SEASON 7</span>
-                  <div>
-                    <strong data-i18n="mainUi148">🏜️ 고대 사막 유적</strong>
-                    <small data-i18n="mainUi149">사막 속 고대 유적과 보물을 찾아 떠나는 시즌입니다.</small>
-                    <small><b>GEM GRAB</b><span data-i18n="mainUi150"> — 보석을 차지하고 지켜내는 지역 장악형 팀 모드</span></small>
-                  </div>
-                </li>
-                <li class="roadmap-season roadmap-season-8">
-                  <span>SEASON 8</span>
-                  <div>
-                    <strong data-i18n="mainUi151">🎃 할로윈</strong>
-                    <small data-i18n="mainUi152">Project Colors에 할로윈이 찾아옵니다.</small>
-                    <small><b>KNOCKOUT</b><span data-i18n="mainUi153"> — 한 번 쓰러지면 해당 라운드에 돌아올 수 없는 생존 중심 라운드 전투</span></small>
-                  </div>
-                </li>
-                <li class="roadmap-season roadmap-season-9">
-                  <span>SEASON 9</span>
-                  <div>
-                    <strong>🏆 CHAMPIONS</strong>
-                    <small><b data-i18n="mainUi154">베타의 마지막 시즌.</b><span data-i18n="roadmapChampionsIntro"> 11월, 챔피언스가 베타와 메인에서 따로 열립니다. 기록도 따로 집계합니다.</span></small>
-                    <ul class="champions-schedule">
-                      <li><b>BETA</b><span data-i18n="roadmapChampionsBeta">11/2~ 베타 페이지 · 18명 생존전 (3일마다 컷) → 사커 킥 → 4강 1대1 듀얼</span></li>
-                      <li><b>MAIN</b><span data-i18n="roadmapChampionsMain">11/16~ 메인 로비 「🏆 챔피언스」 · 17명 생존전 (매일 18:10 컷) → 사커 킥 → 4강 1대1 듀얼</span></li>
-                      <li><b>CHAMPION</b><span data-i18n="roadmapChampionsReward">👑 베타 우승: 정식 시즌 신규 가젯 · 메인 우승: 챔피언스 왕관 스킨</span></li>
-                    </ul>
-                  </div>
-                </li>
-              </ol>
-              <div class="champion-reward-card">
-                <span>🥇 CHAMPION REWARD</span>
-                <strong data-i18n="roadmapChampionsRewardCard">베타 우승 캐릭터는 정식 시즌에서 받을 새 가젯을 누구보다 먼저 획득합니다. 메인 우승 캐릭터의 「챔피언스 왕관」 스킨은 메인 대회 경기를 한 번 이상 끝까지 치른 플레이어 모두에게 지급됩니다.</strong>
-              </div>
-              <p class="notice-timezone" data-i18n="mainUi12">한국 시간(KST) 기준</p>
-            </div>
-          </section>
-        </div>
-
-        <aside id="leaderboard-panel" class="leaderboard-panel lobby-right-leaderboard hidden" aria-live="polite"></aside>
-
-        <button id="start-battle-btn" class="lobby-start-fab hidden" type="button" data-i18n="startBattle">⚔️ 전투 시작</button>
-
-        <div id="lobby-event-map" class="lobby-event-map hidden">
-          <div class="event-map-heading">
-            <span data-i18n="mainUi4">정규 이벤트</span>
-            <span id="event-countdown" class="event-map-live" data-i18n="mainUi5">상시 운영</span>
-          </div>
-          <div class="event-map-body">
-            <div class="event-map-mini" aria-hidden="true">
-              <span class="event-map-boss">BOSS</span>
-              <i></i><i></i><i></i><i></i>
-            </div>
-            <div class="event-map-copy">
-              <strong>Take Down</strong>
-              <span>중앙 보스를 처치하고<br>상위 4위에 도전하세요.</span>
-            </div>
-          </div>
-          <button id="event-takedown-btn" class="event-map-play-btn" type="button" data-i18n="mainUi21">플레이하기</button>
-        </div>
-
-        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-          <div class="settings-card">
-            <div class="settings-header">
-              <h2 id="settings-title" data-i18n="mainUi22">⚙️ 설정</h2>
-              <button id="settings-close" class="settings-close" type="button" aria-label="설정 닫기" data-i18n-aria="mainUi161">×</button>
-            </div>
-            <div class="settings-volume-row">
-              <label for="settings-volume" data-i18n="mainUi23">🔊 볼륨</label>
-              <output id="settings-volume-value" for="settings-volume">100%</output>
-            </div>
-            <input id="settings-volume" class="settings-volume" type="range" min="0" max="100" step="1" value="100" draggable="false">
-            <div class="settings-volume-presets" aria-label="빠른 볼륨 설정" data-i18n-aria="mainUi162">
-              <button type="button" data-volume="0" data-i18n="mainUi24">🔇 음소거</button>
-              <button type="button" data-volume="25">25%</button>
-              <button type="button" data-volume="50">50%</button>
-              <button type="button" data-volume="100">100%</button>
-            </div>
-            <div class="settings-divider"></div>
-            <button id="stats-toggle" class="settings-action-btn" type="button" data-i18n="statsBtn">👤 계정</button>
-            <div id="stats-panel" class="stats-panel settings-stats-panel hidden"></div>
-            <button id="export-account-btn" class="settings-action-btn" type="button" data-i18n="mainUi25">계정 파일 내보내기</button>
-            <button data-import-account class="settings-action-btn" type="button" data-i18n="mainUi26">계정 파일 가져오기</button>
-            <button id="open-account-switch-btn" class="settings-action-btn" type="button" data-i18n="mainUi27">🔄 계정 전환</button>
-          </div>
-        </div>
-
-        <input id="account-import-file" type="file" accept=".json,application/json" hidden>
-        <div id="account-creation" class="message-card hidden">
-          <h1 data-i18n="gameTitle">COLORS</h1>
-          <p class="lobby-intro" data-i18n="welcomeMsg">배틀로얄 전장에 오신 것을 환영합니다.</p>
-          <p class="char-select-label" data-i18n="idLabel">아이디</p>
-          <input id="id-input" class="lobby-input" type="text" maxlength="16" data-i18n-placeholder="idPlaceholder" placeholder="최대 16자" autocomplete="off">
-          <p class="char-select-label" data-i18n="nicknameLabel">닉네임</p>
-          <input id="nickname-input" class="lobby-input" type="text" maxlength="12" data-i18n-placeholder="nickPlaceholder" placeholder="최대 12자" autocomplete="off">
-          <button id="create-account-btn" class="lobby-start-btn" type="button" disabled data-i18n="enterBattle">전장 입장</button>
-          <button data-import-account class="lobby-start-btn lobby-recovery-btn" type="button" data-i18n="mainUi26">계정 파일 가져오기</button>
-          <button id="existing-account-login-btn" class="lobby-start-btn lobby-recovery-btn" type="button" data-i18n="mainUi29">기존 계정 로그인</button>
-        </div>
-
-        <div id="account-switch" class="message-card hidden">
-          <h2 data-i18n="mainUi28">계정 전환</h2>
-          <p class="lobby-intro" data-i18n="mainUi30">아이디와 닉네임을 모두 입력하세요.</p>
-          <p class="char-select-label" data-i18n="mainUi31">아이디</p>
-          <input id="switch-id-input" class="lobby-input" type="text" maxlength="16" placeholder="아이디 입력" data-i18n-placeholder="mainUi167" autocomplete="off">
-          <p class="char-select-label" data-i18n="mainUi32">닉네임</p>
-          <input id="switch-nickname-input" class="lobby-input" type="text" maxlength="12" placeholder="닉네임 입력" data-i18n-placeholder="mainUi168" autocomplete="off">
-          <div id="account-switch-error" class="daily-error hidden"></div>
-          <button id="switch-account-btn" class="lobby-start-btn" type="button" data-i18n="mainUi33">로그인</button>
-          <button id="add-account-btn" class="lobby-start-btn lobby-training-btn" type="button" data-i18n="mainUi34">새 계정 만들기</button>
-          <button id="cancel-account-switch-btn" class="lobby-start-btn lobby-recovery-btn" type="button" data-i18n="mainUi35">취소</button>
-        </div>
-
-        <div id="daily-login" class="message-card hidden">
-          <div class="lobby-header">
-            <div class="lobby-left">
-              <div class="lobby-nickname" id="daily-login-nickname" data-i18n="mainUi210">플레이어</div>
-              <div class="lobby-level" id="daily-login-level">Lv.1</div>
-            </div>
-          </div>
-          <p class="lobby-intro" data-i18n="dailyLoginMsg">오늘의 아이디를 입력하세요.</p>
-          <input id="daily-id-input" class="lobby-input" type="text" maxlength="16" data-i18n-placeholder="dailyIdPlaceholder" placeholder="아이디 입력" data-i18n-placeholder="mainUi167" autocomplete="off">
-          <div id="daily-login-error" class="daily-error hidden"></div>
-          <button id="daily-login-btn" class="lobby-start-btn" type="button" data-i18n="confirm">확인</button>
-          <button data-import-account class="lobby-start-btn lobby-recovery-btn" type="button" data-i18n="mainUi26">계정 파일 가져오기</button>
-          <button id="account-recovery-btn" class="lobby-start-btn lobby-recovery-btn" type="button" data-i18n="mainUi36">내 ID 확인</button>
-          <div id="account-recovery-info" class="daily-recovery-info hidden"></div>
-        </div>
-
-        <div id="color-buttons" class="color-buttons hidden"></div>
-
-        <div id="lobby-preview-wrap" class="char-preview-wrap lobby-preview-area">
-          <canvas id="lobby-preview-canvas"></canvas>
-        </div>
-
-        <div id="lobby-main" class="message-card hidden">
-          <div class="lobby-header">
-            <div class="lobby-left">
-              <div class="lobby-nickname" id="lobby-nickname" data-i18n="mainUi210">플레이어</div>
-              <div class="lobby-level-row">
-                <span id="lobby-level">Lv.1</span>
-                <span class="lobby-season-tag" data-i18n="season">알파 시즌 3</span>
-                <span class="lobby-version">v1.7.0.7</span>
-                <span id="beta-countdown" class="beta-countdown hidden"></span>
-              </div>
-            </div>
-            <div class="lobby-right">
-              <div class="lobby-coins">🪙 <span id="lobby-coins">0</span></div>
-              <div class="lobby-credits">β <span id="lobby-credits">0</span></div>
-              <div class="lobby-trophy"><span data-i18n="trophyLabel">트로피</span> <span id="lobby-trophies">0</span></div>
-              <div class="lobby-stats-group">
-                <div class="lobby-record" id="lobby-record">0승 0패</div>
-                <div class="lobby-winrate" id="lobby-winrate">승률 0%</div>
-              </div>
-              <div class="lobby-streak-group">
-                <div class="lobby-best-record" id="lobby-best-record">최고 연승: 0</div>
-                <div id="streak-display" class="lobby-streak hidden"></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="character-panel" class="hidden">
-          <button id="character-panel-close" class="character-panel-close" type="button" aria-label="캐릭터 선택 닫기">×</button>
-          <div class="lobby-divider"></div>
-          <div id="char-preview-wrap" class="char-preview-wrap character-preview-area">
-            <canvas id="char-preview-canvas"></canvas>
-          </div>
-          <div id="color-info" class="color-info"></div>
-
-          <p class="char-select-label" data-i18n="charSelect">캐릭터 선택</p>
-          <div class="char-select-row">
-            <button id="select-red" class="char-btn" type="button" data-char="red">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-red">R</span>
-              <span class="char-name">레드</span>
-              <span class="char-trophy" id="trophy-red"></span>
-              <span class="char-winrate" id="winrate-red"></span>
-              <span class="char-skin-toggle disabled" data-char="red" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-green" class="char-btn" type="button" data-char="green">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-green">G</span>
-              <span class="char-name">그린</span>
-              <span class="char-trophy" id="trophy-green"></span>
-              <span class="char-winrate" id="winrate-green"></span>
-              <span class="char-skin-toggle disabled" data-char="green" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-blue" class="char-btn" type="button" data-char="blue">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-blue">B</span>
-              <span class="char-name">블루</span>
-              <span class="char-trophy" id="trophy-blue"></span>
-              <span class="char-winrate" id="winrate-blue"></span>
-              <span class="char-skin-toggle disabled" data-char="blue" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-orange" class="char-btn" type="button" data-char="orange">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-orange">O</span>
-              <span class="char-name">오렌지</span>
-              <span class="char-trophy" id="trophy-orange"></span>
-              <span class="char-winrate" id="winrate-orange"></span>
-              <span class="char-skin-toggle disabled" data-char="orange" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-yellow" class="char-btn" type="button" data-char="yellow">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-yellow">Y</span>
-              <span class="char-name">옐로우</span>
-              <span class="char-trophy" id="trophy-yellow"></span>
-              <span class="char-winrate" id="winrate-yellow"></span>
-              <span class="char-skin-toggle disabled" data-char="yellow" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-cyan" class="char-btn" type="button" data-char="cyan">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-cyan">C</span>
-              <span class="char-name">시안</span>
-              <span class="char-trophy" id="trophy-cyan"></span>
-              <span class="char-winrate" id="winrate-cyan"></span>
-              <span class="char-skin-toggle disabled" data-char="cyan" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-purple" class="char-btn" type="button" data-char="purple">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-purple">P</span>
-              <span class="char-name">퍼플</span>
-              <span class="char-trophy" id="trophy-purple"></span>
-              <span class="char-winrate" id="winrate-purple"></span>
-              <span class="char-skin-toggle disabled" data-char="purple" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-pink" class="char-btn" type="button" data-char="pink">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-pink">Pi</span>
-              <span class="char-name">핑크</span>
-              <span class="char-trophy" id="trophy-pink"></span>
-              <span class="char-winrate" id="winrate-pink"></span>
-              <span class="char-skin-toggle disabled" data-char="pink" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-crimson" class="char-btn" type="button" data-char="crimson">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-crimson">Cr</span>
-              <span class="char-name">크림슨</span>
-              <span class="char-trophy" id="trophy-crimson"></span>
-              <span class="char-winrate" id="winrate-crimson"></span>
-              <span class="char-skin-toggle disabled" data-char="crimson" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-gold" class="char-btn" type="button" data-char="gold" data-beta2-only>
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-gold">G</span>
-              <span class="char-name">골드</span>
-              <span class="char-trophy" id="trophy-gold"></span>
-              <span class="char-winrate" id="winrate-gold"></span>
-              <span class="char-skin-toggle disabled" data-char="gold" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-ivory" class="char-btn" type="button" data-char="ivory" data-beta2-only>
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon char-icon-ivory">I</span>
-              <span class="char-name">아이보리</span>
-              <span class="char-trophy" id="trophy-ivory"></span>
-              <span class="char-winrate" id="winrate-ivory"></span>
-              <span class="char-skin-toggle disabled" data-char="ivory" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-chartreuse" class="char-btn" type="button" data-char="chartreuse">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon" style="background:#7fff00;color:#172000">Ch</span>
-              <span class="char-name">샤르트뢰즈</span>
-              <span class="char-trophy" id="trophy-chartreuse"></span>
-              <span class="char-winrate" id="winrate-chartreuse"></span>
-              <span class="char-skin-toggle disabled" data-char="chartreuse" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-mint" class="char-btn" type="button" data-char="mint">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span>
-              <span class="char-icon" style="background:#98ffdc;color:#12382f">M</span>
-              <span class="char-name">민트</span>
-              <span class="char-trophy" id="trophy-mint"></span>
-              <span class="char-winrate" id="winrate-mint"></span>
-              <span class="char-skin-toggle disabled" data-char="mint" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-crystal" class="char-btn" type="button" data-char="crystal"><span class="selected-badge" data-i18n="mainUi37">선택됨</span><span class="char-icon" style="background:#6ee7ff">💎</span><span class="char-name" data-i18n="mainUi118">크리스탈</span><span class="char-trophy" id="trophy-crystal"></span><span class="char-winrate" id="winrate-crystal"></span><span class="char-skin-toggle disabled" data-char="crystal" data-i18n="mainUi38">스킨 없음</span></button>
-            <button id="select-azure" class="char-btn" type="button" data-char="azure">
-              <span class="selected-badge" data-i18n="mainUi37">선택됨</span><span class="char-icon" style="background:#007fff;color:white">Az</span>
-              <span class="char-name">애저</span><span class="char-trophy" id="trophy-azure"></span>
-              <span class="char-winrate" id="winrate-azure"></span><span class="char-skin-toggle disabled" data-char="azure" data-i18n="mainUi38">스킨 없음</span>
-            </button>
-            <button id="select-lavender" class="char-btn" type="button" data-char="lavender"><span class="selected-badge" data-i18n="mainUi37">선택됨</span><span class="char-icon" style="background:#b48be8">💜</span><span class="char-name">라벤더</span><span class="char-trophy" id="trophy-lavender"></span><span class="char-winrate" id="winrate-lavender"></span><span class="char-skin-toggle disabled" data-char="lavender" data-i18n="mainUi38">스킨 없음</span></button>
-            <button id="select-salmon" class="char-btn" type="button" data-char="salmon"><span class="selected-badge" data-i18n="mainUi37">선택됨</span><span class="char-icon" style="background:#fe7974">🎣</span><span class="char-name">살몬</span><span class="char-trophy" id="trophy-salmon"></span><span class="char-winrate" id="winrate-salmon"></span><span class="char-skin-toggle disabled" data-char="salmon" data-i18n="mainUi38">스킨 없음</span></button>
-          </div>
-
-          <p class="lobby-controls" data-i18n="controls">WASD 이동 · 마우스 조준 · 클릭 공격 · 자동 장전</p>
-          <div id="character-actions" class="character-actions hidden">
-            <button id="try-character-btn" type="button" data-i18n="mainUi41">🎯 훈련장</button>
-            <button id="confirm-character-btn" type="button" data-i18n="mainUi42">✓ 선택</button>
-          </div>
-          </div>
-          <div id="mode-selector" class="mode-selector hidden">
-            <div class="map-select-title" data-i18n="mainUi6">정규 이벤트 선택</div>
-            <div data-i18n="mainUi43">맵은 매 경기 3개 중 무작위로 선택됩니다.</div>
-            <button id="mode-showdown-plus" class="mode-btn" type="button"><span class="mode-icon-text">🔥</span><span>SHOWDOWN+</span><small class="mode-current-map" data-i18n="mainUi44">생존 순위 · 처치당 트로피 +2</small></button>
-            <button id="mode-showdown" class="mode-btn mode-showdown" type="button">
-              <img src="./assets/showdown.webp" class="mode-icon" alt="Showdown">
-              <span data-i18n="modeShowdown">쇼다운</span>
-              <small id="showdown-current-map" class="mode-current-map">현재 맵: 해골 협곡</small>
-            </button>
-            <button id="mode-chopwood" class="mode-btn mode-chopwood" type="button">
-              <span class="mode-icon-text">🪓</span>
-              <span data-i18n="modeChopWood">찹 우드</span>
-            </button>
-            <button id="mode-knockout" class="mode-btn" type="button" hidden><span class="mode-icon-text">🎃</span><span>KNOCKOUT</span><small class="mode-current-map" data-i18n="mainUiKnockoutMode">3대3 · 2라운드 선승 · 부활 없음</small></button>
-            <button id="mode-gemgrab" class="mode-btn" type="button"><span class="mode-icon-text">💎</span><span>GEM GRAB</span><small class="mode-current-map" data-i18n="mainUi45">3대3 · 젬 10개 · 유적 탈출 15초</small></button>
-            <button id="mode-goldrush" class="mode-btn mode-goldrush" type="button">
-              <span class="mode-icon-text">🪙</span>
-              <span>Gold Rush</span>
-              <small class="mode-current-map" data-i18n="mainUi46">금 10개를 10초간 지키세요 · AI 9명</small>
-            </button>
-            <button id="mode-soccer" class="mode-btn mode-soccer" type="button">
-              <span class="mode-icon-text">⚽</span><span>SOCCER KICK</span>
-              <small class="mode-current-map" data-i18n="mainUi47">3대3 · 3분 · 2골 선승</small>
-            </button>
-            <button id="mode-takedown" class="mode-btn" type="button">
-              <span class="mode-icon-text">👑</span><span>Take Down</span>
-              <small class="mode-current-map" data-i18n="mainUi48">중앙 보스를 처치하고 상위 4위에 도전</small>
-            </button>
-            <button id="mode-back" class="mode-back-btn" type="button" data-i18n="modeBack">뒤로</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="main-champions-overlay" class="main-champions-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="main-champions-title">
-        <div class="main-champions-card">
-          <header><h2 id="main-champions-title">🏆 CHAMPIONS</h2><button id="main-champions-close" type="button" aria-label="닫기">✕</button></header>
-          <div id="main-champions-content" class="main-champions-content"></div>
-        </div>
-      </div>
-
-      <div id="result-overlay" style="display:none">
-        <div class="message-card">
-          <h2 id="result-title" data-i18n="mainUi171">전투 종료</h2>
-          <p id="result-body"></p>
-          <p id="result-stats"></p>
-          <p id="result-streak"></p>
-          <button id="play-again-button" type="button" data-i18n="playAgain">다시 시작</button>
-          <button id="restart-button" class="lobby-recovery-btn" type="button" data-i18n="exit">나가기</button>
-        </div>
-      </div>
+  <div id="beta6-loading-screen" class="beta6-loading-screen" role="status" aria-label="정식 시즌 1 불러오는 중">
+    <img class="beta6-loading-bg" src="./assets/beta6-loading-bg.jpg?v=1" alt="애저 해변의 여름 바다 풍경">
+    <div class="beta7-loading-art" aria-hidden="true">
+      <i class="beta7-sun"></i><i class="beta7-dune beta7-dune-back"></i><i class="beta7-dune beta7-dune-front"></i>
+      <i class="beta7-pyramid beta7-pyramid-left"></i><i class="beta7-pyramid beta7-pyramid-right"></i>
+      <i class="beta7-gem"></i><i class="beta7-glyph beta7-glyph-left">◇</i><i class="beta7-glyph beta7-glyph-right">◇</i>
+    </div>
+    <img class="beta8-loading-bg" alt="">
+    <div class="beta6-loading-shade"></div>
+    <img class="beta6-badge beta6-badge-wave" src="./assets/beta6-loading-badge-wave.png?v=1" alt="">
+    <img class="beta6-badge beta6-badge-splash" src="./assets/beta6-loading-splash.png?v=1" alt="">
+    <img class="beta6-badge beta6-badge-shark" src="./assets/beta6-loading-badge-shark.png?v=1" alt="">
+    <img class="beta6-badge beta6-badge-pufferfish" src="./assets/beta6-loading-badge-pufferfish.png?v=1" alt="">
+    <div class="beta6-loading-status">
+      <img class="beta6-loading-banner" src="./assets/beta6-loading-banner.png?v=1" alt="">
+      <strong>SEASON 1</strong><b>CHRISTMAS · OFFICIAL</b><span>눈 내리는 크리스마스 광장으로 입장하는 중…</span>
     </div>
   </div>
-  <div id="td-char-select-overlay" class="hidden">
-    <div class="td-char-select-screen">
-      <div class="matchmaking-header">
-        <h2 data-i18n="charSelect">캐릭터 선택</h2>
-        <button id="td-char-select-close-btn" class="shop-close-btn" type="button">✕</button>
-      </div>
-      <div id="td-char-select-grid" class="td-char-select-grid"></div>
+  <div id="beta5-loading-screen" class="beta5-loading-screen" role="status" aria-live="polite" aria-label="베타 시즌 5 불러오는 중">
+    <img src="./assets/beta5-loading.png?v=1" alt="Colors 놀이공원에서 캐릭터들이 즐기는 베타 시즌 5">
+    <div class="beta5-loading-shade"></div>
+    <div class="beta5-loading-status">
+      <strong>BETA SEASON 5</strong>
+      <div class="beta5-loading-bar"><i></i></div>
+      <span>놀이공원 입장 준비 중…</span>
     </div>
+  </div>
+  <canvas id="beta-canvas"></canvas>
+
+  <div class="season-background-decor" aria-hidden="true">
+    <div class="season-sky-glow"></div>
+    <div class="season-cloud season-cloud-left"></div>
+    <div class="season-cloud season-cloud-right"></div>
+    <div class="season-scoop season-scoop-pink"></div>
+    <div class="season-scoop season-scoop-mint"></div>
+    <div class="season-sprinkles">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+  </div>
+
+  <header class="beta-header">
+    <div>
+      <span class="test-chip">SEASON 1</span>
+      <h1>정식 시즌 1</h1>
+      <p>잃어버린 황금 유적 · 보물을 훔치자 유적이 깨어난다</p>
+      <img id="sea-prop-banner" class="sea-prop-banner hidden" alt="장착한 시즌 소품 배너">
+    </div>
+    <nav class="beta-nav" aria-label="메뉴 및 정규 이벤트">
+      <label>맵 유형 <select id="beta-event-map-variant"><option value="0">기본 맵</option><option value="1">벽 많음 · 부쉬 적음</option><option value="2">부쉬 많음 · 벽 적음</option><option value="4">젬 그랩 · 보석 샘터</option><option value="5">젬 그랩 · 엇갈린 수로</option><option value="6">핫 존 · 쌍둥이 화로</option><option value="7">핫 존 · 세 봉화대</option><option value="8">핫 존 · 원형 투기장</option><option value="9">찹 우드 · 갈래 오솔길</option><option value="10">찹 우드 · 좁은 문 숲</option><option value="11">찹 우드 · 강가 벌목장</option><option value="12">사커 킥 · 바람막이 구장</option><option value="13">골드 러쉬 · 네 모퉁이 광산</option><option value="14">쇼다운 · 갈대 늪지</option></select></label>
+      <button type="button" data-panel="characters">캐릭터</button>
+      <a href="./wiki/index.html?edition=official" target="_blank" rel="noopener" aria-label="위키 (새 탭)">📖 위키</a>
+      <button type="button" data-panel="road">🛣️ 캐릭터 로드</button>
+      <button type="button" data-panel="battlepass">🎄 배틀 패스</button>
+      <button type="button" data-panel="gemshop">💎 보석 상점</button>
+      <button type="button" data-panel="ranked">🏅 경쟁전</button>
+      <button type="button" id="official-christmas-open" data-panel="christmas">🎁 크리스마스 이벤트</button>
+      <button type="button" data-panel="patchnotes">패치노트</button>
+      <button type="button" id="beta-champions-open" class="hidden" data-panel="champions">🏆 BETA FINAL EVENT</button>
+      <button type="button" data-panel="shop">스킨 상점</button>
+      <button type="button" data-panel="daily">일일 보상</button>
+      <button type="button" data-panel="seaprops">시즌 소품</button>
+      <button type="button" data-panel="quests">시즌 퀘스트</button>
+      <button id="chop-wood-open" type="button">찹 우드</button>
+      <button id="gold-rush-toggle" type="button">골드 러쉬 시작</button>
+      <button id="gem-grab-toggle" type="button">젬 그랩 시작</button>
+      <button id="showdown-toggle" type="button" title="생존 순위로 승부하는 쇼다운">쇼다운 시작</button>
+      <button id="showdown-plus-toggle" type="button" title="생존 순위와 별도로 처치당 트로피 +2를 받는 쇼다운+">쇼다운+ 시작</button>
+      <button id="soccer-toggle" type="button">SOCCER KICK 시작</button>
+      <button id="knockout-toggle" class="hidden" type="button">KNOCKOUT · 3대3</button>
+      <button id="knockout-exit" class="hidden" type="button">KNOCKOUT 나가기</button>
+      <a href="./main-season8.html">시즌 8 보관판</a>
+      <details id="beta-settings" class="beta-settings">
+        <summary>⚙ 설정</summary>
+        <div id="beta-settings-menu" class="beta-settings-menu" aria-label="설정 메뉴">
+          <button type="button" data-panel="storybook">컬러스 스토리북</button>
+          <button type="button" data-panel="records">기록</button>
+        </div>
+      </details>
+    </nav>
+  </header>
+
+  <div class="beta-wallet">
+    <img id="sea-prop-icon" class="sea-prop-icon hidden" alt="장착한 시즌 소품 아이콘">
+    <span>β 크레딧</span>
+    <strong id="credit-value">1,500</strong>
+    <span class="rank-chip">베타 시즌 8 테스트</span>
+  </div>
+
+  <aside id="beta-boss-health" class="beta-boss-health hidden" aria-label="거대 보스 체력">
+    <strong>거대 보스</strong><span id="beta-boss-health-text">120000 / 120000</span>
+    <div id="beta-boss-health-meter" class="beta-boss-health-meter" role="progressbar" aria-label="거대 보스 체력" aria-valuemin="0" aria-valuemax="120000" aria-valuenow="120000"><div id="beta-boss-health-fill"></div></div>
+  </aside>
+
+  <aside class="test-panel" hidden>
+    <strong>맵 테스트</strong>
+    <p><kbd>WASD</kbd> 이동 · 마우스 드래그 시점 · 휠 확대</p>
+    <div class="test-actions">
+      <button id="overview-btn" type="button">전체 보기</button>
+      <button id="reset-btn" type="button">훈련장 텔레포트</button>
+      <button type="button" data-lobby-room="graveyard" hidden>달빛 묘지</button>
+      <button type="button" data-lobby-room="workshop" hidden>호박 작업장</button>
+      <button id="test-death-btn" type="button">테스트 사망</button>
+      <button id="test-ally-death-btn" type="button">아군 사망</button>
+      <button id="slowmo-btn" type="button" aria-pressed="false">슬로우 모드</button>
+    </div>
+    <small>로그인하면 베타 시험 기록을 계정별로 저장합니다. 정식 전적과는 별도입니다.</small>
+  </aside>
+
+  <div class="location-card">
+    <span>현재 구역</span>
+    <strong id="location-name">베타 광장</strong>
+  </div>
+  <button id="beta-room-interact" class="beta-room-interact" type="button" hidden></button>
+
+  <div class="beta-watermark">BETA MAP 0.1</div>
+
+  <div id="gold-rush-hud" class="gold-rush-hud hidden">
+    <strong>GEM GRAB</strong>
+    <span><i id="season-resource-label">고대 젬</i> <b id="gold-count">0</b> / 10</span>
+    <span id="gold-rush-timer">03:00</span>
+    <span id="gold-rush-rivals">AI 9명 참가</span>
+    <span id="gold-rush-status">중앙 유적 제단에서 젬을 모으세요</span>
+    <span id="gem-participants"></span>
+    <span id="champions-arena-status" hidden></span>
+  </div>
+
+  <div id="gold-rush-player-panel" class="gold-rush-player-panel hidden">
+    <div class="gold-rush-stat-label">체력</div>
+    <div class="gold-rush-health-bar">
+      <div id="gold-rush-health-fill" class="gold-rush-health-fill"></div>
+      <div class="gold-rush-health-segments"><span></span><span></span><span></span><span></span></div>
+      <div id="gold-rush-health-value" class="gold-rush-health-value">0</div>
+    </div>
+    <div class="gold-rush-stat-row">
+      <span id="gold-rush-health">0 / 0</span>
+      <span id="gold-rush-reload-state" class="hidden" aria-hidden="true"></span>
+    </div>
+    <div class="gold-rush-reload-outer hidden" aria-hidden="true"><div id="gold-rush-reload-bar" class="gold-rush-reload-inner"></div></div>
+    <div class="gold-rush-stat-label gold-rush-ammo-label">탄약</div>
+    <div id="gold-rush-ammo-fan" class="gold-rush-ammo-fan"></div>
+  </div>
+
+  <div id="respawn-overlay" class="respawn-overlay hidden">
+    <strong id="respawn-countdown">5</strong>
+    <span>최초 스폰 지점에서 부활합니다</span>
   </div>
 
   <div id="daily-reward-reveal" class="daily-reward-reveal hidden" aria-live="polite">
-    <button id="daily-reward-help" class="daily-reward-help" type="button" aria-label="일일 보상 확률 보기" data-i18n-aria="mainUi164">?</button>
+    <button id="daily-reward-help" class="daily-reward-help" type="button" aria-label="일일 보상 확률 보기">?</button>
     <div id="daily-reward-fx" class="daily-reward-fx" aria-hidden="true"></div>
     <span class="reward-kicker">DAILY REWARD</span>
-    <strong id="daily-reward-grade" data-i18n="mainUi57">일반</strong>
-    <button id="daily-reward-star" class="daily-reward-star" type="button" aria-label="일일 보상 별 열기" data-i18n-aria="mainUi165">★</button>
+    <strong id="daily-reward-grade">일반</strong>
+    <button id="daily-reward-star" class="daily-reward-star" type="button" aria-label="일일 보상 별 열기">★</button>
     <span id="daily-reward-attempts" class="daily-reward-attempts">업그레이드 기회 4 / 4</span>
-    <button id="daily-reward-upgrade-all" class="daily-reward-upgrade-all" type="button" data-i18n="mainUi52">남은 기회 한 번에 사용</button>
-    <p id="daily-reward-message" data-i18n="mainUi97">별을 클릭해 보상을 확인하세요</p>
-    <button id="daily-reward-return" class="daily-reward-return hidden" type="button" data-i18n="mainUi53">로비로 돌아가기</button>
+    <button id="daily-reward-upgrade-all" class="daily-reward-upgrade-all" type="button">남은 기회 한 번에 사용</button>
+    <p id="daily-reward-message">별을 클릭해 보상을 확인하세요</p>
+    <button id="daily-reward-return" class="daily-reward-return hidden" type="button">로비로 돌아가기</button>
     <div id="daily-reward-odds" class="daily-reward-odds hidden" role="dialog" aria-modal="true" aria-labelledby="daily-reward-odds-title">
       <section class="daily-reward-odds-card">
-        <button id="daily-reward-odds-close" class="daily-reward-odds-close" type="button" aria-label="확률표 닫기" data-i18n-aria="mainUi166">×</button>
-        <h3 id="daily-reward-odds-title" data-i18n="mainUi54">일일 보상 확률</h3>
-        <h4 data-i18n="mainUi55">업그레이드 성공 확률</h4>
+        <button id="daily-reward-odds-close" class="daily-reward-odds-close" type="button" aria-label="확률표 닫기">×</button>
+        <h3 id="daily-reward-odds-title">일일 보상 확률</h3>
+        <h4>업그레이드 성공 확률</h4>
         <table>
-          <thead><tr><th data-i18n="mainUi56">사용 방식</th><th data-i18n="mainUi57">일반</th><th data-i18n="mainUi58">희귀 이상</th></tr></thead>
+          <thead><tr><th>사용 방식</th><th>일반</th><th>희귀 이상</th></tr></thead>
           <tbody id="daily-reward-upgrade-odds-body"></tbody>
         </table>
-        <h4 data-i18n="mainUi59">성공 시 상승 단계</h4>
+        <h4>성공 시 상승 단계</h4>
         <table>
-          <thead><tr><th data-i18n="mainUi60">상승</th><th data-i18n="mainUi61">확률</th><th data-i18n="mainUi60">상승</th><th data-i18n="mainUi61">확률</th></tr></thead>
+          <thead><tr><th>상승</th><th>확률</th><th>상승</th><th>확률</th></tr></thead>
           <tbody id="daily-reward-jump-odds-body"></tbody>
         </table>
-        <p data-i18n="mainUi62">업그레이드 성공 시 기회는 줄어들지 않습니다.</p>
+        <p>업그레이드 성공 시 기회는 줄어들지 않습니다.</p>
       </section>
     </div>
   </div>
 
-  <div id="matchmaking-overlay" class="hidden">
-    <div class="matchmaking-screen">
-      <div class="matchmaking-header">
-        <h2 data-i18n="mmTitle">💀 Take Down — 매칭 중</h2>
-        <button id="matchmaking-cancel-btn" class="shop-close-btn" type="button">✕</button>
-      </div>
-      <div id="matchmaking-status" class="matchmaking-status" data-i18n="mmConnecting">서버에 연결 중...</div>
-      <div id="matchmaking-countdown" class="matchmaking-countdown hidden"></div>
-      <div id="matchmaking-players" class="matchmaking-players"></div>
-    </div>
+  <div id="crimson-controls" class="crimson-controls hidden">
+    <button id="aim-mode-btn" class="aim-mode-btn" type="button" aria-pressed="false">
+      이동 모드 · 클릭 이동
+    </button>
+    <button id="crimson-attack-btn" class="attack-btn hidden" type="button">
+      <small>마우스 좌클릭 · 일반 공격</small>
+      <strong>3연속 펀치</strong>
+      <span id="attack-combo-state">준비</span>
+    </button>
+    <button id="ultimate-btn" class="ultimate-btn" type="button" aria-label="크림슨 궁극기 KO 스트레이트" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+      <span class="ultimate-icon" aria-hidden="true">◆</span>
+      <strong>궁극기</strong>
+      <span id="ultimate-state">0%</span>
+    </button>
+    <button id="beta-emote-thumbdown-btn" class="beta-emote-btn" type="button" aria-label="역따봉 이모트">👎</button>
+    <button id="beta-pin-btn" class="beta-emote-btn" type="button" aria-label="장착한 핀 표시">📌</button>
+    <button id="beta-spray-btn" class="beta-emote-btn" type="button" aria-label="장착한 스프레이 뿌리기">🎨</button>
+    <div class="ultimate-connector" aria-hidden="true"></div>
   </div>
 
-  <div id="td-map-overlay" class="hidden">
-    <div class="td-map-screen">
-      <div class="td-map-header">
-        <h2 data-i18n="tdMapTitle">🗺️ 맵 정보</h2>
-        <button id="td-map-close-btn" class="shop-close-btn" type="button">✕</button>
-      </div>
-      <canvas id="td-map-canvas" width="480" height="480"></canvas>
-      <p class="td-map-desc" data-i18n="tdMapDesc">중앙 보스 전장에서 8방향 통로가 방사형으로 뻗어 있습니다.</p>
-    </div>
-  </div>
-  <div id="shop-overlay" class="hidden">
-    <div class="shop-screen">
-      <div class="shop-header">
-        <h2 data-i18n="mainUi49">🪙 상점</h2>
-        <div class="shop-coins">🪙 <span id="shop-coins">0</span></div>
-        <div class="shop-credits">β <span id="shop-credits">0</span></div>
-        <button id="shop-close-btn" class="shop-close-btn" type="button">✕</button>
-      </div>
-      <div class="shop-category-tabs">
-        <button class="shop-tab active" data-tab="levelup" type="button" data-i18n="mainUi50">캐릭터 레벨업</button>
-        <button class="shop-tab" data-tab="chars" type="button" data-i18n="shopTabChars">캐릭터 구매</button>
-        <button class="shop-tab" data-tab="skins" type="button" data-i18n="mainUi51">스킨</button>
-        <button class="shop-tab" data-tab="cosmetics" type="button" data-i18n="shopTabCosmetics">꾸미기</button>
-      </div>
-      <div id="shop-content" class="shop-content">
-        <div id="shop-levelup" class="shop-tab-content"></div>
-        <div id="shop-chars" class="shop-tab-content hidden"></div>
-        <div id="shop-skins" class="shop-tab-content hidden"></div>
-        <div id="shop-cosmetics" class="shop-tab-content hidden">
-          <div class="cosmetics-subtabs">
-            <button class="cosmetics-subtab active" data-subtab="emote" data-i18n="shopSubEmote">이모트</button>
-            <button class="cosmetics-subtab" data-subtab="bg" data-i18n="shopSubBg">배경</button>
-            <button class="cosmetics-subtab" data-subtab="badge" data-i18n="shopSubBadge">뱃지</button>
-          </div>
-          <div id="cosmetics-emote-grid" class="cosmetics-grid"></div>
-          <div id="cosmetics-bg-grid" class="cosmetics-grid hidden"></div>
-          <div id="cosmetics-badge-grid" class="cosmetics-grid hidden"></div>
+  <div id="beta-modal" class="beta-modal hidden" role="dialog" aria-modal="true">
+    <section class="beta-modal-card">
+      <div class="modal-title-row">
+        <div>
+          <span class="test-chip">BETA SYSTEM</span>
+          <h2 id="modal-title">베타 시즌</h2>
         </div>
+        <button id="modal-close" class="modal-close" type="button" aria-label="닫기">×</button>
       </div>
-    </div>
+      <div id="modal-content"></div>
+    </section>
   </div>
-  <script type="module" src="./src/main.js?v=1.8.35-champions-rules"></script>
+
+  <div id="beta-toast" class="beta-toast" aria-live="polite"></div>
+  <aside id="chop-wood-hud" class="chop-wood-hud hidden" aria-label="찹 우드 경기 정보">
+    <div id="chop-tree-health"></div>
+    <div id="chop-axe"></div>
+    <label>벌목 진행 <progress id="chop-progress" max="2" value="0"></progress></label>
+    <button id="chop-wood-close" type="button">로비로 돌아가기</button>
+  </aside>
+  <script type="module" src="./src/beta-season.js?v=0.9.104-official-launch"></script>
 </body>
 </html>
