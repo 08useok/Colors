@@ -46,7 +46,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=66";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=67";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=80";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -54,7 +54,7 @@ import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?
 import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly } from "./official/progression.js?v=8";
 import { createOfficialUi } from "./official/official-ui.js?v=9";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
-import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=1";
+import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
@@ -647,15 +647,16 @@ function saveSkinSelection() {
 if (IS_OFFICIAL_SEASON && grantMainChampionsCrown(betaState, localStorage)) {
   setTimeout(() => { saveBetaState(); showToast("🏆 메인 챔피언스 참가 보상 · 퍼플 「챔피언스 왕관」을 받았습니다!"); }, 0);
 }
-// Main account carry-over (12.1): the main account last used in this browser brings its characters, skins, power and
-// trophies into the official save once (not on the official test page).
+// Main account carry-over (12.1): the main account last used in this browser brings its characters, skins, power,
+// trophies and coins/credits (up to 25,000 / 10,000) into the official save once (not on the official test page).
 const mainCarry = IS_OFFICIAL_SEASON && !IS_OFFICIAL_TEST
   ? carryMainAccount(betaState, lastMainAccount(localStorage, sessionStorage), { characters: CHARACTERS.map(c => c.id), skins: Object.keys(SKINS) }) : null;
 if (mainCarry) setTimeout(() => {
   saveBetaState();
   const parts = [mainCarry.characters.length && `캐릭터 ${mainCarry.characters.length}`, mainCarry.skins.length && `스킨 ${mainCarry.skins.length}`,
-    Object.keys(mainCarry.powers).length && `파워 ${Object.keys(mainCarry.powers).length}`, mainCarry.trophies && `트로피 ${mainCarry.trophies.toLocaleString("ko-KR")}`].filter(Boolean);
-  showToast(`메인 계정 「${mainCarry.account}」 진행도를 가져왔습니다${parts.length ? ` · ${parts.join(" · ")}` : ""}`);
+    Object.keys(mainCarry.powers).length && `파워 ${Object.keys(mainCarry.powers).length}`, mainCarry.trophies && `트로피 ${mainCarry.trophies.toLocaleString("ko-KR")}`,
+    mainCarry.coins && `코인 ${mainCarry.coins.toLocaleString("ko-KR")}`, mainCarry.credits && `크레딧 ${mainCarry.credits.toLocaleString("ko-KR")}`].filter(Boolean);
+  showToast(`메인 계정 「${mainCarry.account}」 진행도를 가져왔습니다${parts.length ? ` · ${parts.join(" · ")}` : ""} (코인 25,000 · 크레딧 10,000까지 이월)`);
 }, 1800);
 // Skins owned from the main game (carried skins, the Champions crown) are listed only for their owners.
 if (IS_OFFICIAL_SEASON && !IS_OFFICIAL_TEST) for (const id of betaState.ownedSkins) if (SKINS[id] && !BETA_SKINS.some(s => s.id === id)) BETA_SKINS.push(SKINS[id]);
