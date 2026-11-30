@@ -3,6 +3,8 @@ import { beta6Ultimate } from './beta6-balance.js';
 // Coordinates are local: x sideways, z forward. Distances use combat tiles.
 export function attackGuide(id, d, { distance = Infinity, index = 0 } = {}) {
   const beam = (range, width = .35) => [{ type: 'beam', range, width }];
+  if(id==='black')return beam(d.attackRange,d.attackWidth);
+  if(id==='white'){const range=Math.min(distance,d.attackRange);return [...beam(range),{type:'ring',z:range,radius:d.bottleRadius}];}
   if (id === 'cyan') return beam(d.spreadLineRange, (d.spreadLineCount - 1) * (d.spreadLineSpacing ?? .75) + .26);
   if (id === 'gold') return beam(d.stage1Range, d.stage1Size);
   if (id === 'mint') return beam(d.iceBulletRange, .4);
@@ -18,6 +20,8 @@ export function ultimateGuide(id, d, { distance = Infinity, yaw = 0 } = {}) {
   if (!u) return [];
   const beam = (range, width = .35) => ({ type: 'beam', range, width });
   const ring = (radius, z = 0, x = 0) => ({ type: 'ring', radius, z, x });
+  if(id==='black')return [beam(u.range),ring(1,u.range)];
+  if(id==='white'){const range=Math.min(distance,u.range);return [beam(range),ring(u.radius,range)];}
   if (id === 'blue') return [beam(u.speed * u.duration, u.hitRadius * 2)];
   if (id === 'cyan') return [beam(u.range, u.projectileRadius * 2)];
   if (id === 'crimson' || id === 'azure') return [beam(u.range, u.width)];

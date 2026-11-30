@@ -17,7 +17,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const emit = (type, data) => options.onEvent?.({ type, time, ...data });
   const enemies = (a, b) => a !== b && a.owner !== b && b.owner !== a && !(a.owner && a.owner === b.owner) && (a.team == null || b.team !== a.team);
   const alive = a => a.hp > 0;
-  const hidden = (a,observer) => time >= a.revealedUntil && ((time < a.hiddenUntil && distance(a, a.bush || a) <= (a.u?.radius ?? 0)) || (observer && options.bushAt?.(a.x,a.z) && distance(a,observer)>3));
+  const hidden = (a,observer) => time >= a.revealedUntil && ((a.id === 'black' && !a.isWhiteBug && observer && distance(a,observer)>3) || (time < a.hiddenUntil && distance(a, a.bush || a) <= (a.u?.radius ?? 0)) || (observer && options.bushAt?.(a.x,a.z) && distance(a,observer)>3));
   const blocked = (x, z, radius = .55) => options.blocked?.(x, z, radius) ?? false;
   // Projectiles and lines of sight: water stops walking but not shots, so the page may pass a looser check.
   const sightBlocked = (x, z, radius = .55) => options.sightBlocked ? options.sightBlocked(x, z, radius) : blocked(x, z, radius);
@@ -170,7 +170,7 @@ export function createBeta6Combat(definitions, options = {}) {
     b.hp -= dealt; a.combatAt = b.combatAt = time;
     b.revealedUntil = a.revealedUntil = time + 3;
     emit('damage', { owner: a, target: b, amount: dealt });
-    if (basic && dealt > 0 && !b.isSalmonDevice) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
+    if (basic && dealt > 0 && !b.isSalmonDevice && !b.isWhiteBug) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
     if (dealt > 0 && b.d.ultimateChargeOnHit) charge(b, b.d.ultimateChargeOnHit);
     // Encore: an ally who falls during the effect returns where it fell after a short delay.
     // A revive already scheduled survives the end of the 12 s effect.
@@ -406,7 +406,17 @@ export function createBeta6Combat(definitions, options = {}) {
       a.angle=yaw;
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
-    if (id === 'lavender') {
+    if (id === 'black') {
+      for (const b of actors) {
+        if (!enemies(a,b)) continue;
+        const dx=b.x-a.x,dz=b.z-a.z,front=dx*Math.cos(yaw)+dz*Math.sin(yaw),side=-dx*Math.sin(yaw)+dz*Math.cos(yaw);
+        if (front>=-1e-6 && front<=d.attackRange+1e-6 && Math.abs(side)<=d.attackWidth/2+1e-6 && pathClear(a,b)) hit(a,b,d.attackDamage,true);
+      }
+    } else if (id === 'white') {
+      const count = a.empoweredAttack === 'bugs' ? (a.g?.bugs ?? 5) : 1;
+      a.empoweredAttack = null;
+      launch(d.bottleSpeed, Math.min(d.attackRange,distance(a,target)),d.bottleDamage,{kind:'whiteBottle',spawn:0,bugCount:count});
+    } else if (id === 'lavender') {
       zones.push({ key: ++serial, owner: a, kind: 'perfumeSpray', x: a.x, z: a.z, yaw, radius: d.attackRange,
         halfAngle: d.sprayAngle / 2, startedAt: time, spraySpeed: d.spraySpeed,
         until: time + d.attackRange / d.spraySpeed + d.sprayDuration, hits: new Map(),
@@ -507,7 +517,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const u = a.u;
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.cast(a, aim.point ?? target);
     if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
-    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure'].includes(a.id)) return false;
+    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black'].includes(a.id)) return false;
     if (a.automatic && u.knockback > 0 && Number.isFinite(a.d.botKnockbackUltimateTankRange)) {
       target = actors.filter(b=>alive(b)&&enemies(a,b)&&!b.isSalmonDevice&&b.d.botTankTarget&&!hidden(b,a)
         &&distance(a,b)<=Math.min(a.d.botKnockbackUltimateTankRange,u.range??Infinity))
@@ -519,7 +529,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // Knockout bans revives; with encoreWithoutRevives the cast still gives living allies Encore.
       const revives = options.allowRevives !== false;
       if (!revives && !options.encoreWithoutRevives) return false;
-      const allies = actors.filter(b => b !== a && !enemies(a, b) && distance(a, b) <= u.radius && (revives || alive(b)));
+      const allies = actors.filter(b => b !== a && !b.isWhiteBug && !enemies(a, b) && distance(a, b) <= u.radius && (revives || alive(b)));
       if (!allies.length) return false;
       return beginUltimate(a, target, () => {
       for (const b of allies) { if (!alive(b)) revive(b, a); else { b.encoreUntil = time + 12; b.encoreOwner = a; } }
@@ -529,6 +539,14 @@ export function createBeta6Combat(definitions, options = {}) {
       const point = aim.point ?? target;
       const dist = distance(a, point);
       let yaw = aim.angle ?? Math.atan2(point.z - a.z, point.x - a.x);
+      let blackLanding;
+      if(a.id === 'black') {
+        if(!actors.includes(target)||!enemies(a,target))return false;
+        if(distance(a,target)>u.range) return false;
+        const targetYaw = target.angle ?? 0;
+        blackLanding = {x:target.x-Math.cos(targetYaw)*1.1,z:target.z-Math.sin(targetYaw)*1.1};
+        if(!dashPathClear(a,blackLanding.x,blackLanding.z)) return false;
+      }
       if (a.id === 'purple' && aim.point) yaw = Math.atan2(point.z - a.z, point.x - a.x);
       if(a.automatic&&a.id==='purple'&&a.d.botSmartUltimate){
         const lowHealth=a.hp/a.d.maxHealth<=.35;
@@ -565,7 +583,16 @@ export function createBeta6Combat(definitions, options = {}) {
       // Ground-targeted ultimates (and Purple's leap landing) land where they were aimed even if the caster moves during the cast motion.
       const castX = a.x, castZ = a.z;
       return beginUltimate(a, target, () => {
-      if (a.id === 'lavender') zones.push({ key: ++serial, owner: a, kind: 'fragrance', x: a.x, z: a.z,
+      if(a.id === 'black') {
+        a.x=blackLanding.x; a.z=blackLanding.z;
+        a.angle=Math.atan2(target.z-a.z,target.x-a.x);
+        emit('shadowTeleport',{owner:a});
+        for(let i=0;i<u.count;i++) after(i*u.interval,a,()=>{
+          if(alive(a)&&alive(target)&&time>=a.lockUntil&&time>=a.frozenUntil&&distance(a,target)<=3&&pathClear(a,target)) hit(a,target,u.damage,false,0,true);
+        });
+      } else if(a.id === 'white') {
+        shot(a,yaw,a.d.bottleSpeed,Math.min(u.range,dist),u.damage,{kind:'whiteBottle',spawn:0,ultimate:true,bugCount:1});
+      } else if (a.id === 'lavender') zones.push({ key: ++serial, owner: a, kind: 'fragrance', x: a.x, z: a.z,
         radius: u.radius, until: time + u.duration, next: time, tickInterval: u.tickInterval });
       else if (a.id === 'raspberry') {
         const reach = Math.min(dist, u.castRange), x = castX + Math.cos(yaw) * reach, z = castZ + Math.sin(yaw) * reach;
@@ -672,6 +699,21 @@ export function createBeta6Combat(definitions, options = {}) {
   }
   function finish(p) {
     const a = p.owner, d = a.d;
+    if(p.kind === 'whiteBottle') {
+      area(a,p,p.ultimate?a.u.radius:d.bottleRadius,p.damage,!p.ultimate);
+      const big=p.ultimate;
+      const existing=actors.filter(b=>b.isWhiteBug&&b.owner===a&&alive(b)).sort((b,c)=>b.key-c.key);
+      const count=p.bugCount??1;
+      for(let i=0;i<Math.max(0,existing.length+count-d.bugLimit);i++) existing[i].hp=0;
+      for(let i=0;i<count;i++) {
+        const hp=big?a.u.bugHealth:d.bugHealth;
+        add('white',{owner:a,team:a.team,isWhiteBug:true,big,automatic:false,x:p.x,z:p.z,hp,
+          expires:time+(big?a.u.bugDuration:d.bugDuration),biteAt:time,
+          biteDamage:big?a.u.bugDamage:d.bugDamage,biteInterval:big?a.u.bugInterval:d.bugInterval,
+          bugSpeed:big?a.u.bugSpeed:d.bugSpeed,ammo:0,u:null,t:null,g:null,d:{...d,maxHealth:hp,maxAmmo:0,noAutomaticReload:true},powerMultiplier:a.powerMultiplier});
+      }
+      emit('bottleImpact',{owner:a,x:p.x,z:p.z,radius:big?a.u.radius:d.bottleRadius});
+    }
     if (p.kind === 'vial') area(a, p, d.vialSplashRadius, p.damage, true);
     // The ultimate's zones may keep their own radius (u.zoneRadius) when the basic attack's zone changes.
     if (p.kind === 'ivory') { const zoneRadius = p.ultimate ? (a.u?.zoneRadius ?? d.iceCreamZoneRadius) : d.iceCreamZoneRadius; area(a, p, zoneRadius, p.damage, true, p.ultimate ? (a.u.rechargePerHit ?? 1) : 1, p.ultimate, p.impactHits ?? null); zones.push({ key: ++serial, x: p.x, z: p.z, owner: a, kind: 'ivory', ultimate: p.ultimate, radius: zoneRadius, until: time + d.iceCreamZoneDuration, next: time + d.iceCreamZoneTickInterval }); }
@@ -704,6 +746,17 @@ export function createBeta6Combat(definitions, options = {}) {
     salmon.tick();
     for (const a of actors) {
       // 시전자가 쓰러져도 대상이 영원히 묶이지 않도록 죽음 검사보다 먼저 푼다
+      if(a.isWhiteBug) {
+        if(time>=a.expires||!alive(a.owner))a.hp=0;
+        if(!alive(a))continue;
+        const target=actors.filter(b=>alive(b)&&enemies(a,b)&&!hidden(b,a)&&distance(a,b)<=a.owner.d.bugRange).sort((b,c)=>distance(a,b)-distance(a,c))[0];
+        if(!target||time<a.frozenUntil||time<a.lockUntil)continue;
+        const gap=distance(a,target),yaw=Math.atan2(target.z-a.z,target.x-a.x);
+        a.angle=yaw;
+        if(gap>.8&&!rooted(a)){const step=Math.min(gap-.8,a.bugSpeed*dt);move(a,a.x+Math.cos(yaw)*step,a.z+Math.sin(yaw)*step);}
+        if(distance(a,target)<=1&&time>=a.biteAt&&pathClear(a,target)){hit(a.owner,target,a.biteDamage,false,0);a.biteAt=time+a.biteInterval;}
+        continue;
+      }
       if (a.analysisTarget && (!alive(a) || !alive(a.analysisTarget))) releaseAnalysis(a);
       for(const [token,until]of a.greenGadgetMarks??[])if(time>=until||token.triggered.has(a.key))a.greenGadgetMarks.delete(token);
       // The +20% transform health goes away when the transform ends.
@@ -744,7 +797,11 @@ export function createBeta6Combat(definitions, options = {}) {
         continue;
       }
       const opponents=actors.filter(b=>alive(b)&&enemies(a,b)).sort((b,c)=>distance(a,b)-distance(a,c));
-      const target=opponents.find(b=>!hidden(b,a)) ?? opponents[0];
+      // Bots see a stealthed Black only while it is revealed (it attacked, or was hit, in the last 3 s), at any distance.
+      // Otherwise they go for another visible enemy, or wait when there is none.
+      const aiSees=b=>b.id!=='black'||b.isWhiteBug||time<b.revealedUntil;
+      const seen=a.automatic?opponents.filter(aiSees):opponents;
+      const target=seen.find(b=>!hidden(b,a)) ?? seen[0];
       a.target = target;
       if (a.autoFire) {
         const g = a.g;
@@ -769,11 +826,31 @@ export function createBeta6Combat(definitions, options = {}) {
         else if (a.g.kind === 'guard' && a.hp <= a.d.maxHealth * .6 && gap <= reach + 2) gadget(a);
       }
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
-      if (a.automatic) cast(a, target);
+      if (a.automatic && target) cast(a, target);
       if (a.leap) continue;
       if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next) { a.reload += dt; if (a.reload >= a.d.reloadDuration) { a.ammo++; a.reload -= a.d.reloadDuration; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;
-      if (!a.automatic || !target) continue;
+      if (!a.automatic) continue;
+      if (!target) {
+        // No visible enemy (e.g. only a stealthed Black is left): stand still, or walk to the page's idle spot.
+        a.vx = 0; a.vz = 0;
+        const destination = options.idleDestination?.(a);
+        if (destination && time >= a.lockUntil && time >= a.frozenUntil
+          && !rooted(a) && !a.wave && !a.dash && !a.leap
+          && !(a.ultimatePreparing && a.ultimateTelegraph)
+          && !(a.analysisOwner?.u.bindStopsMovement || (a.analysisTarget && a.u?.bindStopsMovement))) {
+          const dx = destination.x - a.x, dz = destination.z - a.z;
+          const dist = Math.hypot(dx, dz);
+          const step = Math.min(dist, 8 * a.d.moveSpeedMultiplier * (time < a.slowUntil ? 1 - a.slow : 1) * dt);
+          if (dist > .15) {
+            const previousX = a.x, previousZ = a.z;
+            move(a, a.x + dx / dist * step, a.z + dz / dist * step);
+            a.vx = (a.x - previousX) / dt; a.vz = (a.z - previousZ) / dt;
+            a.angle = Math.atan2(dz, dx);
+          }
+        }
+        continue;
+      }
       const circuitDevice = a.id === 'yellow' && a.d.botTargetCircuitDevices && a.devices.length >= 2 && circuitUseful(a)
         ? [...a.devices].sort((b,c)=>distance(a,b)-distance(a,c))[0] : null;
       const approachingDevice = circuitDevice && distance(a,circuitDevice)>range(a);
@@ -866,7 +943,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.returning) p.yaw = Math.atan2(a.z - p.z, a.x - p.x);
       const before = { x: p.x, z: p.z }, advance = Math.min(p.speed * dt, p.returning ? Infinity : Math.max(0, p.reach - p.traveled));
       p.x += Math.cos(p.yaw) * advance; p.z += Math.sin(p.yaw) * advance; p.traveled += advance;
-      const air = ['ivory', 'vial'].includes(p.kind);
+      const air = ['ivory', 'vial', 'whiteBottle'].includes(p.kind);
       let ended = !p.returning && p.traveled >= p.reach;
       // Azure's Big Wave has an arena-wide reach; it ends once it leaves the arena.
       if (p.kind === 'wave' && p.ultimate && Math.max(Math.abs(p.x), Math.abs(p.z)) > (options.bounds ?? 24) + 1) ended = true;
@@ -1035,6 +1112,7 @@ export function createBeta6Combat(definitions, options = {}) {
       hit(owner, target, damage, true, award, true);
       target.zoneNext = time + owner.d.iceCreamZoneTickInterval;
     }
+    for(let i=actors.length-1;i>=0;i--)if(actors[i].isWhiteBug&&!alive(actors[i]))actors.splice(i,1);
   }
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
@@ -1042,6 +1120,7 @@ export function createBeta6Combat(definitions, options = {}) {
   return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, ultimateFieldActive, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
+      for(let i=actors.length-1;i>=0;i--)if(actors[i].isWhiteBug&&actors[i].owner===actor)actors.splice(i,1);
       actor.ultimatePreparing=false;actor.ultimateTelegraph=null;
       salmon.remove(actor);
       // 사라지는 액터가 걸어 둔 속박도 함께 푼다

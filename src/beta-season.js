@@ -22,7 +22,7 @@ import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
-import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=3";
+import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=4";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
 import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=5";
 import { canyonKnockoutMap } from './config/beta-canyon-map.js?v=1';
@@ -46,12 +46,12 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=70";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=80";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=71";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=81";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly } from "./official/progression.js?v=10";
+import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, blackWhiteAcquired } from "./official/progression.js?v=10";
 import { createOfficialUi } from "./official/official-ui.js?v=11";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
@@ -61,6 +61,10 @@ import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from ".
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
+import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=1';
+import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
+import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
+import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=4';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
@@ -95,6 +99,7 @@ if (BETA_SEASON_ID === "beta8") {
   BETA_CHARACTERS.purple.purpleUltimateEnabled = true;
   // Season 9 emergency 3v3 balance (beta only; main Season 8 is unchanged).
   applyBeta9Balance(BETA_CHARACTERS);
+  Object.assign(BETA_CHARACTERS, structuredClone(BLACK_WHITE_CHARACTERS));
   if (IS_OFFICIAL_SEASON) applyOfficialBalance(BETA_CHARACTERS);
 }
 // Salmon's throw clip releases at 0.36 s; play it faster when the balance shortens throwWindup so the bobber leaves the hand on time.
@@ -387,6 +392,8 @@ const BETA_STORAGE_KEY = betaAccount.storageKey;
 const officialTestSkinKey = BETA_STORAGE_KEY + ":test-skins";
 const CHARACTER_MODEL_VERSION = "86";
 const CHARACTERS = [
+  // Black and White are Official Season 1 characters only.
+  ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
   { id: "green", name: "Green", rarity: "common", price: 0, color: 0x42d66b },
   { id: "blue", name: "Blue", rarity: "common", price: 0, color: 0x3d72ee },
@@ -601,6 +608,21 @@ function loadBetaState() {
     if (!state.ownedCharacters.includes(testCharacterId)) state.ownedCharacters.push(testCharacterId);
   }
   // 시즌 6 바다 소품은 아직 정식 획득 조건이 없어 베타 테스트에서는 바로 보유시킨다.
+  if (IS_OFFICIAL_SEASON) {
+    // 정식 테스트판은 블랙·화이트를 무료로 지급한다(시험용). 공개판은 30승 도전·12/8부터 크레딧 구매로 얻은 것만 보유한다
+    // (official/progression.js). 테스트판과 저장 키가 같아서, 공개판에서는 그렇게 얻지 않은 블랙·화이트를 뺀다.
+    const acquired = blackWhiteAcquired(state.official);
+    for (const id of ['black','white']) {
+      if (IS_OFFICIAL_TEST || acquired.includes(id)) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
+      else state.ownedCharacters = state.ownedCharacters.filter(owned => owned !== id);
+    }
+    if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
+  }
+  else {
+    // Beta saves may still list them from before; drop them so the beta never selects an Official-only character.
+    state.ownedCharacters = state.ownedCharacters.filter(id => !['black','white'].includes(id));
+    if (['black','white'].includes(state.selectedCharacter)) state.selectedCharacter = 'red';
+  }
   if (IS_BETA6_TEST) {
     for (const propId of Object.keys(SEA_SEASON_PROPS)) {
       if (!state.seasonProps.owned.includes(propId)) state.seasonProps.owned.push(propId);
@@ -1572,6 +1594,7 @@ function recolorSkinTintTexture(texture, targetHex) {
 }
 
 function applySkinPaletteToModel(model, characterId, skinId = betaState.selectedSkins[characterId] || "") {
+  if (['black','white'].includes(characterId)) return;
   // 시즌 6 모델 교체형 스킨은 자체 텍스처를 쓰는 완전히 다른 모델이므로
   // 시안 공유 리그 재색칠(baseCharacterTint) 로직을 건너뛴다.
   if (SEASON6_MODEL_SKINS[characterId]?.skinId === skinId || SEASON7_MODEL_SKINS[characterId]?.skinId === skinId || SEASON8_MODEL_SKINS[characterId]?.skinId === skinId) return;
@@ -1775,6 +1798,8 @@ function clearCharacterModel() {
 }
 
 function prepareCharacterScene(model, characterId, skinId = betaState.selectedSkins[characterId] || "") {
+  if (CLASSIC_LOCOMOTION[characterId] && !skinId) return prepareSeasonSkin(model);
+  if (['black','white'].includes(characterId)) return prepareSeasonSkin(model);
   const wearsSeason6ModelSkin = SEASON6_MODEL_SKINS[characterId]?.skinId === skinId;
   const wearsSeason7ModelSkin = SEASON7_MODEL_SKINS[characterId]?.skinId === skinId;
   const wearsCustomModelSkin = wearsSeason6ModelSkin || wearsSeason7ModelSkin || SEASON8_MODEL_SKINS[characterId]?.skinId === skinId;
@@ -1867,6 +1892,10 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
     .map((skins) => skins[characterId])
     .find((skin) => skin?.skinId === selectedSkinId);
+  if (CLASSIC_LOCOMOTION[characterId] && !customModelSkin && !cottonCandyPink) {
+    const path=`./assets/3d/${CLASSIC_LOCOMOTION[characterId]}?v=1`;
+    return {authoredSkin:true,usesFbxMotion:false,paths:{start:path,loop:path,stop:path},motionLoader:characterLoader};
+  }
   const modelCharacterId = characterId === "ivory" && selectedSkinId === "beta2_ivory_shopkeeper"
     ? "ivory/skin-shopkeeper"
     : cottonCandyPink
@@ -1901,6 +1930,25 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
 }
 
 function loadCharacterMotionSet(characterId, token) {
+  const skinSource = getCharacterMotionSource(characterId);
+  if (skinSource.authoredSkin) {
+    skinSource.motionLoader.loadAsync(skinSource.paths.loop).then(asset => {
+      if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
+      const model = prepareSeasonSkin(asset.scene);
+      const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
+      player.add(model);
+      activeCharacterModel = model;
+      activeCharacterMotion = { characterId, skinMotion, scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
+      canvas.dataset.characterModel = `${characterId}:${betaState.selectedSkins[characterId]}`;
+    }).catch(error => {
+      if (token !== characterLoadToken) return;
+      body.visible = true;
+      visor.visible = true;
+      showToast('스킨 모델을 불러오지 못했습니다.');
+      console.warn(error);
+    });
+    return;
+  }
   const { customModelSkin, usesFbxMotion, paths, motionLoader } = getCharacterMotionSource(characterId);
   const motionEntries = paths.start === paths.loop && paths.loop === paths.stop
     ? [["stop", paths.stop]]
@@ -1992,6 +2040,11 @@ function loadCharacterMotionSet(characterId, token) {
 function updateCharacterMotion(isMoving, dt) {
   const motion = activeCharacterMotion;
   if (!motion) return;
+  if (motion.skinMotion) {
+    motion.skinMotion.update(dt, isMoving);
+    canvas.dataset.motionState = isMoving ? 'looping' : 'idle';
+    return;
+  }
   if (motion.characterId === "raspberry") {
     const key=isMoving?"loop":"stop";
     if(motion.current!==key||motion.state==="idle") {motion.show(key);motion.actions[key]?.reset().setLoop(THREE.LoopRepeat,Infinity).play();if(motion.actions[key])motion.actions[key].paused=false;motion.current=key;}
@@ -2083,6 +2136,7 @@ const MODEL_ATTACK_POSES = {
 let modelHeldPoseId = null;
 
 function startModelAttackMotion(characterId = betaState.selectedCharacter) {
+  activeCharacterMotion?.skinMotion?.cue(String(characterId).endsWith('Ultimate'));
   if (lobbyTransformed()) transformModels.cue(lobbyTransformActor, String(characterId).endsWith("Ultimate") ? "Ultimate" : "Attack", clock.elapsedTime);
   if (!MODEL_ATTACK_POSES[characterId] && !RIG_ATTACK_PROFILES[characterId]) return;
   modelAttackMotionTime = 0;
@@ -2114,6 +2168,7 @@ function applyModelPose(profile, strength) {
 }
 
 function updateModelAttackMotion(dt) {
+  if (activeCharacterMotion?.skinMotion?.hasAttack) return;
   const rigProfile = RIG_ATTACK_PROFILES[modelAttackCharacter];
   if (rigProfile && modelAttackMotionTime >= 0) {
     modelAttackMotionTime += dt * attackMotionTimeScale(modelAttackCharacter);
@@ -2162,6 +2217,11 @@ function updateModelAttackMotion(dt) {
 function setPlayerModel(characterId) {
   const token = ++characterLoadToken;
   clearCharacterModel();
+  if (['black','white'].includes(characterId)) {
+    body.visible=visor.visible=false;
+    loadCharacterMotionSet(characterId,token);
+    return;
+  }
   if (characterId === "chartreuse") {
     body.visible = false;
     visor.visible = false;
@@ -2553,6 +2613,7 @@ function updateCrimsonControls() {
   attackTitle.textContent = characterDefinition?.basicAttack?.name || "일반 공격";
   attackComboState.textContent = "준비";
   const specialCharacters = [
+    ...(IS_OFFICIAL_SEASON ? ['black','white'] : []),
     ...((IS_BETA5_TEST || HAS_BETA6_CONTENT) ? ["blue"] : []),
     ...((IS_BETA5_TEST || HAS_BETA6_CONTENT) ? ["mint"] : []),
     ...(HAS_BETA6_CONTENT ? ["azure", "yellow"] : []),
@@ -2833,6 +2894,11 @@ function renderAssetShowroom() {
     </article>`;
   }).join("")}</div>`;
   if (IS_BETA8_TEST) {
+    modalContent.insertAdjacentHTML('beforeend', `<h2>신규 기본 모델 · 블랙과 화잇</h2><div class="beta-grid">${[
+      ['black','블랙'],['white','화잇'],
+    ].map(([id,name]) => `<article class="beta-card"><h3>${name}</h3><p>남성 기본형 · 모션 미리보기</p>${[
+      ['Idle','대기'],['Walk','걷기'],['Attack','일반공격'],['Ultimate','궁극기'],
+    ].map(([clip,label]) => `<button data-view-glb="assets/3d/${id}/normal/classic-locomotion.glb?v=1" data-view-glb-name="${name} · ${label}" data-view-clip="${clip}">${label} 보기</button>`).join('')}</article>`).join('')}</div>`);
     modalContent.insertAdjacentHTML("beforeend", `<h2>시즌 8 할로윈 스킨 · 실제 FBX 4종</h2><div class="beta-grid">${Object.entries(SEASON8_MODEL_SKINS).map(([id, model]) => {
       const skin = SKINS[model.skinId];
       return `<article class="beta-card"><span class="rarity epic">HALLOWEEN · FBX</span><h3>${getSkinName(skin)}</h3><p>상점 보유 · 캐릭터에서 장착 · 실제 걷기 애니메이션</p><button data-view-glb="assets/3d/${model.folder}/walk-m1s.fbx" data-view-glb-name="${getSkinName(skin)}">스킨 모델 보기</button></article>`;
@@ -3429,6 +3495,8 @@ let salmonUltimateCharge = 0;
 let salmonAimRange = 8.5;
 const salmonBattleVisuals = createSalmonVisuals(scene,groundHeightAt);
 const raspberryVisuals = createRaspberryVisuals(scene, groundHeightAt);
+const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
+let blackWhitePractice = null;
 function playPlayerSkinEffect(kind) {
   const id = betaState.selectedCharacter;
   return skinEffects.burst(id,betaState.selectedSkins[id],kind,player.position);
@@ -4254,6 +4322,7 @@ const FAN_AIM_CHARACTERS = new Set(["crimson", "purple", "green", "lavender"]);
 const AREA_AIM_CHARACTERS = new Set(["pink"]);
 
 function getBetaAttackRange(id, def) {
+  if (['black','white'].includes(id)) return def.attackRange;
   if (id === "red") return def.attackRange;
   if (id === "green") return def.boomerangRange;
   if (id === "blue") return def.bulletRange;
@@ -4365,10 +4434,11 @@ function updateAttackAimIndicator() {
   const isRed = betaState.selectedCharacter === "red";
   const range = isRed ? getAimDistanceToWall(fullRange) : fullRange;
   const isPurpleVial = betaState.selectedCharacter === "purple" && purpleAttackIndex % 2 === 1;
+  const isWhiteBottle = betaState.selectedCharacter === 'white';
   const isFan = FAN_AIM_CHARACTERS.has(betaState.selectedCharacter) && !isPurpleVial;
   const isArea = AREA_AIM_CHARACTERS.has(betaState.selectedCharacter);
   attackAimBeam.visible = !isFan && !isArea && !isRed;
-  attackAimRing.visible = isArea || isPurpleVial;
+  attackAimRing.visible = isArea || isPurpleVial || isWhiteBottle;
   attackAimFan.visible = isFan;
   for (const sideBeam of redAimSideBeams) sideBeam.visible = isRed;
   if (isFan) {
@@ -4379,12 +4449,12 @@ function updateAttackAimIndicator() {
     attackAimRing.position.z = 0;
     attackAimRing.material.color.setHex(0xffffff);
     attackAimRing.scale.setScalar(range);
-  } else if (isPurpleVial) {
+  } else if (isPurpleVial || isWhiteBottle) {
     attackAimBeam.scale.set(0.28, range, 1);
     attackAimBeam.position.z = range / 2;
     attackAimBeam.material.color.setHex(0xffffff);
     attackAimRing.position.z = range;
-    attackAimRing.scale.setScalar(definition.vialSplashRadius);
+    attackAimRing.scale.setScalar(isWhiteBottle ? definition.bottleRadius : definition.vialSplashRadius);
     attackAimRing.material.color.setHex(0xffffff);
   } else {
     attackAimRing.position.z = 0;
@@ -4396,6 +4466,8 @@ function updateAttackAimIndicator() {
       ? (redReady ? 0.38 : 0.24)
       : betaState.selectedCharacter === "azure"
         ? definition.surfWidth
+        : betaState.selectedCharacter === "black"
+          ? definition.attackWidth
         : 0.42*(betaState.selectedCharacter==='blue'?(definition.bulletHitboxMultiplier??1):1);
     attackAimBeam.scale.set(beamWidth, range, 1);
     attackAimBeam.position.z = range / 2;
@@ -4416,7 +4488,7 @@ function updateAttackAimIndicator() {
   // 궁극기 조준 중에는 일반 공격 조준선이 위에 겹치지 않게 한다.
   attackAimIndicator.visible = !ivoryUltimateAiming && !directionalUltimateAiming;
   canvas.dataset.aimRange = String(range);
-  canvas.dataset.aimStyle = isRed ? "red-x-shaped-attack-width-wall-clipped" : betaState.selectedCharacter === "azure" ? "azure-surf-full-hit-width" : isFan ? "white-fan-wedge" : isPurpleVial ? "purple-vial-line-and-splash" : isArea ? "white-range-circle" : "white-half-transparent-behind-character";
+  canvas.dataset.aimStyle = isRed ? "red-x-shaped-attack-width-wall-clipped" : betaState.selectedCharacter === "black" ? "black-rectangle-hit-area" : betaState.selectedCharacter === "azure" ? "azure-surf-full-hit-width" : isFan ? "white-fan-wedge" : isPurpleVial ? "purple-vial-line-and-splash" : isArea ? "white-range-circle" : "white-half-transparent-behind-character";
 }
 
 function createGroundPulse(radius, color, position = player.position) {
@@ -4430,6 +4502,15 @@ function createGroundPulse(radius, color, position = player.position) {
   scene.add(pulse);
   pulse.scale.setScalar(0.24);
   crimsonSlashes.push({ group: pulse, mesh: pulse, life: 0.55, maxLife: 0.55, grow: 1.15 });
+}
+
+function createBlackStrikeArea(position, yaw, definition) {
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(definition.attackWidth,.025,definition.attackRange),new THREE.MeshBasicMaterial({color:0x888899,transparent:true,opacity:.45,depthWrite:false}));
+  mesh.position.copy(position);mesh.position.y+=.12;
+  mesh.position.x+=Math.sin(yaw)*definition.attackRange/2;
+  mesh.position.z+=Math.cos(yaw)*definition.attackRange/2;
+  mesh.rotation.y=yaw;scene.add(mesh);
+  crimsonSlashes.push({group:mesh,mesh,life:.18,maxLife:.18,fixedScale:true,beta6CombatEffect:!!beta6Combat});
 }
 
 function ensureMintFreezeShell(target) {
@@ -5206,6 +5287,7 @@ function performCharacterAttackCore({ manualAim = false } = {}) {
     }
   }
   if (beta6Combat) { useBeta6PlayerSkill(false, manualAim); return; }
+  if (['black','white'].includes(id)) { useBlackWhitePracticeSkill(false,manualAim); return; }
   if (id === "salmon") { useSalmonPracticeSkill(false,manualAim); return; }
   if (id === "raspberry") { useRaspberryPracticeSkill(false,manualAim); return; }
   if (!generalAttackReady || azureWaveState || beta6PlayerAttackBlocked()) return;
@@ -5645,6 +5727,7 @@ function updateCrimsonUltimateGauge() {
   }
   if (id === "raspberry") configs.raspberry = { charge: beta6PlayerActor?.id === "raspberry" ? beta6PlayerActor.charge : raspberryUltimateCharge, required: BETA_CHARACTERS.raspberry.ultimate.chargeRequired, name: "덩굴 감옥", color: "#d6336c" };
   if (id === "salmon") configs.salmon = {charge:beta6PlayerActor?.id === "salmon" ? beta6PlayerActor.charge : salmonUltimateCharge,required:20,name:"월척이다!",color:"#fe7974"};
+  if (['black','white'].includes(id)) configs[id] = {charge:beta6PlayerActor?.id===id?beta6PlayerActor.charge:blackWhitePractice?.actor.id===id?blackWhitePractice.actor.charge:0,required:BETA_CHARACTERS[id].ultimate.chargeRequired,name:BETA_CHARACTERS[id].ultimate.name,color:id==='black'?'#888888':'#eeeeee'};
   const config = configs[id] || configs.crimson;
   const { charge, required } = config;
   const fieldActive = betaUltimateFieldActive();
@@ -6007,7 +6090,7 @@ ultimateButton.addEventListener("click", () => {
 });
 let betaPracticeUltimatePending = null;
 function performCharacterUltimate() {
-  if (!IS_BETA8_TEST || beta6Combat || ['salmon', 'raspberry'].includes(betaState.selectedCharacter)) return performCharacterUltimateCore();
+  if (!IS_BETA8_TEST || beta6Combat || ['salmon', 'raspberry', 'black', 'white'].includes(betaState.selectedCharacter)) return performCharacterUltimateCore();
   if (betaPracticeUltimatePending || modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || betaUltimateFieldActive()) return;
   updateCrimsonUltimateGauge();
   const id = betaState.selectedCharacter, profile = BETA_ULTIMATE_MOTIONS[id];
@@ -6030,6 +6113,7 @@ function performCharacterUltimate() {
 function performCharacterUltimateCore() {
   if (modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || betaUltimateFieldActive()) return;
   if (beta6Combat) { useBeta6PlayerSkill(true, true); return; }
+  if (['black','white'].includes(betaState.selectedCharacter)) { useBlackWhitePracticeSkill(true,true); return; }
   if (betaState.selectedCharacter === "salmon") { useSalmonPracticeSkill(true,true); return; }
   if (betaState.selectedCharacter === "raspberry") { useRaspberryPracticeSkill(true,true); return; }
   if (betaState.selectedCharacter === "lavender") {
@@ -6228,7 +6312,7 @@ const purpleUltimateAimPoint = new THREE.Vector3();
 let purpleUltimateAimPointValid = false;
 // 아이보리를 제외한 방향성 궁극기 — 거리는 각 캐릭터의 기존 사거리를 그대로
 // 쓰고, 누르고 있는 동안 바라보는 방향만 마우스/키보드로 조준한다.
-const DIRECTIONAL_ULTIMATE_CHARACTERS = new Set(["mint", "blue", "cyan", "crimson", "yellow", "purple", "azure", "orange", "crystal", "gold", "green", "pink", "chartreuse", "red", "lavender", "salmon", "raspberry"]);
+const DIRECTIONAL_ULTIMATE_CHARACTERS = new Set(["mint", "blue", "cyan", "crimson", "yellow", "purple", "azure", "orange", "crystal", "gold", "green", "pink", "chartreuse", "red", "lavender", "salmon", "raspberry", "black", "white"]);
 let directionalUltimateAiming = false;
 function cancelUltimateAim() {
   ivoryUltimateAiming = false; directionalUltimateAiming = false;
@@ -7514,6 +7598,8 @@ function clearBeta6RoundCombat() {
   clearSalmonPractice();
   salmonBattleVisuals.clear();
   raspberryVisuals.clear();
+  blackWhiteVisuals.clear();
+  clearBlackWhitePractice();
   skinEffects.clear();
   if (beta6PlayerActor?.id === "green") setPlayerConcealedVisual(false);
   beta6PendingEvents.length = 0;
@@ -7574,7 +7660,7 @@ function clearGoldRushBots() {
 // Parsed motion assets stay shared; every bot owns its skeleton and materials.
 const betaBotAssetCache = new Map();
 function loadBetaBotModel(bot) {
-  const { paths, motionLoader, usesFbxMotion } = getCharacterMotionSource(bot.characterId, "");
+  const { paths, motionLoader, usesFbxMotion, authoredSkin } = getCharacterMotionSource(bot.characterId, "");
   const path = paths.loop;
   if (!betaBotAssetCache.has(path)) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
@@ -7593,8 +7679,9 @@ function loadBetaBotModel(bot) {
       for (const material of Array.isArray(part.material) ? part.material : [part.material]) initialMaterials.add(material);
     });
     const model = prepareCharacterScene(avatar, bot.characterId, "");
-    if (bot.characterId === "salmon") bot.salmonMotion = createSalmonMotion(model,asset.animations);
-    const clip = bot.salmonMotion ? null : crystalWalkInPlace(asset.animations[0]?.clone());
+    if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
+    if (!authoredSkin && bot.characterId === "salmon") bot.salmonMotion = createSalmonMotion(model,asset.animations);
+    const clip = bot.skinMotion || bot.salmonMotion ? null : crystalWalkInPlace(asset.animations[0]?.clone());
     if (clip) {
       clip.tracks = usesFbxMotion
         ? clip.tracks.filter(track => !/^(?:RL_BoneRoot|output_unwrapped)\./.test(track.name))
@@ -7640,12 +7727,13 @@ function updateBetaBotModel(bot, dt, concealed = false) {
   if (!bot.model) { bot.mixer?.update(dt); return; }
   const moving = !bot.dead && bot.mesh.position.distanceToSquared(bot.previousModelPosition) > 1e-6;
   if (bot.salmonMotion) bot.salmonMotion.update(dt,moving);
+  if (bot.skinMotion) bot.skinMotion.update(dt,moving);
   if (bot.walkAction) {
     bot.walkAction.paused = !moving;
     if (!moving && bot.modelMoving) bot.mixer.setTime(0);
     bot.mixer.update(dt);
   }
-  if (bot.modelAttackTime >= 0 && !bot.dead) {
+  if (!bot.skinMotion?.hasAttack && bot.modelAttackTime >= 0 && !bot.dead) {
     bot.modelAttackTime += dt * attackMotionTimeScale(bot.characterId);
     const motionId = bot.modelUltimateMotion && IS_BETA8_TEST ? bot.characterId + 'Ultimate' : bot.characterId;
     bot.rigAttackPose = applyRigAttackPose(bot.model, motionId, bot.modelAttackTime);
@@ -7768,6 +7856,7 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   const aim = manualAim ? { angle: facing, point } : {};
   const attackCountBefore = actor.attackCount;
   const fired = ultimate ? world.cast(actor, target, aim) : world.fire(actor, target, manualAim ? facing : undefined);
+  if (fired && ultimate && actor.id==='black') {player.position.x=actor.x;player.position.z=actor.z;}
   for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
   if (beta6Combat !== world) return;
   if (fired) {
@@ -7871,6 +7960,8 @@ function processBeta6CombatEvent(event) {
       }
       if (event.type === "attack") {
         const a = event.owner;
+        a.bot?.skinMotion?.cue(false);
+        if(a.id==='black')createBlackStrikeArea(new THREE.Vector3(a.x,groundHeightAt(a.x,a.z)+.05,a.z),Math.PI/2-a.angle,a.d);
         transformModels.cue(a, 'Attack', event.time);
         if (a.bot) { a.bot.modelAttackTime = 0; a.bot.modelUltimateMotion = false; if (a.bot.model) a.bot.model.userData.betaAttackVariant = a.index % 2; }
         if (["red", "crimson"].includes(a.id)) for (let i = 0; i < a.d.attackCount; i++) beta6AttackVisualQueue.push({ at: event.time + (a.d.attackWindup ?? 0) + i * a.d.attackIntervalMs / 1000, owner: a, index: i, yaw: Math.PI / 2 - a.angle });
@@ -7880,10 +7971,12 @@ function processBeta6CombatEvent(event) {
         });
       }
       if (event.type === 'ultimatePrepare') {
+        event.owner.bot?.skinMotion?.cue(true);
         if (event.owner.bot) { event.owner.bot.modelAttackTime = 0; event.owner.bot.modelUltimateMotion = true; }
         else if (event.owner === beta6PlayerActor) startModelAttackMotion(event.owner.id + 'Ultimate');
       }
       if (event.type === "ultimate") {
+        event.owner.bot?.skinMotion?.cue(true);
         transformModels.cue(event.owner, 'Ultimate', event.time);
         if (event.owner.id === "salmon" && event.owner.bot) { event.owner.bot.modelAttackTime = 0; event.owner.bot.modelUltimateMotion = IS_BETA8_TEST; }
         const from = event.owner.bot?.mesh.position ?? (event.owner === beta6PlayerActor ? player.position : null);
@@ -7899,6 +7992,10 @@ function processBeta6CombatEvent(event) {
         const position = beta6ActorPosition(event.owner);
         if (position) createGroundPulse(1.2, 0x38d9c8, position);
         canvas.dataset.lastGadget = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}:${event.kind}`;
+      }
+      if(event.type==='bottleImpact'||event.type==='shadowTeleport') {
+        const p=event.type==='shadowTeleport'?event.owner:event;
+        createGroundPulse(event.radius??1.2,event.type==='shadowTeleport'?0x555566:0xdaffff,new THREE.Vector3(p.x,groundHeightAt(p.x,p.z)+.05,p.z));
       }
       if (event.type === "transform") {
         const position = beta6ActorPosition(event.owner);
@@ -8006,7 +8103,7 @@ function betaGadgetUi() {
   return betaGadget ??= createGadgetUi({ document, anchor: betaTransformUi().button, activate: activateBeta6Gadget });
 }
 function activateBeta6Gadget() {
-  const world = beta6Combat, actor = beta6PlayerActor;
+  const world = beta6Combat || blackWhitePractice?.world, actor = beta6Combat ? beta6PlayerActor : blackWhitePractice?.actor;
   if (!world || !actor || goldRushState.dead || isKnockoutFrozen() || modelLoading.blocking) return;
   actor.x = player.position.x; actor.z = player.position.z;
   if (!world.gadget(actor, { angle: Math.PI / 2 - player.rotation.y })) return;
@@ -8093,6 +8190,7 @@ function startBeta6BotCombat(carried = null) {
 
 // 전투 투사체도 로비와 같은 모양으로 그린다. 모르는 종류는 기본 구슬을 쓴다.
 function createBeta6ProjectileMesh(projectile, color) {
+  if (projectile.kind==='whiteBottle') return createWhiteBottle(projectile.ultimate);
   const kind = projectile.kind;
   const ownerId = projectile.owner?.id;
   const orient = (mesh) => { mesh.userData.beta6Oriented = true; return mesh; };
@@ -8253,6 +8351,7 @@ function updateBeta6BotCombat(dt) {
   for (const bot of goldRushBots) beta6TransformHealth(bot, bot.combatActor, bot.mesh);
   salmonBattleVisuals.update(world);
   raspberryVisuals.update(world);
+  blackWhiteVisuals.update(world,false,hero);
   const wasHeroLeaping = Boolean(hero.leap);
   player.position.x = hero.x; player.position.z = hero.z;
   if (hero.salmonAirborne || wasSalmonAirborne) player.position.y = groundHeightAt(hero.x,hero.z)+.05+(hero.salmonHeight || 0);
@@ -8314,7 +8413,7 @@ function updateBeta6BotCombat(dt) {
       const launchLift = object.kind === "vial" ? VIAL_LAUNCH_HEIGHT : object.kind === "ivory" ? 1.35 : object.kind === "crystal" ? 1.1 : 1.25;
       mesh.userData.launchY ??= groundHeightAt(object.origin.x, object.origin.z) + .05 + launchLift;
       mesh.position.y = mesh.userData.launchY;
-      if (["ivory", "vial"].includes(object.kind)) {
+      if (["ivory", "vial", "whiteBottle"].includes(object.kind)) {
         const progress = Math.min(1, object.traveled / Math.max(.01, object.reach));
         mesh.userData.landingY ??= groundHeightAt(object.origin.x + Math.cos(object.yaw) * object.reach, object.origin.z + Math.sin(object.yaw) * object.reach) + .35;
         mesh.position.y += Math.sin(progress * Math.PI) * (object.kind === "vial" ? VIAL_ARC_HEIGHT : 4.2) - progress * (mesh.userData.launchY - mesh.userData.landingY);
@@ -8851,6 +8950,65 @@ function updateLavenderPractice(dt) {
   updateCrimsonUltimateGauge();
 }
 
+function clearBlackWhitePractice() {
+  blackWhitePractice?.world.clear();
+  blackWhitePractice=null;
+  if (!beta6Combat) blackWhiteVisuals.clear();
+}
+
+function syncBlackWhitePractice() {
+  const id=betaState.selectedCharacter;
+  if(blackWhitePractice?.actor.id!==id)clearBlackWhitePractice();
+  if(!blackWhitePractice) {
+    const world=createBeta6Combat(BETA_CHARACTERS,{
+      bounds:100,gadgets:IS_OFFICIAL_SEASON,
+      blocked:(x,z,r=.1)=>groundHeightAt(x,z)<-5||getArenaSolids().some(s=>s.top>groundHeightAt(x,z)+.5&&Math.abs(x-s.x)<s.halfW+r&&Math.abs(z-s.z)<s.halfD+r),
+      onEvent(event) {
+        if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
+        if(event.type==='bottleImpact')createGroundPulse(event.radius,0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));
+      },
+    });
+    const actor=world.add(id,{automatic:false,team:'player',next:0,d:{...BETA_CHARACTERS[id],noAutomaticReload:true}});
+    blackWhitePractice={world,actor,targets:new Map()};
+  }
+  const {world,actor,targets}=blackWhitePractice;
+  actor.x=player.position.x;actor.z=player.position.z;actor.hp=goldRushState.health;actor.ammo=goldRushState.ammo;
+  for(const mesh of testTargets)if(mesh.visible&&!mesh.userData.isAlly&&mesh.userData.health>0&&!targets.has(mesh))targets.set(mesh,world.add('red',{automatic:false,team:'enemy',practiceMesh:mesh}));
+  for(const [mesh,target]of targets) {
+    if(!mesh.visible||!testTargets.includes(mesh)||mesh.userData.health<=0){world.remove(target);targets.delete(mesh);continue;}
+    target.x=mesh.position.x;target.z=mesh.position.z;target.hp=mesh.userData.health;target.vx=target.vz=0;
+    target.invulnerableUntil=world.time+Math.max(0,(mesh.userData.invulnerableUntil??0)-clock.elapsedTime);
+  }
+  return blackWhitePractice;
+}
+
+function useBlackWhitePracticeSkill(ultimate,manualAim=false) {
+  if(goldRushState.dead)return;
+  const {world,actor,targets}=syncBlackWhitePractice();
+  const facing=Math.PI/2-player.rotation.y;
+  const point={x:actor.x+Math.cos(facing)*actor.d.attackRange,z:actor.z+Math.sin(facing)*actor.d.attackRange,vx:0,vz:0,hp:1};
+  const nearest=[...targets.values()].sort((a,b)=>Math.hypot(a.x-actor.x,a.z-actor.z)-Math.hypot(b.x-actor.x,b.z-actor.z))[0];
+  const target=actor.id==='black'&&ultimate?nearest:manualAim?point:nearest??point;
+  if(!target||!(ultimate?world.cast(actor,target,actor.id==='white'&&manualAim?{point,angle:facing}:{}):world.fire(actor,target,manualAim?facing:undefined)))return;
+  goldRushState.ammo=actor.ammo;
+  player.position.x=actor.x;player.position.z=actor.z;player.rotation.y=Math.PI/2-actor.angle;
+  startModelAttackMotion(actor.id+(ultimate?'Ultimate':''));
+  if(actor.id==='black'&&!ultimate)createBlackStrikeArea(player.position,player.rotation.y,actor.d);
+  updateGoldRushCombatHud();updateCrimsonUltimateGauge();
+}
+
+function updateBlackWhitePractice(dt) {
+  if(beta6Combat||!['black','white'].includes(betaState.selectedCharacter)) {
+    if(blackWhitePractice){clearBlackWhitePractice();if(!beta6Combat)betaGadgetUi().updateButton(null,0);}
+    return;
+  }
+  const {world,actor}=syncBlackWhitePractice();
+  world.update(dt);
+  blackWhiteVisuals.update(world,true);
+  betaGadgetUi().updateButton(actor,world.time);
+  updateCrimsonUltimateGauge();
+}
+
 function clearSalmonPractice() {
   salmonPractice?.world.clear();
   salmonPractice = null;
@@ -9003,6 +9161,7 @@ function resetTestCombatHud() {
   clearLavenderPractice();
   clearSalmonPractice();
   clearRaspberryPractice();
+  clearBlackWhitePractice();
   raspberryUltimateCharge = 0;
   salmonUltimateCharge=0;
   if (goldRushState.active && !goldRushState.ended) return;
@@ -10181,6 +10340,7 @@ function animate() {
   updateLavenderPractice(dt);
   updateSalmonPractice(dt);
   updateRaspberryPractice(dt);
+  updateBlackWhitePractice(dt);
   skinEffects.update(dt,[{key:player,characterId:betaState.selectedCharacter,skinId:betaState.selectedSkins[betaState.selectedCharacter],position:player.position,visible:player.visible && !goldRushState.dead}]);
   seasonLobbyDecor?.update(clock.elapsedTime);
   beta8LobbyRooms?.update(clock.elapsedTime);
