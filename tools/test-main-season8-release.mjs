@@ -11,7 +11,7 @@ import { applyBeta8Balance } from '../src/config/beta8-balance.js';
 import { SKINS } from '../src/config/skins.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const main = read('../src/main.js'), html = read('../index.html'), server = read('../party/server.js');
+const main = read('../src/main.js'), html = read('../main-season8.html') /* the season 8 main page moved here when index.html became Official Season 1 (12.1) */, server = read('../party/server.js');
 
 // 1. Balance block: evaluate it exactly as main.js runs it for Season 8.
 const start = main.indexOf('if (["beta6", "beta7", "beta8"].includes(CURRENT_SEASON)) {');
