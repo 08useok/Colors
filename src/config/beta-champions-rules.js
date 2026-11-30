@@ -18,7 +18,8 @@ const betaRules = createChampionsRules({
   cutWithoutNewResults: true,
   reverseRosterTies: true,
   roundDurationAt,
-  rewardFor: character => ({ character, type: 'gadget', status: 'awaitingGadgetDesign' }),
+  // The winner's existing Official gadget is usable from power 1 by everyone during Official Season 1 (official/progression.js EARLY_GADGET).
+  rewardFor: character => ({ character, type: 'gadget', status: 'earlyUnlock', season: 'official1' }),
 });
 
 export function migrateBetaChampions(state) {
@@ -27,8 +28,8 @@ export function migrateBetaChampions(state) {
     if (state.phase === 'final' && state.nextEliminationAt > fastCut) state.nextEliminationAt = fastCut;
     state.fixes.push('fast-finish-1127');
   }
-  if (state.reward?.type === 'newAbility') {
-    state.reward = { ...state.reward, type: 'gadget', status: 'awaitingGadgetDesign' };
+  if (state.reward?.type === 'newAbility' || state.reward?.status === 'awaitingGadgetDesign') {
+    state.reward = { ...state.reward, type: 'gadget', status: 'earlyUnlock', season: 'official1' };
   }
   return state;
 }

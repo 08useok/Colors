@@ -102,6 +102,7 @@ try {
   }
   assert.equal(rows.get(betaKey).reward.type, 'gadget');
   assert.equal(rows.get(betaKey).reward.character, rows.get(betaKey).champion);
+  assert.equal(rows.get(betaKey).reward.status, 'earlyUnlock', 'winner gadget is an Official Season 1 early unlock');
   assert.equal(rows.get(betaKey).tournament.matches.length, 3);
   assert.ok(tables.get(mainName).has('main-champions:main-s8-champions-2026'));
   assert.ok(!tables.get(mainName).has(betaKey));

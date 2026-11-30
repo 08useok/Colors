@@ -16,8 +16,12 @@ const clampPower = p => Math.max(1, Math.min(POWER_MAX, Math.floor(Number(p) || 
 export const powerMultiplier = p => 1 + POWER_STEP * (clampPower(p) - 1);
 export const powerOf = (official, id) => clampPower(official?.power?.[id]);
 export const nextPowerCost = (official, id) => powerOf(official, id) >= POWER_MAX ? null : POWER_UPGRADE_COSTS[powerOf(official, id) - 1];
-export const gadgetOwned = (official, id) => !!official?.gadgets?.includes(id);
-export const gadgetUnlocked = (official, id) => powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id);
+// Beta Champions winner reward (Crimson, decided 11.29): during Official Season 1 everyone who has Crimson uses its
+// gadget from power 1 without buying it. After the season it is bought at power 7 like every other gadget.
+export const EARLY_GADGET = Object.freeze({ character: 'crimson', until: Date.parse('2027-01-26T00:00:00+09:00') });
+export const gadgetEarly = (id, now = Date.now()) => id === EARLY_GADGET.character && now < EARLY_GADGET.until;
+export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadgets?.includes(id) || gadgetEarly(id, now);
+export const gadgetUnlocked = (official, id, now = Date.now()) => gadgetEarly(id, now) || (powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id, now));
 export const transformUnlocked = (official, id) => powerOf(official, id) >= TRANSFORM_POWER;
 
 // state: the whole save (coins live on it); returns { ok, cost?, power?, reason? }.

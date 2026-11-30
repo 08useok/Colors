@@ -124,4 +124,14 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert(Math.abs(w.hit(strong, plain, 1000) - 1200) < 1e-6);
   assert(Math.abs(w.hit(plain, strong, 1000) - 1000) < 1e-6);
 }
+// Beta Champions winner: Crimson's gadget is free from power 1 during Official Season 1, then bought at power 7.
+{
+  const o = P.normalizeOfficial({}), inSeason = Date.parse('2026-12-05T12:00:00+09:00'), after = Date.parse('2027-01-26T00:00:00+09:00');
+  assert.equal(P.EARLY_GADGET.character, 'crimson');
+  assert.equal(P.gadgetUnlocked(o, 'crimson', inSeason), true, 'power 1, not bought: usable in season 1');
+  assert.equal(P.gadgetOwned(o, 'crimson', inSeason), true);
+  assert.equal(P.gadgetUnlocked(o, 'red', inSeason), false, 'other characters unchanged');
+  assert.equal(P.gadgetUnlocked(o, 'crimson', after), false, 'after season 1: back to power 7 + purchase');
+  assert.equal(P.gadgetOwned(o, 'crimson', after), false);
+}
 console.log('PASS official progression: power 1-11 (+2%/level, gadget 7, transform 11), gems, battle pass 50 tiers, ranked.');

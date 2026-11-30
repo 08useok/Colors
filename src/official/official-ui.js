@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=6';
+import * as P from './progression.js?v=7';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -18,7 +18,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   // ── Character card: power line + upgrade button ────────────────────────
   function powerHtml(id) {
     const power = P.powerOf(official(), id), cost = P.nextPowerCost(official(), id);
-    const gadget = P.gadgetOwned(official(), id) ? '보유' : power >= P.GADGET_POWER ? '구매 가능' : `파워 ${P.GADGET_POWER}부터 구매`;
+    const gadget = P.gadgetEarly(id, now()) ? '챔피언스 우승 선행 해금 (시즌 1 동안 무료)' : P.gadgetOwned(official(), id) ? '보유' : power >= P.GADGET_POWER ? '구매 가능' : `파워 ${P.GADGET_POWER}부터 구매`;
     const canBuyGadget = state.ownedCharacters.includes(id) && power >= P.GADGET_POWER && !P.gadgetOwned(official(), id);
     const unlocks = [`가젯 ${gadget}`, `변신 ${power >= P.TRANSFORM_POWER ? '해금' : `파워 ${P.TRANSFORM_POWER}에 해금`}`].join(' · ');
     return `<p class="official-power"><strong>⚡ 파워 ${power} / ${P.POWER_MAX}</strong> · 체력·피해 +${Math.round((P.powerMultiplier(power) - 1) * 100)}%<br><small>${unlocks}</small></p>`

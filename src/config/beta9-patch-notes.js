@@ -11,6 +11,11 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 날짜별 업데이트 기록(최신순). sections: new 신규 · system 시스템 · balance 밸런스 조정 · fix 버그 수정.
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
+    { date: '2026.11.30', sections: {
+      new: [
+        { target: '크림슨 가젯', scope: '정식', text: '베타 챔피언스 우승 보상입니다. 정식 시즌 1 동안 크림슨을 가진 모든 플레이어가 가젯 「인파이터」를 파워 1부터 구매 없이 쓸 수 있습니다. 시즌 1이 끝나면 다른 캐릭터처럼 파워 7에서 구매합니다.' },
+      ],
+    } },
     { date: '2026.11.28', sections: {
       system: [
         { target: '챔피언스', text: '서버를 다시 배포해도 베타 챔피언스의 누적 순위와 진행 중인 경기 기록을 이어서 집계합니다.' },

@@ -46,13 +46,13 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=63";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=64";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=80";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned } from "./official/progression.js?v=6";
-import { createOfficialUi } from "./official/official-ui.js?v=7";
+import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly } from "./official/progression.js?v=7";
+import { createOfficialUi } from "./official/official-ui.js?v=8";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
@@ -659,10 +659,11 @@ const officialPowerLevel = () => !IS_OFFICIAL_SEASON ? 1 : goldRushState.ranked 
 const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMultiplier(officialPowerLevel())) : base;
 // Engine data for a fighter: power multiplier, and no gadget below power 7 / no transform below power 11.
 // The player also needs to have bought the gadget, except in ranked (everyone power 11 with gadgets).
-function officialActorData(player = false) {
+// The Beta Champions winner (Crimson) has its gadget from power 1 during Season 1, for the player and bots alike.
+function officialActorData(player = false, id = betaState.selectedCharacter) {
   if (!IS_OFFICIAL_SEASON) return {};
   const level = officialPowerLevel(), data = { powerMultiplier: powerMultiplier(level) };
-  if (level < GADGET_POWER || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, betaState.selectedCharacter))) data.g = null;
+  if ((level < GADGET_POWER && !gadgetEarly(id)) || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, id))) data.g = null;
   if (level < TRANSFORM_POWER) data.t = null;
   return data;
 }
@@ -8059,7 +8060,7 @@ function startBeta6BotCombat(carried = null) {
     onEvent(event) { beta6PendingEvents.push(event); }
   });
   beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...officialActorData(true) });
-  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...officialActorData(), automatic: rankedBotAutomatic(bot) });
+  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);
 }
@@ -8200,7 +8201,7 @@ function updateBeta6BotCombat(dt) {
     if (bot.dead && !["showdown", "knockout"].includes(goldRushState.mode) && clock.elapsedTime >= bot.respawnAt) {
       const { charge, transformCharge } = actor;
       world.remove(actor);
-      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, ...officialActorData(), automatic: rankedBotAutomatic(bot) });
+      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
       if (rankedHost() && bot.netSeat != null) { bot.netLife++; rankedInputs.delete(bot.netSeat); }
       bot.dead = false; bot.health = bot.maxHealth; bot.mesh.position.copy(bot.spawn); bot.mesh.visible = true;
       bot.mesh.userData.health = bot.health; grantBetaRespawnProtection(bot, bot.mesh);
