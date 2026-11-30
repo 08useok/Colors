@@ -29,6 +29,26 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(P.upgradePower(s, 'red').reason, 'max');
   s.coins = 5; assert.equal(P.upgradePower(s, 'blue').reason, 'coins');
 }
+{ // Black · White: 30-win challenge from 12/1 (pick one, once), 900 credits each from 12/8.
+  const s = fresh(); s.credits = 2000;
+  const nov30 = Date.parse('2026-11-30T23:00:00+09:00'), dec1 = P.BLACK_WHITE_CHALLENGE_START, dec8 = P.BLACK_WHITE_SALE_AT;
+  assert.deepEqual(s.official.blackWhite, { wins: 0, claimed: null, bought: [] });
+  assert.equal(P.recordBlackWhiteWin(s.official, { won: true }, nov30), false);
+  assert.equal(P.recordBlackWhiteWin(s.official, { won: false }, dec1), false);
+  assert.equal(P.recordBlackWhiteWin(s.official, { won: true, abandoned: true }, dec1), false);
+  assert.equal(P.claimBlackWhite(s, 'black').reason, 'locked');
+  for (let i = 0; i < 35; i++) P.recordBlackWhiteWin(s.official, { won: true }, dec1 + i);
+  assert.equal(s.official.blackWhite.wins, 30);
+  assert.equal(P.buyBlackWhite(s, 'white', dec8 - 1).reason, 'locked');
+  assert.deepEqual(P.claimBlackWhite(s, 'white'), { ok: true });
+  assert.equal(P.claimBlackWhite(s, 'black').reason, 'claimed');
+  assert.equal(P.buyBlackWhite(s, 'white', dec8).reason, 'owned');
+  assert.deepEqual(P.buyBlackWhite(s, 'black', dec8), { ok: true, cost: 900 });
+  assert.equal(s.credits, 1100);
+  assert.deepEqual(P.blackWhiteAcquired(s.official).sort(), ['black', 'white']);
+  assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).blackWhite, { wins: 30, claimed: 'white', bought: ['black'] });
+  const t = fresh(); t.credits = 100; assert.equal(P.buyBlackWhite(t, 'black', dec8).reason, 'credits');
+}
 { // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
   assert.equal(P.CHARACTER_ROAD.reduce((a, s) => a + s.price, 0), 10000);
   const s = fresh(); s.ownedCharacters = ['red', 'green', 'blue', 'cyan']; s.credits = 500;

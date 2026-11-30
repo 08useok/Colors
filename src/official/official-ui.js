@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=8';
+import * as P from './progression.js?v=9';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -39,6 +39,28 @@ export function createOfficialUi({ state, save, title, content, toast, character
     onChange();
   }
 
+  // Black · White on the public page: 30-win challenge (pick one) and credit sale from 12/8. The test page gives both free.
+  const testBuild = !!content.ownerDocument?.documentElement?.hasAttribute('data-official-test');
+  const blackWhiteRules = () => !testBuild && P.BLACK_WHITE.every(id => characters.some(c => c.id === id));
+  function blackWhiteHtml() {
+    if (!blackWhiteRules()) return '';
+    const bw = official().blackWhite, ready = P.blackWhiteChallengeReady(official()), forSale = P.blackWhiteForSale(now());
+    const open = P.BLACK_WHITE.filter(id => !state.ownedCharacters.includes(id));
+    const challenge = bw.claimed ? `${name(bw.claimed)} 받음` : ready ? open.map(id => `<button data-official-bw-claim="${id}">${name(id)} 받기</button>`).join(' ') || '이미 둘 다 보유' : `<strong>${bw.wins} / ${P.BLACK_WHITE_CHALLENGE_WINS}승</strong>${now() < P.BLACK_WHITE_CHALLENGE_START ? ' (12월 1일 00:00부터 집계)' : ''}`;
+    const sale = !open.length ? '둘 다 보유' : forSale ? open.map(id => `<button data-official-bw-buy="${id}">${name(id)} · 크레딧 ${num(P.BLACK_WHITE_PRICE)}</button>`).join(' ') : `🔒 12월 8일 00:00부터 각 크레딧 ${num(P.BLACK_WHITE_PRICE)}`;
+    return `<h3>블랙·화이트</h3><p>30승 도전 — 정식에서 승리 30번(모드 무관)을 채우면 둘 중 하나를 골라 받습니다: ${challenge}</p><p>크레딧 구매: ${sale}</p>`;
+  }
+  function claimBlackWhite(id) {
+    const result = P.claimBlackWhite(state, id);
+    if (!result.ok) return toast({ claimed: '이미 30승 보상을 받았습니다.', locked: `승리 ${P.BLACK_WHITE_CHALLENGE_WINS}번을 먼저 채우세요.`, owned: '이미 보유한 캐릭터입니다.' }[result.reason] ?? '받을 수 없습니다.');
+    save(); toast(`${name(id)} 획득!`); rerender();
+  }
+  function buyBlackWhite(id) {
+    const result = P.buyBlackWhite(state, id, now());
+    if (!result.ok) return toast({ credits: `크레딧이 부족합니다 (필요 ${num(result.cost)}).`, locked: '12월 8일 00:00부터 살 수 있습니다.', owned: '이미 보유한 캐릭터입니다.' }[result.reason] ?? '살 수 없습니다.');
+    save(); toast(`${name(id)} 해금!`); rerender();
+  }
+
   // ── Character Road: characters in a fixed order, bought with credits one after another ──
   function renderCharacterRoad() {
     current = renderCharacterRoad;
@@ -50,7 +72,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
         const owned = state.ownedCharacters.includes(step.id), isNext = next?.id === step.id;
         const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
         return `<li class="${owned ? 'owned' : isNext ? 'next' : 'locked'}"><strong>${i + 1}. ${name(step.id)}</strong><span>${action}</span></li>`;
-      }).join('')}</ol></section>`;
+      }).join('')}</ol>${blackWhiteHtml()}</section>`;
   }
   function buyRoad(id) {
     const result = P.buyRoadCharacter(state, id);
@@ -162,6 +184,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
     if (b.dataset.officialUpgrade) upgrade(b.dataset.officialUpgrade);
     else if (b.dataset.officialGadget) buyGadget(b.dataset.officialGadget);
     else if (b.dataset.officialRoad) buyRoad(b.dataset.officialRoad);
+    else if (b.dataset.officialBwClaim) claimBlackWhite(b.dataset.officialBwClaim);
+    else if (b.dataset.officialBwBuy) buyBlackWhite(b.dataset.officialBwBuy);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();
@@ -185,8 +209,10 @@ export function createOfficialUi({ state, save, title, content, toast, character
       const before = P.passTier(official()), after = P.addPassXp(official(), xp);
       const gifts = X.addChristmasGifts(official(), { won, draw, abandoned }, now());
       const rankedResult = ranked ? P.recordRanked(official(), { won, draw, abandoned }) : null;
+      const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
       const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : ''}` : '', gifts ? `🎁 선물 +${gifts}` : ''];
+      if (bwCounted) parts.push(`블랙·화이트 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);
       return parts.filter(Boolean).join(' · ');
     },

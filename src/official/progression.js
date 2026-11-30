@@ -75,6 +75,55 @@ export function buyRoadCharacter(state, id) {
   return { ok: true, cost: next.price };
 }
 
+// ── Black · White (public Official Season 1, 11.30) ───────────────────────────
+// Not owned at launch. Two ways in: the 30-win challenge from 12/1 00:00 KST (pick one of the two, once),
+// or 900 credits each from 12/8 00:00 KST. The test page (official.html) still gives both for free.
+export const BLACK_WHITE = Object.freeze(['black', 'white']);
+export const BLACK_WHITE_PRICE = 900;
+export const BLACK_WHITE_CHALLENGE_WINS = 30;
+export const BLACK_WHITE_CHALLENGE_START = Date.parse('2026-12-01T00:00:00+09:00');
+export const BLACK_WHITE_SALE_AT = Date.parse('2026-12-08T00:00:00+09:00');
+function normalizeBlackWhite(saved = {}) {
+  return {
+    wins: Math.min(BLACK_WHITE_CHALLENGE_WINS, Math.max(0, Math.floor(Number(saved.wins) || 0))),
+    claimed: BLACK_WHITE.includes(saved.claimed) ? saved.claimed : null,
+    bought: [...new Set(Array.isArray(saved.bought) ? saved.bought.filter(id => BLACK_WHITE.includes(id)) : [])],
+  };
+}
+// Characters of the two that this save really earned (challenge pick or purchase).
+export const blackWhiteAcquired = official => [...new Set([official?.blackWhite?.claimed, ...(official?.blackWhite?.bought || [])].filter(Boolean))];
+export const blackWhiteForSale = (now = Date.now()) => now >= BLACK_WHITE_SALE_AT;
+export const blackWhiteChallengeReady = official => !official.blackWhite.claimed && official.blackWhite.wins >= BLACK_WHITE_CHALLENGE_WINS;
+// One win, any mode, from 12/1; stops counting once a character was picked. Returns true when it counted.
+export function recordBlackWhiteWin(official, { won = false, abandoned = false } = {}, now = Date.now()) {
+  const bw = official.blackWhite;
+  if (!won || abandoned || now < BLACK_WHITE_CHALLENGE_START || bw.claimed || bw.wins >= BLACK_WHITE_CHALLENGE_WINS) return false;
+  bw.wins += 1;
+  return true;
+}
+// Returns { ok, reason? } with reason 'unknown' | 'claimed' | 'locked' | 'owned'.
+export function claimBlackWhite(state, id) {
+  const bw = state.official.blackWhite;
+  if (!BLACK_WHITE.includes(id)) return { ok: false, reason: 'unknown' };
+  if (bw.claimed) return { ok: false, reason: 'claimed' };
+  if (bw.wins < BLACK_WHITE_CHALLENGE_WINS) return { ok: false, reason: 'locked' };
+  if (state.ownedCharacters.includes(id)) return { ok: false, reason: 'owned' };
+  bw.claimed = id;
+  state.ownedCharacters.push(id);
+  return { ok: true };
+}
+// Returns { ok, cost?, reason? } with reason 'unknown' | 'owned' | 'locked' | 'credits'.
+export function buyBlackWhite(state, id, now = Date.now()) {
+  if (!BLACK_WHITE.includes(id)) return { ok: false, reason: 'unknown' };
+  if (state.ownedCharacters.includes(id)) return { ok: false, reason: 'owned' };
+  if (!blackWhiteForSale(now)) return { ok: false, reason: 'locked' };
+  if ((state.credits || 0) < BLACK_WHITE_PRICE) return { ok: false, reason: 'credits', cost: BLACK_WHITE_PRICE };
+  state.credits -= BLACK_WHITE_PRICE;
+  state.official.blackWhite.bought.push(id);
+  state.ownedCharacters.push(id);
+  return { ok: true, cost: BLACK_WHITE_PRICE };
+}
+
 // ── Gems ────────────────────────────────────────────────────────────────────
 export const DAILY_GEMS = 5;
 export const GEM_PACKAGES = Object.freeze([30, 80, 170, 360, 950]); // shop display only — no real payment yet
@@ -208,6 +257,7 @@ export function normalizeOfficial(saved = {}) {
     pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string') : [],
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
+    blackWhite: normalizeBlackWhite(saved.blackWhite),
     // Main account ids already carried into this save (official/main-carryover.js), so each is carried once.
     mainCarryover: Array.isArray(saved.mainCarryover) ? [...new Set(saved.mainCarryover.filter(id => typeof id === 'string'))] : [],
   };
