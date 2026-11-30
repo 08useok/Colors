@@ -208,5 +208,7 @@ export function normalizeOfficial(saved = {}) {
     pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string') : [],
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
+    // Main account ids already carried into this save (official/main-carryover.js), so each is carried once.
+    mainCarryover: Array.isArray(saved.mainCarryover) ? [...new Set(saved.mainCarryover.filter(id => typeof id === 'string'))] : [],
   };
 }
