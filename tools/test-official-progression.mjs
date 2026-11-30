@@ -29,24 +29,32 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(P.upgradePower(s, 'red').reason, 'max');
   s.coins = 5; assert.equal(P.upgradePower(s, 'blue').reason, 'coins');
 }
-{ // Black · White: 30-win challenge from 12/1 (pick one, once), 900 credits each from 12/8.
+{ // Black · White: 30 wins from 12/1 → Black (once); 900 credits each from 12/8; buying Black first ends the challenge.
   const s = fresh(); s.credits = 2000;
   const nov30 = Date.parse('2026-11-30T23:00:00+09:00'), dec1 = P.BLACK_WHITE_CHALLENGE_START, dec8 = P.BLACK_WHITE_SALE_AT;
   assert.deepEqual(s.official.blackWhite, { wins: 0, claimed: null, bought: [] });
   assert.equal(P.recordBlackWhiteWin(s.official, { won: true }, nov30), false);
   assert.equal(P.recordBlackWhiteWin(s.official, { won: false }, dec1), false);
   assert.equal(P.recordBlackWhiteWin(s.official, { won: true, abandoned: true }, dec1), false);
-  assert.equal(P.claimBlackWhite(s, 'black').reason, 'locked');
+  assert.equal(P.claimBlackWhite(s).reason, 'locked');
   for (let i = 0; i < 35; i++) P.recordBlackWhiteWin(s.official, { won: true }, dec1 + i);
   assert.equal(s.official.blackWhite.wins, 30);
   assert.equal(P.buyBlackWhite(s, 'white', dec8 - 1).reason, 'locked');
-  assert.deepEqual(P.claimBlackWhite(s, 'white'), { ok: true });
-  assert.equal(P.claimBlackWhite(s, 'black').reason, 'claimed');
-  assert.equal(P.buyBlackWhite(s, 'white', dec8).reason, 'owned');
-  assert.deepEqual(P.buyBlackWhite(s, 'black', dec8), { ok: true, cost: 900 });
+  assert.deepEqual(P.claimBlackWhite(s), { ok: true });
+  assert(s.ownedCharacters.includes('black') && !s.ownedCharacters.includes('white'));
+  assert.equal(P.claimBlackWhite(s).reason, 'claimed');
+  assert.equal(P.buyBlackWhite(s, 'black', dec8).reason, 'owned');
+  assert.deepEqual(P.buyBlackWhite(s, 'white', dec8), { ok: true, cost: 900 });
   assert.equal(s.credits, 1100);
   assert.deepEqual(P.blackWhiteAcquired(s.official).sort(), ['black', 'white']);
-  assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).blackWhite, { wins: 30, claimed: 'white', bought: ['black'] });
+  assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).blackWhite, { wins: 30, claimed: 'black', bought: ['white'] });
+  assert.equal(P.normalizeOfficial({ blackWhite: { claimed: 'white' } }).blackWhite.claimed, null);
+  const b = fresh(); b.credits = 900;
+  assert.deepEqual(P.buyBlackWhite(b, 'black', dec8), { ok: true, cost: 900 });
+  assert.equal(P.recordBlackWhiteWin(b.official, { won: true }, dec8), false);
+  b.official.blackWhite.wins = 30; assert.equal(P.blackWhiteChallengeReady(b.official), false);
+  assert.equal(P.claimBlackWhite(b).reason, 'owned');
+  assert.equal(b.ownedCharacters.filter(id => id === 'black').length, 1);
   const t = fresh(); t.credits = 100; assert.equal(P.buyBlackWhite(t, 'black', dec8).reason, 'credits');
 }
 { // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
@@ -88,10 +96,11 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(s.coins, coins + 300); assert.equal(s.official.gems, 0);
   assert.deepEqual([...P.GEM_PACKAGES], [30, 80, 170, 360, 950]);
 }
-{ // Battle pass: 50 tiers, 100 XP each; free 50 gems/season; premium 169 gems, tier 30 character, 2 skins.
+{ // Battle pass: 50 tiers, 100 XP each; free 50 gems/season; premium 169 gems, tier 30 900 credits, 2 skins.
   assert.equal(P.PASS_REWARDS.length, 50);
   assert.equal(P.PASS_REWARDS.reduce((sum, r) => sum + (r.free.gems || 0), 0), 50);
-  assert.equal(P.PASS_REWARDS[29].premium.character, 'black-or-white');
+  assert.deepEqual(P.PASS_REWARDS[29].premium, { credits: 900 });
+  assert(P.PASS_REWARDS.every(r => !r.premium.character && !r.free.character));
   assert.equal(P.PASS_REWARDS.filter(r => r.premium.skin).length, 2);
   const s = fresh();
   assert.equal(P.passXpForMatch({ won: true }), 40); assert.equal(P.passXpForMatch({ abandoned: true }), 0);
@@ -109,8 +118,10 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(P.claimPassReward(s, 1, 'premium').ok, true);
   P.addPassXp(s.official, 1e9);
   assert.equal(P.passTier(s.official), 50);
+  const credits = s.credits;
   assert.equal(P.claimPassReward(s, 30, 'premium').ok, true);
-  assert.deepEqual(s.official.pendingRewards, ['black-or-white']);
+  assert.equal(s.credits, credits + 900); assert.deepEqual(s.official.pendingRewards, []);
+  assert.deepEqual(P.normalizeOfficial({ pendingRewards: ['black-or-white', 'official1-premium-skin-1'] }).pendingRewards, ['official1-premium-skin-1']);
 }
 { // Ranked: power-11 owned characters only; +25 / -15, never below 0; ranks; season reset.
   const s = fresh();

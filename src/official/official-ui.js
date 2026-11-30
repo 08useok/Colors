@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=9';
+import * as P from './progression.js?v=10';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -45,13 +45,16 @@ export function createOfficialUi({ state, save, title, content, toast, character
   function blackWhiteHtml() {
     if (!blackWhiteRules()) return '';
     const bw = official().blackWhite, ready = P.blackWhiteChallengeReady(official()), forSale = P.blackWhiteForSale(now());
-    const open = P.BLACK_WHITE.filter(id => !state.ownedCharacters.includes(id));
-    const challenge = bw.claimed ? `${name(bw.claimed)} 받음` : ready ? open.map(id => `<button data-official-bw-claim="${id}">${name(id)} 받기</button>`).join(' ') || '이미 둘 다 보유' : `<strong>${bw.wins} / ${P.BLACK_WHITE_CHALLENGE_WINS}승</strong>${now() < P.BLACK_WHITE_CHALLENGE_START ? ' (12월 1일 00:00부터 집계)' : ''}`;
-    const sale = !open.length ? '둘 다 보유' : forSale ? open.map(id => `<button data-official-bw-buy="${id}">${name(id)} · 크레딧 ${num(P.BLACK_WHITE_PRICE)}</button>`).join(' ') : `🔒 12월 8일 00:00부터 각 크레딧 ${num(P.BLACK_WHITE_PRICE)}`;
-    return `<h3>블랙·화이트</h3><p>30승 도전 — 정식에서 승리 30번(모드 무관)을 채우면 둘 중 하나를 골라 받습니다: ${challenge}</p><p>크레딧 구매: ${sale}</p>`;
+    const reward = P.BLACK_WHITE_CHALLENGE_REWARD, rewardOwned = state.ownedCharacters.includes(reward);
+    const challenge = bw.claimed ? `${name(reward)} 받음` : rewardOwned ? `${name(reward)} 이미 보유` : ready ? `<button data-official-bw-claim="${reward}">${name(reward)} 받기</button>`
+      : `<strong>${bw.wins} / ${P.BLACK_WHITE_CHALLENGE_WINS}승</strong>${now() < P.BLACK_WHITE_CHALLENGE_START ? ' (12월 1일 00:00부터 집계)' : ''}`;
+    const sale = P.BLACK_WHITE.map(id => state.ownedCharacters.includes(id) ? `${name(id)} ✓ 보유`
+      : forSale ? `<button data-official-bw-buy="${id}">${name(id)} · 크레딧 ${num(P.BLACK_WHITE_PRICE)}</button>` : `${name(id)} 🔒`).join(' · ')
+      + (forSale ? '' : ` (12월 8일 00:00부터 각 크레딧 ${num(P.BLACK_WHITE_PRICE)})`);
+    return `<h3>블랙·화이트</h3><p>30승 도전 — 정식에서 승리 30번(모드 무관)을 채우면 ${name(reward)}을 받습니다: ${challenge}</p><p>크레딧 구매: ${sale}</p>`;
   }
-  function claimBlackWhite(id) {
-    const result = P.claimBlackWhite(state, id);
+  function claimBlackWhite() {
+    const id = P.BLACK_WHITE_CHALLENGE_REWARD, result = P.claimBlackWhite(state);
     if (!result.ok) return toast({ claimed: '이미 30승 보상을 받았습니다.', locked: `승리 ${P.BLACK_WHITE_CHALLENGE_WINS}번을 먼저 채우세요.`, owned: '이미 보유한 캐릭터입니다.' }[result.reason] ?? '받을 수 없습니다.');
     save(); toast(`${name(id)} 획득!`); rerender();
   }
@@ -95,7 +98,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
           return `<div class="official-pass-cell ${track}${claimed ? ' claimed' : ''}"><small>${track === 'free' ? '무료' : '프리미엄'}</small><span>${rewardText(r[track])}</span><button data-official-claim="${r.tier}" data-track="${track}" ${claimed || locked ? 'disabled' : ''}>${claimed ? '받음' : locked ? '잠김' : '받기'}</button></div>`;
         };
         return `<article class="official-pass-tier${reached ? ' reached' : ''}"><b>${r.tier}</b>${cell('free')}${cell('premium')}</article>`;
-      }).join('')}</div>${o.pendingRewards.length ? `<p>지급 대기: ${o.pendingRewards.length}개 (스킨·신규 캐릭터는 출시되면 지급됩니다)</p>` : ''}`;
+      }).join('')}</div>${o.pendingRewards.length ? `<p>지급 대기: ${o.pendingRewards.length}개 (스킨은 출시되면 지급됩니다)</p>` : ''}`;
   }
   function claim(tier, track) {
     const result = P.claimPassReward(state, tier, track);
@@ -184,7 +187,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     if (b.dataset.officialUpgrade) upgrade(b.dataset.officialUpgrade);
     else if (b.dataset.officialGadget) buyGadget(b.dataset.officialGadget);
     else if (b.dataset.officialRoad) buyRoad(b.dataset.officialRoad);
-    else if (b.dataset.officialBwClaim) claimBlackWhite(b.dataset.officialBwClaim);
+    else if (b.dataset.officialBwClaim) claimBlackWhite();
     else if (b.dataset.officialBwBuy) buyBlackWhite(b.dataset.officialBwBuy);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();

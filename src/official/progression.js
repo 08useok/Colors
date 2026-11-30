@@ -76,38 +76,41 @@ export function buyRoadCharacter(state, id) {
 }
 
 // ── Black · White (public Official Season 1, 11.30) ───────────────────────────
-// Not owned at launch. Two ways in: the 30-win challenge from 12/1 00:00 KST (pick one of the two, once),
-// or 900 credits each from 12/8 00:00 KST. The test page (official.html) still gives both for free.
+// Not owned at launch. Black: the 30-win challenge from 12/1 00:00 KST, or 900 credits from 12/8 00:00 KST.
+// White: 900 credits from 12/8 only. Buying Black first ends the challenge without a second copy.
+// The test page (official.html) still gives both for free.
 export const BLACK_WHITE = Object.freeze(['black', 'white']);
 export const BLACK_WHITE_PRICE = 900;
 export const BLACK_WHITE_CHALLENGE_WINS = 30;
+export const BLACK_WHITE_CHALLENGE_REWARD = 'black';
 export const BLACK_WHITE_CHALLENGE_START = Date.parse('2026-12-01T00:00:00+09:00');
 export const BLACK_WHITE_SALE_AT = Date.parse('2026-12-08T00:00:00+09:00');
 function normalizeBlackWhite(saved = {}) {
   return {
     wins: Math.min(BLACK_WHITE_CHALLENGE_WINS, Math.max(0, Math.floor(Number(saved.wins) || 0))),
-    claimed: BLACK_WHITE.includes(saved.claimed) ? saved.claimed : null,
+    claimed: saved.claimed === BLACK_WHITE_CHALLENGE_REWARD ? saved.claimed : null,
     bought: [...new Set(Array.isArray(saved.bought) ? saved.bought.filter(id => BLACK_WHITE.includes(id)) : [])],
   };
 }
 // Characters of the two that this save really earned (challenge pick or purchase).
 export const blackWhiteAcquired = official => [...new Set([official?.blackWhite?.claimed, ...(official?.blackWhite?.bought || [])].filter(Boolean))];
 export const blackWhiteForSale = (now = Date.now()) => now >= BLACK_WHITE_SALE_AT;
-export const blackWhiteChallengeReady = official => !official.blackWhite.claimed && official.blackWhite.wins >= BLACK_WHITE_CHALLENGE_WINS;
-// One win, any mode, from 12/1; stops counting once a character was picked. Returns true when it counted.
+// The challenge is over once Black was claimed or bought.
+const challengeDone = bw => !!bw.claimed || bw.bought.includes(BLACK_WHITE_CHALLENGE_REWARD);
+export const blackWhiteChallengeReady = official => !challengeDone(official.blackWhite) && official.blackWhite.wins >= BLACK_WHITE_CHALLENGE_WINS;
+// One win, any mode, from 12/1; stops counting once the challenge is over. Returns true when it counted.
 export function recordBlackWhiteWin(official, { won = false, abandoned = false } = {}, now = Date.now()) {
   const bw = official.blackWhite;
-  if (!won || abandoned || now < BLACK_WHITE_CHALLENGE_START || bw.claimed || bw.wins >= BLACK_WHITE_CHALLENGE_WINS) return false;
+  if (!won || abandoned || now < BLACK_WHITE_CHALLENGE_START || challengeDone(bw) || bw.wins >= BLACK_WHITE_CHALLENGE_WINS) return false;
   bw.wins += 1;
   return true;
 }
-// Returns { ok, reason? } with reason 'unknown' | 'claimed' | 'locked' | 'owned'.
-export function claimBlackWhite(state, id) {
-  const bw = state.official.blackWhite;
-  if (!BLACK_WHITE.includes(id)) return { ok: false, reason: 'unknown' };
+// 30-win reward (Black). Returns { ok, reason? } with reason 'claimed' | 'owned' | 'locked'.
+export function claimBlackWhite(state) {
+  const bw = state.official.blackWhite, id = BLACK_WHITE_CHALLENGE_REWARD;
   if (bw.claimed) return { ok: false, reason: 'claimed' };
+  if (state.ownedCharacters.includes(id) || bw.bought.includes(id)) return { ok: false, reason: 'owned' };
   if (bw.wins < BLACK_WHITE_CHALLENGE_WINS) return { ok: false, reason: 'locked' };
-  if (state.ownedCharacters.includes(id)) return { ok: false, reason: 'owned' };
   bw.claimed = id;
   state.ownedCharacters.push(id);
   return { ok: true };
@@ -178,14 +181,14 @@ export const PASS_PREMIUM_COST = 169;
 export const passXpForMatch = ({ won = false, draw = false, abandoned = false } = {}) => abandoned ? 0 : won ? 40 : draw ? 25 : 20;
 
 // Free track: mostly coins, credits every 5th tier, 10 gems on tiers 10/20/30/40/50 (50 per season).
-// Premium track: more coins, season skins on 15 and 45, a new character on 30 (Black or White when released).
+// Premium track: more coins, season skins on 15 and 45, 900 credits on 30 (was a new character until 11.30).
 function freeReward(tier) {
   if (tier % 10 === 0) return { gems: 10 };
   if (tier % 5 === 0) return { credits: 100 };
   return { coins: 40 + Math.floor(tier / 10) * 10 };
 }
 function premiumReward(tier) {
-  if (tier === 30) return { character: 'black-or-white', label: '신규 캐릭터 (블랙 또는 화이트, 출시 시 지급)' };
+  if (tier === 30) return { credits: 900 };
   if (tier === 15) return { skin: 'official1-premium-skin-1', label: '시즌 한정 스킨 1 (출시 예정)' };
   if (tier === 45) return { skin: 'official1-premium-skin-2', label: '시즌 한정 스킨 2 (출시 예정)' };
   if (tier % 5 === 0) return { credits: 200 };
@@ -254,7 +257,8 @@ export function normalizeOfficial(saved = {}) {
     gems: n(saved.gems),
     dailyGemDay: typeof saved.dailyGemDay === 'string' ? saved.dailyGemDay : null,
     pass: { xp: Math.min(PASS_TIERS * PASS_XP_PER_TIER, n(saved.pass?.xp)), premium: saved.pass?.premium === true, claimed: { free: tiers(saved.pass?.claimed?.free), premium: tiers(saved.pass?.claimed?.premium) } },
-    pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string') : [],
+    // 'black-or-white' was the tier-30 reward before 11.30; Black and White are now earned another way.
+    pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string' && r !== 'black-or-white') : [],
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
     blackWhite: normalizeBlackWhite(saved.blackWhite),
