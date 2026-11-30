@@ -46,7 +46,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=71";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=72";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=81";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -485,11 +485,12 @@ if (IS_BETA8_TEST) {
 }
 if (IS_OFFICIAL_SEASON) {
   document.body.classList.add("official-season-1");
-  document.title = "Colors - 정식 시즌 1";
+  const releaseVersion = document.documentElement.dataset.releaseVersion;
+  document.title = releaseVersion ? "Colors - 정식 시즌 1 · " + releaseVersion : "Colors - 정식 시즌 1";
   const chip = document.querySelector(".beta-header .test-chip");
   const heading = document.querySelector(".beta-header h1");
   const tagline = document.querySelector(".beta-header p");
-  if (chip) chip.textContent = "SEASON 1";
+  if (chip) chip.textContent = releaseVersion ?? "SEASON 1";
   if (heading) heading.textContent = "정식 시즌 1";
   if (tagline) tagline.textContent = `🎄 크리스마스 시즌 · 정식 시즌 1 · ${CHARACTERS.length}종 전투`;
   const loading = document.querySelector(".beta6-loading-status");
