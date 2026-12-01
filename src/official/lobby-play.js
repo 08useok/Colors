@@ -27,9 +27,12 @@ export function mapName(mode, index) {
   if (['gemGrab', 'knockout', 'hotZone'].includes(mode)) return PLAZA_LAYOUTS[index]?.name ?? '';
   return EVENT_MAPS[mode]?.[index]?.name ?? '';
 }
-// The map of a mode in the 6-hour block containing `now`: the mode's maps in order, one per block, same for everyone.
+// The map of a mode in the 6-hour block containing `now`, the same for everyone: the mode's maps in order.
+// Rotation modes open every other block (3 of 6 modes per block), so they step once per opening (block / 2) and go
+// through all their maps; Showdown and Showdown+ are open every block and step every block.
 export function rotationMap(mode, now = Date.now()) {
-  const maps = ROTATION_MAPS[mode], index = maps[Math.floor(now / BLOCK) % maps.length];
+  const block = Math.floor(now / BLOCK), step = ['showdown', 'showdownPlus'].includes(mode) ? block : Math.floor(block / 2);
+  const maps = ROTATION_MAPS[mode], index = maps[step % maps.length];
   return { index, name: mapName(mode, index) };
 }
 

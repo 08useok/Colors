@@ -19,10 +19,18 @@ assert.equal(mapName('chopWood', 9), '갈래 오솔길');
 // Rotation blocks follow the clock in UTC (03·09·15·21 KST), so start at a block boundary.
 const b = Math.floor(kst('2026-12-01T00:00:00') / BLOCK), t = b * BLOCK;
 for (const mode of LOBBY_MODES) {
-  const list = ROTATION_MAPS[mode];
-  assert.equal(rotationMap(mode, t).index, list[b % list.length]);
   assert.equal(rotationMap(mode, t + BLOCK - 1).index, rotationMap(mode, t).index, 'fixed within a block');
-  assert.equal(rotationMap(mode, t + BLOCK).index, list[(b + 1) % list.length], 'next block, next map');
+  // Every map of the mode comes up while the mode is open, one after another (200 blocks = 50 days).
+  const seen = [];
+  for (let k = 0; k < 200; k++) {
+    const at = t + k * BLOCK;
+    if (!modeWindow(mode, at).open && !['showdownPlus'].includes(mode)) continue;
+    const i = rotationMap(mode, at).index;
+    if (seen.at(-1) !== i) seen.push(i);
+  }
+  assert.deepEqual([...new Set(seen)].sort((x, y) => x - y), [...ROTATION_MAPS[mode]].sort((x, y) => x - y), `${mode} goes through all its maps`);
+  const list = ROTATION_MAPS[mode], first = list.indexOf(seen[0]);
+  assert.deepEqual(seen.slice(0, list.length), list.map((_, j) => list[(first + j) % list.length]), `${mode} maps in order`);
 }
 
 // Windows and labels.
