@@ -157,7 +157,11 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
 }
 // Beta Champions winner: Crimson's gadget is free from power 1 during Official Season 1, then bought at power 7.
 {
-  const o = P.normalizeOfficial({}), inSeason = Date.parse('2026-12-05T12:00:00+09:00'), after = Date.parse('2027-01-26T00:00:00+09:00');
+  const o = P.normalizeOfficial({}), inSeason = Date.parse('2026-12-05T12:00:00+09:00'), after = P.SEASON_END;
+  assert.equal(P.SEASON_END, Date.parse('2027-03-09T00:00:00+09:00'));
+  assert.equal((P.SEASON_END - P.SEASON_START) / 86400e3, 98); // 14 weeks
+  assert.equal(P.EARLY_GADGET.until, P.SEASON_END);
+  assert(P.gadgetEarly('crimson', Date.parse('2027-03-08T23:59:00+09:00')));
   assert.equal(P.EARLY_GADGET.character, 'crimson');
   assert.equal(P.gadgetUnlocked(o, 'crimson', inSeason), true, 'power 1, not bought: usable in season 1');
   assert.equal(P.gadgetOwned(o, 'crimson', inSeason), true);

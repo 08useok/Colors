@@ -18,7 +18,11 @@ export const powerOf = (official, id) => clampPower(official?.power?.[id]);
 export const nextPowerCost = (official, id) => powerOf(official, id) >= POWER_MAX ? null : POWER_UPGRADE_COSTS[powerOf(official, id) - 1];
 // Beta Champions winner reward (Crimson, decided 11.29): during Official Season 1 everyone who has Crimson uses its
 // gadget from power 1 without buying it. After the season it is bought at power 7 like every other gadget.
-export const EARLY_GADGET = Object.freeze({ character: 'crimson', until: Date.parse('2027-01-26T00:00:00+09:00') });
+// Official Season 1 runs 14 weeks (12.01 decision: gadgets 1-1 … 1-7 every two weeks): 2026-12-01 00:00 KST to
+// 2027-03-09 00:00 KST (last day 03-08). Nothing ends the battle pass or ranked by date yet; ranked resets by RANKED_SEASON.
+export const SEASON_START = Date.parse('2026-12-01T00:00:00+09:00');
+export const SEASON_END = Date.parse('2027-03-09T00:00:00+09:00');
+export const EARLY_GADGET = Object.freeze({ character: 'crimson', until: SEASON_END });
 export const gadgetEarly = (id, now = Date.now()) => id === EARLY_GADGET.character && now < EARLY_GADGET.until;
 export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadgets?.includes(id) || gadgetEarly(id, now);
 export const gadgetUnlocked = (official, id, now = Date.now()) => gadgetEarly(id, now) || (powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id, now));
