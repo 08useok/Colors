@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=11';
+import * as P from './progression.js?v=12';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -15,15 +15,24 @@ export function createOfficialUi({ state, save, title, content, toast, character
   let current = null, rankedPick = null;
   const rerender = () => { onChange(); current?.(); };
 
+  // Gadget rollout stage as shown to players, e.g. 「1-2 공개 · 12월 15일」 (dates in KST).
+  const stageLabel = s => s ? `${s.stage} 공개 · ${KST_DATE(s.at).getUTCMonth() + 1}월 ${KST_DATE(s.at).getUTCDate()}일` : '공개 예정';
+  function gadgetRolloutHtml() {
+    const next = testBuild ? null : P.nextGadgetStage(now());
+    return next ? `<p>🧰 다음 가젯 공개: <strong>${stageLabel(next)}</strong> — ${next.characters.map(name).join(' · ')}</p>` : '';
+  }
+
   // ── Character card: power line + upgrade button ────────────────────────
   function powerHtml(id) {
     const power = P.powerOf(official(), id), cost = P.nextPowerCost(official(), id);
-    const gadget = P.gadgetEarly(id, now()) ? '챔피언스 우승 선행 해금 (시즌 1 동안 무료)' : P.gadgetOwned(official(), id) ? '보유' : power >= P.GADGET_POWER ? '구매 가능' : `파워 ${P.GADGET_POWER}부터 구매`;
-    const canBuyGadget = state.ownedCharacters.includes(id) && power >= P.GADGET_POWER && !P.gadgetOwned(official(), id);
+    const released = P.gadgetReleased(id, now(), testBuild), stage = P.gadgetStage(id);
+    const gadget = P.gadgetEarly(id, now()) ? '챔피언스 우승 선행 해금 (시즌 1 동안 무료)' : !released ? stageLabel(stage) : P.gadgetOwned(official(), id) ? '보유' : power >= P.GADGET_POWER ? '구매 가능' : `파워 ${P.GADGET_POWER}부터 구매`;
+    const canBuyGadget = released && state.ownedCharacters.includes(id) && power >= P.GADGET_POWER && !P.gadgetOwned(official(), id);
     const unlocks = [`가젯 ${gadget}`, `변신 ${power >= P.TRANSFORM_POWER ? '해금' : `파워 ${P.TRANSFORM_POWER}에 해금`}`].join(' · ');
     return `<p class="official-power"><strong>⚡ 파워 ${power} / ${P.POWER_MAX}</strong> · 체력·피해 +${Math.round((P.powerMultiplier(power) - 1) * 100)}%<br><small>${unlocks}</small></p>`
       + (state.ownedCharacters.includes(id) ? `<button data-official-upgrade="${id}" ${cost == null ? 'disabled' : ''}>${cost == null ? '최대 파워' : `파워 업 · 코인 ${num(cost)}`}</button>` : '')
-      + (canBuyGadget ? ` <button data-official-gadget="${id}">가젯 구매 · 코인 ${num(P.GADGET_COST)}</button>` : '');
+      + (canBuyGadget ? ` <button data-official-gadget="${id}">가젯 구매 · 코인 ${num(P.GADGET_COST)}</button>` : '')
+      + (!released && state.ownedCharacters.includes(id) ? ` <button disabled>🔒 가젯 ${stageLabel(stage)}</button>` : '');
   }
   function upgrade(id) {
     const result = P.upgradePower(state, id);
@@ -33,8 +42,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
   }
 
   function buyGadget(id) {
-    const result = P.buyGadget(state, id);
-    if (!result.ok) return toast(result.reason === 'coins' ? `코인이 부족합니다 (필요 ${num(result.cost)}).` : result.reason === 'power' ? `파워 ${P.GADGET_POWER}부터 살 수 있습니다.` : '이미 보유한 가젯입니다.');
+    const result = P.buyGadget(state, id, now(), testBuild);
+    if (!result.ok) return toast(result.reason === 'unreleased' ? `가젯은 ${stageLabel(result.stage)}에 살 수 있습니다.` : result.reason === 'coins' ? `코인이 부족합니다 (필요 ${num(result.cost)}).` : result.reason === 'power' ? `파워 ${P.GADGET_POWER}부터 살 수 있습니다.` : '이미 보유한 가젯입니다.');
     save(); toast(`${name(id)} 가젯을 구매했습니다!`);
     onChange();
   }
@@ -70,7 +79,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     const next = P.roadNext(state);
     title.textContent = '🛣️ 캐릭터 로드';
     content.innerHTML = `<section><p>크레딧 <strong>${num(state.credits)}</strong> · ${next ? `다음 해금: <strong>${name(next.id)}</strong> · 크레딧 ${num(next.price)}` : '모든 캐릭터를 해금했습니다!'}</p>
-      <p><small>앞 칸의 캐릭터를 사야 다음 칸이 열립니다.</small></p>
+      <p><small>앞 칸의 캐릭터를 사야 다음 칸이 열립니다.</small></p>${gadgetRolloutHtml()}
       <ol class="official-road">${P.CHARACTER_ROAD.map((step, i) => {
         const owned = state.ownedCharacters.includes(step.id), isNext = next?.id === step.id;
         const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
@@ -202,6 +211,16 @@ export function createOfficialUi({ state, save, title, content, toast, character
       startRanked(b.dataset.officialRankedStart, id);
     }
   });
+
+  // Public page: take back gadgets whose rollout stage has not opened yet (refund once) and say so.
+  if (!testBuild) {
+    const rollout = P.applyGadgetRollout(state, now()), taken = [...rollout.refunded, ...rollout.locked];
+    if (taken.length) {
+      save();
+      const stages = [...new Set(taken.map(id => P.gadgetStage(id)?.stage).filter(Boolean))].sort().join(' · ');
+      setTimeout(() => toast(`가젯 ${taken.length}개가 공개 일정에 맞춰 잠겼어요${rollout.coins ? `. 코인 ${num(rollout.coins)}을 돌려드렸어요` : ''}. ${stages}에 다시 살 수 있어요.`), 1500);
+    }
+  }
 
   return {
     powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady,

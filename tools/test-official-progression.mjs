@@ -57,6 +57,37 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.equal(b.ownedCharacters.filter(id => id === 'black').length, 1);
   const t = fresh(); t.credits = 100; assert.equal(P.buyBlackWhite(t, 'black', dec8).reason, 'credits');
 }
+{ // Gadget rollout: Crimson/Black/White open; 17 others in 6 stages, two weeks apart; locked = no buy/use; refund once.
+  assert.deepEqual(P.GADGET_ROLLOUT.map(s => s.characters.length), [3, 3, 3, 3, 3, 2]);
+  assert.equal(new Set(P.GADGET_ROLLOUT.flatMap(s => s.characters).concat(P.GADGET_OPEN_FROM_START)).size, 20);
+  assert.equal(P.GADGET_ROLLOUT[0].at, P.SEASON_START);
+  assert(P.GADGET_ROLLOUT.every((s, i) => i === 0 || s.at - P.GADGET_ROLLOUT[i - 1].at === 14 * 86400e3));
+  assert(P.GADGET_ROLLOUT.at(-1).at < P.SEASON_END);
+  const d1215 = Date.parse('2026-12-15T00:00:00+09:00');
+  assert(!P.gadgetReleased('salmon', d1215 - 1) && P.gadgetReleased('salmon', d1215));
+  assert(P.gadgetReleased('red', P.SEASON_START) && !P.gadgetReleased('blue', P.SEASON_START));
+  assert(P.gadgetReleased('black', 0) && P.gadgetReleased('white', 0) && P.gadgetReleased('crimson', 0));
+  assert(P.gadgetReleased('maroon', 0), 'characters on neither list are open');
+  assert(P.gadgetReleased('blue', P.SEASON_START, true), 'test page opens everything');
+  assert.equal(P.nextGadgetStage(P.SEASON_START).stage, '1-2'); assert.equal(P.nextGadgetStage(P.GADGET_ROLLOUT.at(-1).at), null);
+  const s = fresh(); s.official.power.salmon = 7; s.official.power.red = 7; s.official.power.gold = 7;
+  assert.deepEqual(P.buyGadget(s, 'salmon', d1215 - 1), { ok: false, reason: 'unreleased', stage: P.gadgetStage('salmon') });
+  assert.equal(P.buyGadget(s, 'salmon', d1215 - 1, true).ok, true); // bought on the test page (same rules otherwise)
+  assert(!P.gadgetUnlocked(s.official, 'salmon', d1215 - 1) && P.gadgetUnlocked(s.official, 'salmon', d1215 - 1, true));
+  assert(P.gadgetUnlocked(s.official, 'salmon', d1215), 'opens by the clock alone');
+  s.official.gadgets.push('red', 'gold'); s.official.gadgetsLegacy = ['gold'];
+  const coins = s.coins;
+  assert.deepEqual(P.applyGadgetRollout(s, d1215 - 1), { refunded: ['salmon'], locked: ['gold'], coins: 1000 });
+  assert.equal(s.coins, coins + 1000); assert.deepEqual(s.official.gadgets, ['red']);
+  assert.deepEqual(P.applyGadgetRollout(s, d1215 - 1), { refunded: [], locked: [], coins: 0 });
+  s.official.gadgets.push('salmon'); // e.g. the clock moved
+  assert.deepEqual(P.applyGadgetRollout(s, d1215 - 1), { refunded: [], locked: ['salmon'], coins: 0 }, 'refund once per character');
+  s.official.gadgets.push('salmon'); assert.deepEqual(P.applyGadgetRollout(s, d1215).refunded, []); assert(s.official.gadgets.includes('salmon'));
+  const back = P.normalizeOfficial(JSON.parse(JSON.stringify(s.official)));
+  assert.deepEqual(back.gadgetRefunds.map(r => [r.id, r.coins]), [['salmon', 1000]]); assert.deepEqual(back.gadgetsLegacy, ['gold']);
+  assert.deepEqual(P.normalizeOfficial({ power: { gold: 9, red: 3 } }).gadgetsLegacy, ['gold']);
+  assert.deepEqual(P.normalizeOfficial({ power: { gold: 9 }, gadgets: ['gold'] }).gadgetsLegacy, []);
+}
 { // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
   assert.equal(P.CHARACTER_ROAD.reduce((a, s) => a + s.price, 0), 10000);
   const s = fresh(); s.ownedCharacters = ['red', 'green', 'blue', 'cyan']; s.credits = 500;
@@ -73,13 +104,13 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
 }
 { // Gadget: bought for 1,000 coins from power 7, once; saves from before 11.27 keep gadgets of power-7+ characters.
   const s = fresh();
-  assert.equal(P.buyGadget(s, 'red').reason, 'power');
+  assert.equal(P.buyGadget(s, 'red', P.SEASON_START).reason, 'power');
   s.official.power.red = 7;
   assert(!P.gadgetUnlocked(s.official, 'red'));
-  assert.deepEqual(P.buyGadget(s, 'red'), { ok: true, cost: 1000 });
-  assert.equal(s.coins, 9000); assert(P.gadgetUnlocked(s.official, 'red'));
-  assert.equal(P.buyGadget(s, 'red').reason, 'owned');
-  s.coins = 999; s.official.power.blue = 9; assert.equal(P.buyGadget(s, 'blue').reason, 'coins');
+  assert.deepEqual(P.buyGadget(s, 'red', P.SEASON_START), { ok: true, cost: 1000 });
+  assert.equal(s.coins, 9000); assert(P.gadgetUnlocked(s.official, 'red', P.SEASON_START));
+  assert.equal(P.buyGadget(s, 'red', P.SEASON_START).reason, 'owned');
+  s.coins = 999; s.official.power.blue = 9; assert.equal(P.buyGadget(s, 'blue', P.SEASON_START, true).reason, 'coins');
   assert.deepEqual(P.normalizeOfficial({ power: { red: 7, blue: 6, pink: 11 } }).gadgets, ['red', 'pink']);
   assert.deepEqual(P.normalizeOfficial({ power: { red: 7 }, gadgets: [] }).gadgets, []);
   assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).gadgets, ['red']);

@@ -25,7 +25,25 @@ export const SEASON_END = Date.parse('2027-03-09T00:00:00+09:00');
 export const EARLY_GADGET = Object.freeze({ character: 'crimson', until: SEASON_END });
 export const gadgetEarly = (id, now = Date.now()) => id === EARLY_GADGET.character && now < EARLY_GADGET.until;
 export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadgets?.includes(id) || gadgetEarly(id, now);
-export const gadgetUnlocked = (official, id, now = Date.now()) => gadgetEarly(id, now) || (powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id, now));
+// ── Gadget rollout (12.01) ──────────────────────────────────────────────────
+// The public Official Season 1 opens gadgets by character rank: three every two weeks at 00:00 KST (1-6 has two).
+// Crimson (Champions reward), Black and White are open from the start. New characters launch with their gadget:
+// add each one (e.g. Maroon) to GADGET_OPEN_FROM_START. Characters on neither list count as open.
+// The test page (official.html) opens everything (`allOpen`). Opening is computed from the clock, not stored.
+export const GADGET_OPEN_FROM_START = Object.freeze(['crimson', 'black', 'white']);
+export const GADGET_ROLLOUT = Object.freeze([
+  ['1-1', '2026-12-01', ['pink', 'azure', 'red']],
+  ['1-2', '2026-12-15', ['salmon', 'green', 'yellow']],
+  ['1-3', '2026-12-29', ['cyan', 'orange', 'ivory']],
+  ['1-4', '2027-01-12', ['chartreuse', 'purple', 'mint']],
+  ['1-5', '2027-01-26', ['crystal', 'raspberry', 'lavender']],
+  ['1-6', '2027-02-09', ['gold', 'blue']],
+].map(([stage, day, characters]) => Object.freeze({ stage, at: Date.parse(`${day}T00:00:00+09:00`), characters: Object.freeze(characters) })));
+export const gadgetStage = id => GADGET_ROLLOUT.find(s => s.characters.includes(id)) ?? null;
+export const gadgetReleased = (id, now = Date.now(), allOpen = false) => allOpen || GADGET_OPEN_FROM_START.includes(id) || now >= (gadgetStage(id)?.at ?? -Infinity);
+export const nextGadgetStage = (now = Date.now()) => GADGET_ROLLOUT.find(s => s.at > now) ?? null;
+export const gadgetUnlocked = (official, id, now = Date.now(), allOpen = false) => gadgetReleased(id, now, allOpen)
+  && (gadgetEarly(id, now) || (powerOf(official, id) >= GADGET_POWER && gadgetOwned(official, id, now)));
 export const transformUnlocked = (official, id) => powerOf(official, id) >= TRANSFORM_POWER;
 
 // state: the whole save (coins live on it); returns { ok, cost?, power?, reason? }.
@@ -40,14 +58,31 @@ export function upgradePower(state, id) {
 }
 
 // Gadget purchase: power 7 or higher, not owned yet, 1,000 coins. Returns { ok, cost?, reason? }.
-export function buyGadget(state, id) {
+// reason 'unreleased' also returns the gadget's rollout `stage`.
+export function buyGadget(state, id, now = Date.now(), allOpen = false) {
   const official = state.official;
-  if (gadgetOwned(official, id)) return { ok: false, reason: 'owned' };
+  if (gadgetOwned(official, id, now)) return { ok: false, reason: 'owned' };
+  if (!gadgetReleased(id, now, allOpen)) return { ok: false, reason: 'unreleased', stage: gadgetStage(id) };
   if (powerOf(official, id) < GADGET_POWER) return { ok: false, reason: 'power' };
   if ((state.coins || 0) < GADGET_COST) return { ok: false, reason: 'coins', cost: GADGET_COST };
   state.coins -= GADGET_COST;
   official.gadgets.push(id);
   return { ok: true, cost: GADGET_COST };
+}
+// Public page, on load: gadgets owned for characters whose stage has not opened are taken back. A bought gadget is
+// refunded 1,000 coins once per character (logged in official.gadgetRefunds); gadgets the 11.27 migration granted free
+// (official.gadgetsLegacy) and repeats are taken back without a refund. Returns { refunded, locked, coins }.
+export function applyGadgetRollout(state, now = Date.now()) {
+  const official = state.official, refunded = [], locked = [];
+  for (const id of [...official.gadgets]) {
+    if (gadgetReleased(id, now)) continue;
+    official.gadgets = official.gadgets.filter(g => g !== id);
+    if (official.gadgetsLegacy.includes(id) || official.gadgetRefunds.some(r => r.id === id)) { locked.push(id); continue; }
+    state.coins = (state.coins || 0) + GADGET_COST;
+    official.gadgetRefunds.push({ id, coins: GADGET_COST, at: now });
+    refunded.push(id);
+  }
+  return { refunded, locked, coins: refunded.length * GADGET_COST };
 }
 // Gadgets became a purchase on 11.27. Saves from before (no `gadgets` list) keep the gadget of every character
 // already at power 7; after that the list only grows by buying.
@@ -56,6 +91,11 @@ function normalizeGadgets(saved) {
     : Object.entries(saved.power || {}).filter(([, p]) => clampPower(p) >= GADGET_POWER).map(([id]) => id);
   return [...new Set(owned)];
 }
+// The gadgets that migration granted free (kept so the 12.01 rollout locks them without a refund).
+const normalizeGadgetsLegacy = saved => Array.isArray(saved.gadgets)
+  ? [...new Set(Array.isArray(saved.gadgetsLegacy) ? saved.gadgetsLegacy.filter(id => typeof id === 'string') : [])] : normalizeGadgets(saved);
+const normalizeGadgetRefunds = list => (Array.isArray(list) ? list : []).filter(r => typeof r?.id === 'string')
+  .map(r => ({ id: r.id, coins: Math.max(0, Math.floor(Number(r.coins) || 0)), at: Math.max(0, Math.floor(Number(r.at) || 0)) }));
 
 // ── Character Road (11.27) ──────────────────────────────────────────────────
 // Official characters are bought only here, in this order, with credits: buying a step opens the next one.
@@ -258,6 +298,8 @@ export function normalizeOfficial(saved = {}) {
   return {
     power: Object.fromEntries(Object.entries(saved.power || {}).map(([id, p]) => [id, clampPower(p)])),
     gadgets: normalizeGadgets(saved),
+    gadgetsLegacy: normalizeGadgetsLegacy(saved),
+    gadgetRefunds: normalizeGadgetRefunds(saved.gadgetRefunds),
     gems: n(saved.gems),
     dailyGemDay: typeof saved.dailyGemDay === 'string' ? saved.dailyGemDay : null,
     pass: { xp: Math.min(PASS_TIERS * PASS_XP_PER_TIER, n(saved.pass?.xp)), premium: saved.pass?.premium === true, claimed: { free: tiers(saved.pass?.claimed?.free), premium: tiers(saved.pass?.claimed?.premium) } },
