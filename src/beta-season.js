@@ -46,16 +46,17 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=72";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=73";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=81";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, blackWhiteAcquired } from "./official/progression.js?v=11";
-import { createOfficialUi } from "./official/official-ui.js?v=12";
+import { normalizeOfficial, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, blackWhiteAcquired } from "./official/progression.js?v=10";
+import { createOfficialUi } from "./official/official-ui.js?v=11";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
+import { createLobbyPlay } from "./official/lobby-play.js?v=1";
 import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
@@ -3393,6 +3394,7 @@ function openPanel(panel) {
   if (panel === "gemshop") officialUi?.renderGemShop();
   if (panel === "ranked") officialUi?.renderRanked();
   if (panel === "christmas") officialUi?.renderChristmas();
+  if (panel === "modes") lobbyPlay?.renderModes();
   if (panel === "quests") IS_BETA8_TEST ? renderBeta8Quests() : IS_BETA7_TEST ? renderBeta7Quests() : showToast("베타 시즌 7 전용 퀘스트입니다.");
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click", () => openPanel(button.dataset.panel)));
@@ -10206,6 +10208,26 @@ if (IS_OFFICIAL_SEASON) {
     rotationInfo.textContent = `로테이션: ${rotation.modes.map(mode => MODE_NAMES[mode]).join(" · ")} · 교체까지 ${left(rotation.endsAt - now)}`;
   };
   refresh(); setInterval(refresh, 30000);
+}
+// Public page lobby (12.1): a Play button with the chosen mode card replaces the sidebar mode buttons and the map list.
+// Maps follow the rotation clock (official/lobby-play.js); ranked keeps the server's map. The buttons stay in the page,
+// hidden, because match start and end still update them.
+var lobbyPlay = null;
+if (IS_OFFICIAL_PUBLIC) {
+  for (const id of ["chop-wood-open", "gold-rush-toggle", "gem-grab-toggle", "hot-zone-toggle", "showdown-toggle", "showdown-plus-toggle", "soccer-toggle", "knockout-toggle", "knockout-exit", "mode-rotation-info"])
+    document.getElementById(id)?.setAttribute("hidden", "");
+  const mapVariant = document.getElementById("beta-event-map-variant");
+  mapVariant?.closest("label")?.setAttribute("hidden", "");
+  document.body.classList.add("lobby-play-active");
+  lobbyPlay = createLobbyPlay({ state: betaState, characters: CHARACTERS, title: modalTitle, content: modalContent, toast: showToast,
+    isInMatch: () => goldRushState.active && !goldRushState.ended, isRanked: () => !!goldRushState.ranked,
+    startMode(mode, mapIndex) {
+      if (mapVariant) mapVariant.value = String(mapIndex);
+      if (mode === "showdownPlus") startGoldRush("showdown", true); else startGoldRush(mode);
+    },
+    leaveMatch: () => { if (goldRushState.active && !goldRushState.ended) endGoldRush("경기 나가기", false, null, true); },
+    openModes: () => openPanel("modes"), closeModal: closeBetaModal, openCharacters: () => openPanel("characters"),
+    selectCharacter: id => selectCharacter(id), startRanked: (mode, id) => startOfficialRanked(mode, id) });
 }
 chopWoodClose.addEventListener("click", () => endGoldRush("찹 우드 종료", false, null, true));
 document.getElementById("test-death-btn").addEventListener("click", () => {

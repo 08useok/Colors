@@ -63,3 +63,45 @@ body.official-season-1 .official-power small { color: #d9eadf; }
 .xmas-calendar em { text-align: center; font-style: normal; font-size: .75rem; color: #d9eadf; }
 .xmas-day.special { background: rgba(122,16,32,.6); border-color: var(--xmas-red); }
 @media (max-width: 640px) { .xmas-day span { font-size: .65rem; } .xmas-day { padding: .25rem; } }
+
+/* Public lobby (12.1): Play button + mode card at the bottom right, mode screen cards. */
+.lobby-play { position: fixed; right: 18px; bottom: 18px; z-index: 4; display: grid; gap: 8px; width: 300px; }
+.lobby-play [hidden] { display: none !important; }
+.lobby-play-row { display: flex; gap: 8px; }
+.lobby-play button { font: inherit; cursor: pointer; }
+.lobby-character { display: grid; justify-items: center; align-content: center; gap: 4px; width: 78px; padding: 8px 4px; border: 1px solid #3f8a5c; border-radius: 14px; background: rgba(18,52,31,.92); color: #f7f2e6; }
+.lobby-character i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--xmas-snow); }
+.lobby-character span { font-size: .78rem; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-mode-card { flex: 1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--xmas-gold); border-radius: 14px; background: rgba(18,52,31,.92); color: #f7f2e6; text-align: left; }
+.lobby-mode-card b { grid-row: span 2; font-size: 1.7rem; }
+.lobby-mode-card span { display: grid; }
+.lobby-mode-card strong { color: var(--xmas-gold); }
+.lobby-mode-card small { color: #d9eadf; font-size: .78rem; }
+.lobby-mode-card em { grid-column: 2; font-style: normal; font-size: .75rem; color: #ffe0a3; }
+.lobby-play-button { height: 64px; border: 3px solid var(--xmas-gold); border-radius: 16px; background: linear-gradient(180deg, #f2c14e, #d99a1e); color: #2a1a05; font-size: 1.6rem; font-weight: 900; letter-spacing: .08em; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.lobby-play-button:hover { filter: brightness(1.08); }
+.lobby-match-row { display: flex; gap: 8px; justify-content: flex-end; }
+.lobby-match-row button { padding: 10px 16px; border: 1px solid var(--xmas-gold); border-radius: 12px; background: rgba(18,52,31,.92); color: #f7f2e6; font-weight: 700; }
+.lobby-match-row [data-lobby-leave] { background: var(--xmas-red); }
+body.lobby-play-active [hidden] { display: none !important; }
+/* The Play area takes the bottom-right corner: the area name card goes, the combat buttons sit above it in the lobby. */
+body.lobby-play-active .location-card { display: none; }
+body.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: 170px; }
+.lobby-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.lobby-tabs button[aria-pressed="true"] { background: var(--xmas-red); border-color: var(--xmas-gold); }
+.lobby-note { font-size: .85rem; color: #d9eadf; }
+.lobby-mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.lobby-mode-option { display: grid; justify-items: start; gap: 2px; padding: 10px; border: 2px solid var(--xmas-gold); border-radius: 12px; background: #1f6b3a; color: #f7f2e6; text-align: left; font: inherit; cursor: pointer; }
+.lobby-mode-option b { font-size: 1.6rem; }
+.lobby-mode-option strong { color: var(--xmas-gold); }
+.lobby-mode-option small { color: #d9eadf; }
+.lobby-mode-option em { font-style: normal; font-size: .78rem; color: #ffe0a3; }
+.lobby-mode-option.selected { box-shadow: 0 0 0 3px var(--xmas-snow); }
+.lobby-mode-option.closed, .lobby-mode-option:disabled { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+.lobby-ranked-head p { margin: .3rem 0; }
+@media (max-width: 700px) {
+  .lobby-play { left: 8px; right: 8px; bottom: 8px; width: auto; grid-template-columns: 1fr auto; align-items: stretch; }
+  .lobby-play-button { height: auto; min-width: 110px; font-size: 1.2rem; }
+  .lobby-character { width: 60px; }
+  body.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: 104px; }
+}
