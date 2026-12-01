@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=12';
+import * as P from './progression.js?v=13';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');

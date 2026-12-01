@@ -5,7 +5,7 @@ import { ROTATION, activeRotation, modeOpen, showdownPlusOpen, MODE_NAMES } from
 import { EVENT_MAPS } from '../config/event-maps.js?v=5';
 import { DRAWN_EVENT_MAPS } from '../config/drawn-event-maps.js?v=1';
 import { PLAZA_LAYOUTS } from './plaza-maps.js?v=1';
-import * as P from './progression.js?v=11';
+import * as P from './progression.js?v=13';
 
 const BLOCK = ROTATION.hours * 3600e3, HOUR = 3600e3, MINUTE = 60e3, DAY = 86400e3;
 export const LOBBY_MODES = Object.freeze(['showdown', 'showdownPlus', 'gemGrab', 'knockout', 'hotZone', 'soccer', 'goldRush', 'chopWood']);

@@ -152,7 +152,19 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   const credits = s.credits;
   assert.equal(P.claimPassReward(s, 30, 'premium').ok, true);
   assert.equal(s.credits, credits + 900); assert.deepEqual(s.official.pendingRewards, []);
-  assert.deepEqual(P.normalizeOfficial({ pendingRewards: ['black-or-white', 'official1-premium-skin-1'] }).pendingRewards, ['official1-premium-skin-1']);
+  assert.equal(P.claimPassReward(s, 15, 'premium').ok, true);
+  assert.equal(P.claimPassReward(s, 45, 'premium').ok, true);
+  assert.deepEqual(s.ownedSkins, ['official1_red_santa', 'official1_green_elf']);
+  assert.equal(P.claimPassReward(s, 15, 'premium').reason, 'claimed');
+  assert.deepEqual(s.official.pendingRewards, []);
+  const oldSave = { ownedSkins: ['alpha_red'], official: P.normalizeOfficial({
+    pass: { premium: true, claimed: { premium: [45] } },
+    pendingRewards: ['black-or-white', 'official1-premium-skin-1', 'official1-premium-skin-1', 'future-reward'],
+  }) };
+  P.migrateOfficialPassSkins(oldSave);
+  P.migrateOfficialPassSkins(oldSave);
+  assert.deepEqual(oldSave.ownedSkins.sort(), ['alpha_red', 'official1_green_elf', 'official1_red_santa']);
+  assert.deepEqual(oldSave.official.pendingRewards, ['future-reward']);
 }
 { // Ranked: power-11 owned characters only; +25 / -15, never below 0; ranks; season reset.
   const s = fresh();

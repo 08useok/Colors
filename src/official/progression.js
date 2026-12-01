@@ -2,6 +2,7 @@
 // Pure functions over the saved `official` block so they can be tested without the page.
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeChristmas } from './christmas-event.js?v=1';
+import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=4';
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
 export const POWER_MAX = 11;
@@ -231,10 +232,13 @@ function freeReward(tier) {
   if (tier % 5 === 0) return { credits: 100 };
   return { coins: 40 + Math.floor(tier / 10) * 10 };
 }
+const PASS_SKIN_REWARDS = { 15: 'official1_red_santa', 45: 'official1_green_elf' };
+const LEGACY_PASS_SKINS = { 'official1-premium-skin-1': 15, 'official1-premium-skin-2': 45 };
+
 function premiumReward(tier) {
   if (tier === 30) return { credits: 900 };
-  if (tier === 15) return { skin: 'official1-premium-skin-1', label: '시즌 한정 스킨 1 (출시 예정)' };
-  if (tier === 45) return { skin: 'official1-premium-skin-2', label: '시즌 한정 스킨 2 (출시 예정)' };
+  const skin = PASS_SKIN_REWARDS[tier];
+  if (skin) return { skin, label: SEASON_SKIN_MODELS[skin].name };
   if (tier % 5 === 0) return { credits: 200 };
   return { coins: 80 + Math.floor(tier / 10) * 20 };
 }
@@ -247,7 +251,25 @@ export function buyPremiumPass(official) {
   official.gems -= PASS_PREMIUM_COST; official.pass.premium = true;
   return { ok: true };
 }
-// Grants coins/credits/gems on the save; skins and the character are recorded as pending until they exist.
+function grantPassSkin(state, id) {
+  state.ownedSkins ??= [];
+  if (!state.ownedSkins.includes(id)) state.ownedSkins.push(id);
+}
+
+// Earlier saves recorded claims against placeholder IDs while the skin assets were pending.
+export function migrateOfficialPassSkins(state) {
+  const { pass, pendingRewards } = state.official;
+  for (const tier of pass.claimed.premium) {
+    if (PASS_SKIN_REWARDS[tier]) grantPassSkin(state, PASS_SKIN_REWARDS[tier]);
+  }
+  state.official.pendingRewards = pendingRewards.filter(id => {
+    if (!Object.hasOwn(LEGACY_PASS_SKINS, id)) return true;
+    grantPassSkin(state, PASS_SKIN_REWARDS[LEGACY_PASS_SKINS[id]]);
+    return false;
+  });
+}
+
+// Grants the reward and marks its tier claimed in the same save.
 export function claimPassReward(state, tier, track) {
   const official = state.official, pass = official.pass;
   const entry = PASS_REWARDS[tier - 1];
@@ -259,7 +281,8 @@ export function claimPassReward(state, tier, track) {
   state.coins = (state.coins || 0) + (reward.coins || 0);
   state.credits = (state.credits || 0) + (reward.credits || 0);
   official.gems += reward.gems || 0;
-  if (reward.skin || reward.character) official.pendingRewards.push(reward.skin || reward.character);
+  if (reward.skin) grantPassSkin(state, reward.skin);
+  if (reward.character) official.pendingRewards.push(reward.character);
   pass.claimed[track].push(tier);
   return { ok: true, reward };
 }
