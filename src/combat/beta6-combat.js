@@ -37,11 +37,14 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     return true;
   }
-  function travel(a, x, z) {
+  function travel(a, x, z, breakWalls = false) {
     const bounds = options.bounds ?? 24, gap = Math.hypot(x - a.x, z - a.z), sx = a.x, sz = a.z;
+    if (gap < 1e-9) return true;
     for (let step = .2; step < gap + .2; step += .2) {
       const t = Math.min(1, step / gap), px = sx + (x - sx) * t, pz = sz + (z - sz) * t;
-      if (Math.abs(px) > bounds || Math.abs(pz) > bounds || blocked(px, pz) || salmon.moveBlocked(a, px, pz)) return false;
+      if (Math.abs(px) > bounds || Math.abs(pz) > bounds) return false;
+      if (breakWalls && blocked(px, pz)) options.breakWallsAt?.(px, pz, .55);
+      if (blocked(px, pz) || salmon.moveBlocked(a, px, pz)) return false;
       a.x = px; a.z = pz;
     }
     return true;
@@ -54,7 +57,7 @@ export function createBeta6Combat(definitions, options = {}) {
       automatic: true, team: null, phase: random() * Math.PI * 2, slowUntil: 0, slow: 0,
       frozenUntil: 0, lockUntil: 0, guardUntil: 0, invulnerableUntil: 0, hiddenUntil: 0, revealedUntil: 0,
       focusUntil: 0, ice: 0, poisonUntil: 0, poisonNext: 0, zoneNext: 0, combatAt: 0, regenNext: 0,
-      encoreUntil: 0, rootUntil: 0, dodgeUntil: 0, t: options.transforms ? TRANSFORMS[id] ?? null : null, g: options.gadgets ? GADGETS[id] ?? null : null, gadgetReadyAt: 0, transformCharge: 0, transformUntil: 0, angelMarkUntil: 0, dodgeYaw: 0, approachNext: 0, devices: [], leap: null, castCount: 0, attackCount: 0, ...data };
+      encoreUntil: 0, rootUntil: 0, dodgeUntil: 0, t: options.transforms ? TRANSFORMS[id] ?? null : null, g: options.gadgets ? (d.gadget ?? GADGETS[id] ?? null) : null, gadgetReadyAt: 0, transformCharge: 0, transformUntil: 0, angelMarkUntil: 0, dodgeYaw: 0, approachNext: 0, devices: [], leap: null, castCount: 0, attackCount: 0, ...data };
     // Official Season power (data.powerMultiplier, e.g. 1.2 at power 11): this fighter's own health copy;
     // its outgoing damage is scaled in hit(). Off unless the page passes it.
     if (a.powerMultiplier && a.powerMultiplier !== 1) { a.d = { ...d, maxHealth: d.maxHealth * a.powerMultiplier }; if (!('hp' in data)) a.hp = a.d.maxHealth; }
@@ -160,13 +163,18 @@ export function createBeta6Combat(definitions, options = {}) {
     const gadgetGuard=time<(a.gadgetGuardUntil??0)?(a.gadgetGuardReduction??0):0;
     return clamp(1-(1-Math.max(guard,dash))*(1-shield)*(1-gadgetGuard),0,1);
   }
+  function mitigateDamage(actor, damage, bypassGuard = false) {
+    const reduced = damage * (bypassGuard ? 1 : 1 - damageReductionFor(actor));
+    if (reduced > 0 && actor.g?.counterDamage && time < (actor.gadgetGuardUntil ?? 0)) actor.counterGuardArmed = true;
+    return reduced;
+  }
   // throughAirborne: effects that were already running before an airborne invulnerability (poison ticks) keep applying.
   function hit(a, b, damage, basic = false, award = 1, ultimate = false, bypassGuard = false, throughAirborne = false) {
     const airOnly = throughAirborne && b.invulnerableUntil <= (b.airInvulnerableUntil ?? -Infinity) + 1e-9;
     if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !enemies(a, b)) return 0;
     if (a.t && transformed(a)) damage *= 1 + TRANSFORM_STATS.damageBonus;
     if (a.powerMultiplier) damage *= a.powerMultiplier;
-    const dealt = Math.min(b.hp, damage * (bypassGuard?1:1-damageReductionFor(b)));
+    const dealt = Math.min(b.hp, mitigateDamage(b, damage, bypassGuard));
     b.hp -= dealt; a.combatAt = b.combatAt = time;
     b.revealedUntil = a.revealedUntil = time + 3;
     emit('damage', { owner: a, target: b, amount: dealt });
@@ -213,10 +221,11 @@ export function createBeta6Combat(definitions, options = {}) {
     for (let step = .25; step < length; step += .25) if (sightBlocked(from.x + Math.cos(yaw) * step, from.z + Math.sin(yaw) * step, .1)) return false;
     return true;
   }
-  function knock(a, yaw, amount, by) {
+  function knock(a, yaw, amount, by, stopAtWalls = false) {
     control(a, by);
     const applied = amount * (1 - clamp(a.d.knockbackResistance ?? 0, 0, 1));
-    move(a, a.x + Math.cos(yaw) * applied, a.z + Math.sin(yaw) * applied);
+    const displace = stopAtWalls ? travel : move;
+    displace(a, a.x + Math.cos(yaw) * applied, a.z + Math.sin(yaw) * applied);
   }
   function range(a) { const d = a.d; return d.attackRange ?? d.boomerangRange ?? d.bulletRange ?? d.bombRange ?? d.electricRange ?? d.spreadLineRange ?? d.needleRange ?? d.healCircleRange ?? d.stage1Range ?? d.iceCreamRange ?? d.chartreuseRange ?? d.iceBulletRange ?? d.crystalRange ?? d.surfLength; }
   function perceivedRange(a) { return a.d.attackPerceptionRange ?? range(a); }
@@ -378,6 +387,45 @@ export function createBeta6Combat(definitions, options = {}) {
     const roots=[(-B-Math.sqrt(discriminant))/(2*A),(-B+Math.sqrt(discriminant))/(2*A)].filter(t=>t>=0);
     return roots.length?Math.min(...roots):Math.sqrt(C)/speed;
   }
+  function maroonPunch(a, yaw, damage, { ultimate = false, finisher = false } = {}) {
+    if (time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return false;
+    const { attackOffset, attackRadius } = a.d;
+    const center = { x: a.x + Math.cos(yaw) * attackOffset, z: a.z + Math.sin(yaw) * attackOffset };
+    const counter = !ultimate && a.counterGuardArmed ? a.g?.counterDamage ?? 0 : 0;
+    emit('maroonPunch', { owner: a, ...center, radius: attackRadius, ultimate, finisher });
+    let damaged = false, chargeable = false;
+    for (const b of actors) {
+      if (!enemies(a, b) || !alive(b) || distance(b, center) > attackRadius + 1e-9 || !pathClear(a, b)) continue;
+      if (hit(a, b, damage + counter, false, 0, ultimate) <= 0) continue;
+      damaged = true;
+      if (!b.isSalmonDevice && !b.isWhiteBug) chargeable = true;
+      if (finisher && alive(b)) knock(b, yaw, a.u.knockback, a, true);
+    }
+    if (counter && damaged) a.counterGuardArmed = false;
+    return chargeable;
+  }
+
+  function advanceMaroonRound(a, dt) {
+    const round = a.dash, { stages } = a.u;
+    let remaining = Math.min(dt, time - round.startedAt);
+    while (remaining > 1e-9 && round.stage < stages.length) {
+      const stage = stages[round.stage];
+      const step = Math.min(remaining, stage.seconds - round.elapsed);
+      const advance = step * stage.distance / stage.seconds;
+      if (!round.blocked) {
+        round.blocked = !travel(a, a.x + Math.cos(round.yaw) * advance, a.z + Math.sin(round.yaw) * advance, true);
+      }
+      remaining -= step;
+      round.elapsed += step;
+      if (round.elapsed + 1e-9 >= stage.seconds) {
+        maroonPunch(a, round.yaw, stage.damage, { ultimate: true, finisher: stage.finisher });
+        round.stage++;
+        round.elapsed = 0;
+      }
+    }
+    if (round.stage === stages.length) a.dash = null;
+  }
+
   function fire(a, target, manualAngle) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
@@ -406,7 +454,14 @@ export function createBeta6Combat(definitions, options = {}) {
       a.angle=yaw;
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
-    if (id === 'black') {
+    if (id === 'maroon') {
+      let charged = false;
+      for (const delay of d.attackImpactTimes) after(delay, a, () => {
+        if (a.dash || !maroonPunch(a, yaw, d.attackDamage) || charged) return;
+        charge(a);
+        charged = true;
+      });
+    } else if (id === 'black') {
       for (const b of actors) {
         if (!enemies(a,b)) continue;
         const dx=b.x-a.x,dz=b.z-a.z,front=dx*Math.cos(yaw)+dz*Math.sin(yaw),side=-dx*Math.sin(yaw)+dz*Math.cos(yaw);
@@ -517,7 +572,16 @@ export function createBeta6Combat(definitions, options = {}) {
     const u = a.u;
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.cast(a, aim.point ?? target);
     if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
-    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black'].includes(a.id)) return false;
+    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black', 'maroon'].includes(a.id)) return false;
+    if (a.id === 'maroon') {
+      if (a.automatic && (!target || distance(a, target) > u.range + a.d.attackRange)) return false;
+      const point = aim.point ?? target;
+      a.angle = aim.angle ?? (point ? Math.atan2(point.z - a.z, point.x - a.x) : a.angle);
+      return beginUltimate(a, target, () => {
+        a.guardUntil = time + u.duration;
+        a.dash = { yaw: a.angle, until: a.guardUntil, startedAt: time, stage: 0, elapsed: 0, blocked: false };
+      });
+    }
     if (a.automatic && u.knockback > 0 && Number.isFinite(a.d.botKnockbackUltimateTankRange)) {
       target = actors.filter(b=>alive(b)&&enemies(a,b)&&!b.isSalmonDevice&&b.d.botTankTarget&&!hidden(b,a)
         &&distance(a,b)<=Math.min(a.d.botKnockbackUltimateTankRange,u.range??Infinity))
@@ -913,6 +977,11 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     for (const a of actors) if (a.dash) {
       const dash = a.dash;
+      if (a.id === 'maroon') {
+        if (alive(a)) advanceMaroonRound(a, dt);
+        else a.dash = null;
+        continue;
+      }
       if (!alive(a) || time >= dash.until || time < a.frozenUntil || time < a.lockUntil) { a.dash = null; continue; }
       const x = a.x + Math.cos(dash.yaw) * a.u.speed * dt, z = a.z + Math.sin(dash.yaw) * a.u.speed * dt;
       const wall = blocked(x, z) || Math.abs(x) > (options.bounds ?? 24) || Math.abs(z) > (options.bounds ?? 24);
@@ -1117,7 +1186,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
-  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, ultimateFieldActive, get time() { return time; },
+  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
       for(let i=actors.length-1;i>=0;i--)if(actors[i].isWhiteBug&&actors[i].owner===actor)actors.splice(i,1);

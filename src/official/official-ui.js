@@ -179,8 +179,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
   function renderRanked(selected = state.selectedCharacter) {
     current = () => renderRanked(selected); rankedPick = selected;
     const r = official().ranked, rank = P.rankOf(r.points), next = P.RANKS[P.RANKS.indexOf(rank) + 1];
-    const eligible = state.ownedCharacters.filter(id => P.rankedEligible(state, id));
-    const ok = P.rankedEligible(state, selected);
+    const eligible = state.ownedCharacters.filter(id => P.rankedEligible(state, id) && !characters.find(c => c.id === id)?.testOnly);
+    const ok = eligible.includes(selected);
     title.textContent = '🏅 경쟁전 · 시즌 ' + P.RANKED_SEASON;
     content.innerHTML = `<section><p><strong>${rank.name}</strong> · ${num(r.points)}점${next ? ` (다음 ${next.name}까지 ${num(next.min - r.points)}점)` : ''} · 최고 ${num(r.best)}점</p>
       <p>${r.wins}승 ${r.losses}패 ${r.draws}무 · 승리 +${P.RANKED_WIN} · 패배 -${P.RANKED_LOSS} · 시즌마다 초기화</p>
