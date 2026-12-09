@@ -46,7 +46,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=78";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=79";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -417,6 +417,10 @@ const CHARACTERS = [
   ...((IS_BETA7_TEST || IS_BETA8_TEST) ? [{ id: "crystal", name: "Crystal", rarity: "hero", price: 0, color: 0x6ee7ff }] : []),
   ...(IS_BETA8_TEST ? [{ id: "lavender", name: "라벤더", rarity: "hero", price: 0, color: 0xb48be8 }, { id:"salmon", name:"살몬", rarity:"hero", price:0, color:0xfe7974 }, { id:"raspberry", name:"라즈베리", rarity:"hero", price:0, color:0xd6336c }] : []),
 ];
+// 정식 시즌 1(공개판·테스트판)은 캐릭터 이름을 모두 한글로 보여 준다. 베타는 기존 영어 이름을 유지한다.
+const OFFICIAL_CHARACTER_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
+  crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈' };
+if (IS_OFFICIAL_SEASON) for (const character of CHARACTERS) character.name = OFFICIAL_CHARACTER_NAMES[character.id] ?? character.name;
 // 이 페이지는 베타 시즌 4 테스트 샌드박스다. 기존 시즌 2 콘텐츠는
 // 시즌 4 이식 전 회귀 테스트를 위해 유지한다.
 const BETA_SEASON_ACTIVE = true;
@@ -5783,7 +5787,7 @@ function updateCrimsonUltimateGauge() {
   ultimateButton.setAttribute("aria-valuemax", String(required));
   const isSpecial = (id === "blue" && (IS_BETA5_TEST || HAS_BETA6_CONTENT)) || (id === "mint" && (IS_BETA5_TEST || HAS_BETA6_CONTENT)) || id === "lavender";
   ultimateButton.querySelector("strong").textContent = isSpecial ? "특수 공격" : "궁극기";
-  ultimateButton.setAttribute("aria-label", `${id} ${isSpecial ? "특수 공격" : "궁극기"} ${config.name}`);
+  ultimateButton.setAttribute("aria-label", `${CHARACTERS.find((character) => character.id === id)?.name ?? id} ${isSpecial ? "특수 공격" : "궁극기"} ${config.name}`);
   const remainingUnit = "회";
   ultimateButton.title = fieldActive ? "궁극기 사용 중 · 장판 종료 후 재사용 가능" : ready ? `Space 또는 Q · ${config.name} 사용 가능` : `${isSpecial ? "특수 공격" : "궁극기"} ${Math.ceil(required - charge)}${remainingUnit}`;
   ultimateState.textContent = fieldActive ? "사용 중" : ready ? "READY" : `${Math.round(chargeRatio * 100)}%`;

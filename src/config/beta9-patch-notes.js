@@ -11,6 +11,11 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 날짜별 업데이트 기록(최신순). sections: new 신규 · system 시스템 · balance 밸런스 조정 · fix 버그 수정.
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
+    { date: '2026.12.09', sections: {
+      system: [
+        { target: '캐릭터 이름', scope: '정식', text: '정식 시즌 1에서 모든 캐릭터 이름을 한글로 표시합니다. 캐릭터 카드·로비·경기 화면에서 레드·그린·블루처럼 보입니다.' },
+      ],
+    } },
     { date: '2026.12.01', sections: {
       new: [
         { target: '마룬 전투 시험', scope: '정식 테스트', text: '테스트판에서 마룬의 카운터 원투, 챔피언의 라운드, 카운터 가드를 훈련장과 일반 대전에서 시험할 수 있습니다.' },
