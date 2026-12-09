@@ -46,13 +46,13 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=76";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=77";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired } from "./official/progression.js?v=13";
-import { createOfficialUi } from "./official/official-ui.js?v=14";
+import { createOfficialUi } from "./official/official-ui.js?v=15";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
@@ -734,13 +734,14 @@ const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMulti
 // Engine data for a fighter: power multiplier, and no gadget below power 7 / no transform below power 11.
 // The player also needs to have bought the gadget, except in ranked (everyone power 11 with gadgets).
 // The Beta Champions winner (Crimson) has its gadget from power 1 during Season 1, for the player and bots alike.
-// The player's gadget also waits for its rollout stage on the public page, in every mode (bots are not affected).
+// The player's gadget also waits for its rollout stage on the public page in normal matches; ranked lets everyone
+// use every gadget (12.09 decision). Bots are not affected.
 function officialActorData(player = false, id = betaState.selectedCharacter) {
   if (!IS_OFFICIAL_SEASON) return {};
   const level = officialPowerLevel(), data = { powerMultiplier: powerMultiplier(level) };
   if (IS_OFFICIAL_TEST && id === "maroon") return data;
   if ((level < GADGET_POWER && !gadgetEarly(id)) || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, id))
-    || (player && !gadgetReleased(id, Date.now(), IS_OFFICIAL_TEST))) data.g = null;
+    || (player && !goldRushState.ranked && !gadgetReleased(id, Date.now(), IS_OFFICIAL_TEST))) data.g = null;
   if (level < TRANSFORM_POWER) data.t = null;
   return data;
 }
