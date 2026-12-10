@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const CHRISTMAS_COLORS = { pine: 0x1f6b3a, darkPine: 0x14482a, red: 0xd62839, gold: 0xf2c14e, white: 0xf7fbff, trunk: 0x6b4226 };
 const BAUBLES = [0xd62839, 0xf2c14e, 0x4fa3ff, 0xf7fbff, 0xb06bff];
 
-// eve: Season 1-2 Christmas Eve night (official/season-theme.js) — brighter, faster twinkling lights, more snow and a
+// eve: 정식 시즌 1-1-1 Christmas Eve night (official/season-theme.js) — brighter, faster twinkling lights, more snow and a
 // starry sky behind the grand tree. Scene lighting is left alone so matches look the same.
 export function createChristmasLobby(scene, map, { eve = false } = {}) {
   const root = new THREE.Group(); root.name = 'official-christmas'; map.add(root);

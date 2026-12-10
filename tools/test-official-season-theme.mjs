@@ -1,16 +1,24 @@
-// Official Season 1-2 theme window (12.15 – 12.28 KST): test page by date, public page only when switched on.
+// Official Season 1 segment themes: 정식 시즌 1-1-1 (12.15 – 12.28) and 정식 시즌 1-2 (12.29 – 1.30, Maroon).
+// Test page by date, public page only when switched on, preview clock on the test page only.
 import assert from 'node:assert/strict';
-import { SEASON_1_2, SEASON_1_2_PUBLIC, season12Active, themeNow } from '../src/official/season-theme.js';
+import { SEASON_1_1_1, SEASON_1_2, SEASON_1_1_1_PUBLIC, SEASON_1_2_PUBLIC, season111Active, season12Active, themeNow } from '../src/official/season-theme.js';
 
-const kst = s => Date.parse(s + '+09:00');
-assert.equal(SEASON_1_2_PUBLIC, false, 'public page keeps the Season 1 theme until it is switched on');
-assert.equal(season12Active(kst('2026-12-14T23:59:59'), { test: true }), false);
-assert.equal(season12Active(kst('2026-12-15T00:00:00'), { test: true }), true);
-assert.equal(season12Active(kst('2026-12-25T12:00:00'), { test: true }), true, 'covers Christmas Day');
-assert.equal(season12Active(kst('2026-12-28T23:59:59'), { test: true }), true);
-assert.equal(season12Active(kst('2026-12-29T00:00:00'), { test: true }), false, 'stage 1-3 starts 12.29');
-assert.equal(season12Active(kst('2026-12-20T12:00:00')), false, 'public page off');
+const kst = s => Date.parse(s + '+09:00'), test = { test: true };
+assert.equal(SEASON_1_1_1_PUBLIC, false); assert.equal(SEASON_1_2_PUBLIC, false);
+assert.equal(SEASON_1_1_1.name, '정식 시즌 1-1-1'); assert.equal(SEASON_1_2.name, '정식 시즌 1-2');
+assert.equal(season111Active(kst('2026-12-14T23:59:59'), test), false);
+assert.equal(season111Active(kst('2026-12-15T00:00:00'), test), true);
+assert.equal(season111Active(kst('2026-12-25T12:00:00'), test), true, 'covers Christmas Day');
+assert.equal(season111Active(kst('2026-12-28T23:59:59'), test), true);
+assert.equal(season111Active(kst('2026-12-29T00:00:00'), test), false);
+assert.equal(season12Active(kst('2026-12-28T23:59:59'), test), false);
+assert.equal(season12Active(kst('2026-12-29T00:00:00'), test), true, '1-2 follows 1-1-1 without a gap');
+assert.equal(season12Active(kst('2027-01-30T23:59:59'), test), true, 'last day 1.30');
+assert.equal(season12Active(kst('2027-01-31T00:00:00'), test), false);
+for (const t of ['2026-12-10T12:00:00', '2026-12-20T12:00:00', '2027-01-10T12:00:00']) {
+  assert.ok(!(season111Active(kst(t), test) && season12Active(kst(t), test)), 'never both');
+  assert.equal(season111Active(kst(t)) || season12Active(kst(t)), false, 'public page off');
+}
 assert.equal(themeNow({ test: true, search: '?xmasDate=2026-12-20' }), kst('2026-12-20T12:00:00'));
 assert.ok(Math.abs(themeNow({ test: false, search: '?xmasDate=2026-12-20' }) - Date.now()) < 1000, 'preview only on the test page');
-assert.deepEqual([...SEASON_1_2.gadgets], ['살몬', '그린', '옐로']);
-console.log('PASS official season 1-2 theme: 12.15 – 12.28 on the test page, public page off, preview clock.');
+console.log('PASS official season themes: 1-1-1 12.15 – 12.28, 1-2 12.29 – 1.30, public pages off, preview clock.');

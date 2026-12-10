@@ -106,18 +106,33 @@ body.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: 170px; }
   body.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: 104px; }
 }
 
-/* Season 1-2 (12.15 – 12.28): Christmas Eve night. html/body.official-season-1-2 is set by src/beta-season.js. */
-html.official-season-1-2 { --eve-night: #0f1a3a; --eve-deep: #081028; --eve-glow: #ffe9a8; }
-html.official-loading.official-season-1-2 .beta6-loading-screen { background: radial-gradient(circle at 50% 24%, #fffbe6 0, #ffe9a8 4%, #f2c14e 9%, #22305e 32%, #0f1a3a 62%, #050a1c 92%); }
-html.official-loading.official-season-1-2 .beta6-loading-shade { background: linear-gradient(transparent 35%, rgba(8,16,40,.94)); }
-html.official-loading.official-season-1-2 .beta6-loading-status strong { text-shadow: 0 3px 16px var(--xmas-gold); }
-body.official-season-1.official-season-1-2 { background: var(--eve-deep); }
-body.official-season-1-2 .beta-header { background: linear-gradient(100deg, var(--eve-night), #1c2c63 70%, #3a2a10 150%); border-bottom: 3px solid var(--xmas-gold); box-shadow: 0 6px 24px rgba(242,193,78,.18); }
-body.official-season-1-2 .beta-header h1 { text-shadow: 0 2px 14px rgba(255,233,168,.6); }
-body.official-season-1-2 .rank-chip, body.official-season-1-2 .test-chip { background: #1c2c63; border-color: var(--xmas-gold); }
-body.official-season-1-2 .beta-nav button, body.official-season-1-2 .beta-header a, body.official-season-1-2 .test-actions button { background: #16224a; border-color: #4a5a95; }
-body.official-season-1-2 .beta-nav button:hover, body.official-season-1-2 .test-actions button:hover { background: #22305e; border-color: var(--xmas-gold); }
-body.official-season-1-2 .beta-modal-card, body.official-season-1-2 .modal-title-row { background: #101b3d; }
-body.official-season-1-2 .beta-card { background: #16224a; border-color: #4a5a95; }
-body.official-season-1-2 .lobby-mode-card, body.official-season-1-2 .lobby-character, body.official-season-1-2 .lobby-match-row button:not([data-lobby-leave]) { background: rgba(16,27,61,.94); }
-body.official-season-1-2 .lobby-mode-option { background: #22305e; }
+/* 정식 시즌 1-1-1 (12.15 – 12.28): Christmas Eve night. html/body.official-season-1-1-1 is set by src/beta-season.js. */
+html.official-season-1-1-1 { --eve-night: #0f1a3a; --eve-deep: #081028; --eve-glow: #ffe9a8; }
+html.official-loading.official-season-1-1-1 .beta6-loading-screen { background: radial-gradient(circle at 50% 24%, #fffbe6 0, #ffe9a8 4%, #f2c14e 9%, #22305e 32%, #0f1a3a 62%, #050a1c 92%); }
+html.official-loading.official-season-1-1-1 .beta6-loading-shade { background: linear-gradient(transparent 35%, rgba(8,16,40,.94)); }
+html.official-loading.official-season-1-1-1 .beta6-loading-status strong { text-shadow: 0 3px 16px var(--xmas-gold); }
+body.official-season-1.official-season-1-1-1 { background: var(--eve-deep); }
+body.official-season-1-1-1 .beta-header { background: linear-gradient(100deg, var(--eve-night), #1c2c63 70%, #3a2a10 150%); border-bottom: 3px solid var(--xmas-gold); box-shadow: 0 6px 24px rgba(242,193,78,.18); }
+body.official-season-1-1-1 .beta-header h1 { text-shadow: 0 2px 14px rgba(255,233,168,.6); }
+body.official-season-1-1-1 .rank-chip, body.official-season-1-1-1 .test-chip { background: #1c2c63; border-color: var(--xmas-gold); }
+body.official-season-1-1-1 .beta-nav button, body.official-season-1-1-1 .beta-header a, body.official-season-1-1-1 .test-actions button { background: #16224a; border-color: #4a5a95; }
+body.official-season-1-1-1 .beta-nav button:hover, body.official-season-1-1-1 .test-actions button:hover { background: #22305e; border-color: var(--xmas-gold); }
+body.official-season-1-1-1 .beta-modal-card, body.official-season-1-1-1 .modal-title-row { background: #101b3d; }
+body.official-season-1-1-1 .beta-card { background: #16224a; border-color: #4a5a95; }
+body.official-season-1-1-1 .lobby-mode-card, body.official-season-1-1-1 .lobby-character, body.official-season-1-1-1 .lobby-match-row button:not([data-lobby-leave]) { background: rgba(16,27,61,.94); }
+body.official-season-1-1-1 .lobby-mode-option { background: #22305e; }
+
+/* 정식 시즌 1-2 (12.29 – 1.30): Maroon's launch, 「챔피언의 링」 — maroon, gold and black. */
+html.official-season-1-2 { --ring-maroon: #800000; --ring-dark: #3a0606; --ring-black: #120808; }
+html.official-loading.official-season-1-2 .beta6-loading-screen { background: radial-gradient(circle at 50% 22%, #fff4d0 0, #f2c14e 6%, #800000 30%, #3a0606 62%, #0a0404 92%); }
+html.official-loading.official-season-1-2 .beta6-loading-shade { background: linear-gradient(transparent 35%, rgba(18,8,8,.94)); }
+html.official-loading.official-season-1-2 .beta6-loading-status strong { text-shadow: 0 3px 16px var(--ring-maroon); }
+body.official-season-1.official-season-1-2 { background: var(--ring-black); }
+body.official-season-1-2 .beta-header { background: linear-gradient(100deg, var(--ring-black), var(--ring-maroon) 75%, #6b4a10 150%); border-bottom: 3px solid var(--xmas-gold); }
+body.official-season-1-2 .rank-chip, body.official-season-1-2 .test-chip { background: var(--ring-maroon); border-color: var(--xmas-gold); }
+body.official-season-1-2 .beta-nav button, body.official-season-1-2 .beta-header a, body.official-season-1-2 .test-actions button { background: #2a0a0a; border-color: #8a3a2a; }
+body.official-season-1-2 .beta-nav button:hover, body.official-season-1-2 .test-actions button:hover { background: #4a0f0f; border-color: var(--xmas-gold); }
+body.official-season-1-2 .beta-modal-card, body.official-season-1-2 .modal-title-row { background: #1e0909; }
+body.official-season-1-2 .beta-card { background: #2a0a0a; border-color: #8a3a2a; }
+body.official-season-1-2 .lobby-mode-card, body.official-season-1-2 .lobby-character, body.official-season-1-2 .lobby-match-row button:not([data-lobby-leave]) { background: rgba(42,10,10,.94); }
+body.official-season-1-2 .lobby-mode-option { background: #4a0f0f; }

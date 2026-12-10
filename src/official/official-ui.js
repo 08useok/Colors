@@ -18,8 +18,10 @@ export function createOfficialUi({ state, save, title, content, toast, character
   let current = null, rankedPick = null;
   const rerender = () => { onChange(); current?.(); };
 
-  // Gadget rollout stage as shown to players, e.g. 「1-2 공개 · 12월 15일」 (dates in KST).
-  const stageLabel = s => s ? `${s.stage} 공개 · ${KST_DATE(s.at).getUTCMonth() + 1}월 ${KST_DATE(s.at).getUTCDate()}일` : '공개 예정';
+  // Gadget rollout stage as shown to players, e.g. 「2차 공개 · 12월 15일」 (dates in KST). Ordinals keep it apart from the
+  // season segments (정식 시즌 1-1-1, 정식 시즌 1-2); the internal stage ids ('1-2') stay as they are.
+  const stageName = s => `${P.GADGET_ROLLOUT.indexOf(s) + 1}차 공개`;
+  const stageLabel = s => s ? `${stageName(s)} · ${KST_DATE(s.at).getUTCMonth() + 1}월 ${KST_DATE(s.at).getUTCDate()}일` : '공개 예정';
   function gadgetRolloutHtml() {
     const next = testBuild ? null : P.nextGadgetStage(now());
     return next ? `<p>🧰 다음 가젯 공개: <strong>${stageLabel(next)}</strong> — ${next.characters.map(name).join(' · ')}</p>` : '';
@@ -220,7 +222,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     const rollout = P.applyGadgetRollout(state, now()), taken = [...rollout.refunded, ...rollout.locked];
     if (taken.length) {
       save();
-      const stages = [...new Set(taken.map(id => P.gadgetStage(id)?.stage).filter(Boolean))].sort().join(' · ');
+      const stages = [...new Set(taken.map(id => P.gadgetStage(id)).filter(Boolean))].sort((a, b) => a.at - b.at).map(stageName).join(' · ');
       setTimeout(() => toast(`가젯 ${taken.length}개가 공개 일정에 맞춰 잠겼어요${rollout.coins ? `. 코인 ${num(rollout.coins)}을 돌려드렸어요` : ''}. ${stages}에 다시 살 수 있어요.`), 1500);
     }
   }
