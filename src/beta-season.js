@@ -18,7 +18,8 @@ import { createSalmonPreview } from "./visuals/salmon-preview.js?v=4";
 import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
-import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=1";
+import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=2";
+import { SEASON_1_2, season12Active, themeNow } from "./official/season-theme.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
@@ -46,7 +47,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=79";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=80";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -85,6 +86,8 @@ const betaSearchParams = new URLSearchParams(location.search);
 // switch on with IS_OFFICIAL_SEASON. It always uses the current (beta8) code path.
 const IS_OFFICIAL_SEASON = document.documentElement.dataset.officialSeason === "1";
 const IS_OFFICIAL_TEST = IS_OFFICIAL_SEASON && document.documentElement.hasAttribute("data-official-test");
+// Season 1-2 Christmas Eve theme: dated on the test page (preview with ?xmasDate=), off on the public page until switched on.
+const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(themeNow({ test: IS_OFFICIAL_TEST, search: location.search }), { test: IS_OFFICIAL_TEST });
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(IS_OFFICIAL_TEST ? ["maroon"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
 const BETA_SEASON_ID = ["beta5", "beta6", "beta7", "beta8"].includes(requestedBetaSeason) ? requestedBetaSeason : "beta8";
@@ -511,6 +514,17 @@ if (IS_OFFICIAL_SEASON) {
     loading.querySelector("strong").textContent = "SEASON 1";
     loading.querySelector("b").textContent = "CHRISTMAS · OFFICIAL";
     loading.querySelector("span").textContent = "눈 내리는 크리스마스 광장으로 입장하는 중…";
+  }
+  // Stage 1-2 (12.15 – 12.28): Christmas Eve night look (official/season-theme.js).
+  if (OFFICIAL_THEME_1_2) {
+    document.documentElement.classList.add("official-season-1-2"); document.body.classList.add("official-season-1-2");
+    if (heading) heading.textContent = "정식 시즌 1-2";
+    if (tagline) tagline.textContent = `🌙 크리스마스 이브 · 정식 시즌 1-2 · 새 가젯: ${SEASON_1_2.gadgets.join("·")}`;
+    if (loading) {
+      loading.querySelector("strong").textContent = "SEASON 1-2";
+      loading.querySelector("b").textContent = "CHRISTMAS EVE · OFFICIAL";
+      loading.querySelector("span").textContent = "별빛 내리는 크리스마스 이브 광장으로 입장하는 중…";
+    }
   }
   beta6LoadingScreen?.setAttribute("aria-label", "정식 시즌 1 불러오는 중");
 }
@@ -1169,7 +1183,7 @@ function createBeta7AncientRuinDecor() {
 
 createBeta7AncientRuinDecor();
 // Official Season 1 is Christmas themed: trees, candy canes, presents and snow in the lobby spots.
-const seasonLobbyDecor = IS_OFFICIAL_SEASON ? createChristmasLobby(scene, map) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
+const seasonLobbyDecor = IS_OFFICIAL_SEASON ? createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_2 }) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
 const beta8LobbyRooms = IS_BETA8_TEST ? createBeta8LobbyRooms(map, solids) : null;
 const salmonPreview = IS_BETA8_TEST ? createSalmonPreview(map, solids, modelLoading.manager, canvas) : null;
 

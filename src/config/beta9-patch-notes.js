@@ -11,6 +11,11 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 날짜별 업데이트 기록(최신순). sections: new 신규 · system 시스템 · balance 밸런스 조정 · fix 버그 수정.
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
+    { date: '2026.12.10', sections: {
+      new: [
+        { target: '시즌 1-2 테마', scope: '정식 테스트판', text: '12월 15일부터 28일까지 로비가 크리스마스 이브의 밤으로 바뀝니다. 남색 밤하늘과 금빛 조명, 더 밝게 반짝이는 트리 전구와 별, 하늘의 별빛, 더 많은 눈이 함께하고, 상단 문구에 시즌 1-2와 새 가젯(살몬·그린·옐로)이 표시됩니다.' },
+      ],
+    } },
     { date: '2026.12.09', sections: {
       system: [
         { target: '캐릭터 이름', scope: '정식', text: '정식 시즌 1에서 모든 캐릭터 이름을 한글로 표시합니다. 캐릭터 카드·로비·경기 화면에서 레드·그린·블루처럼 보입니다.' },
