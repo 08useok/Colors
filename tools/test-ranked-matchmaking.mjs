@@ -102,7 +102,7 @@ const at = s => s * 1000;
   const u = unpackFighter(packFighter(f));
   assert.deepEqual(u, { ...f, x: 1.23, z: -5.68, hp: 4322 });
   const snap = { t: 12.5, f: [packFighter(f)], g: [[1, 2]], hot: { s: [40, 10], z: [[-8, 0, 'a'], [8, 0, 'contested']] },
-    ko: { r: 2, p: 'fighting', w: [1, 0], u: 0, s: 12, lw: 'a', lr: 'elimination', win: null }, gem: { ea: 3, eb: null, sp: 5, nx: 2 } };
+    ko: { r: 2, p: 'fighting', w: [1, 0], u: 0, s: 12, lw: 'a', lr: 'elimination', win: null }, gem: { ea: 3, eb: null, sp: 5, nx: 2 }, bw: [[3.5, -2]] };
   const v = viewSnapshot(snap, true);
   assert.deepEqual([v.fighters[0].x, v.fighters[0].z], [-1.23, 5.68]);
   assert.deepEqual(v.gems, [{ x: -1, z: -2 }]);
@@ -111,6 +111,8 @@ const at = s => s * 1000;
   assert.deepEqual(v.ko.wins, { a: 0, b: 1 }); assert.equal(v.ko.lastWinner, 'b');
   assert.deepEqual(v.gem.escape, { a: null, b: 3 });
   assert.equal(viewSnapshot(snap, false).hot.zones[0].owner, 'a');
+  assert.deepEqual(v.brokenWalls, [{ x: -3.5, z: 2 }], 'broken walls turn with the view');
+  assert.equal(viewSnapshot({ t: 0, f: [] }, false).brokenWalls, undefined);
   assert.equal(rankedServerUrl({ hostname: 'localhost' }), 'ws://localhost:8787/parties/colors-server/ranked');
   assert(rankedServerUrl({ hostname: 'example.com' }).startsWith('wss://'));
 }

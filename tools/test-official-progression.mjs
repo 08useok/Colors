@@ -59,7 +59,8 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
 }
 { // Gadget rollout: Crimson/Black/White open; 17 others in 6 stages, two weeks apart; locked = no buy/use; refund once.
   assert.deepEqual(P.GADGET_ROLLOUT.map(s => s.characters.length), [3, 3, 3, 3, 3, 2]);
-  assert.equal(new Set(P.GADGET_ROLLOUT.flatMap(s => s.characters).concat(P.GADGET_OPEN_FROM_START)).size, 20);
+  assert.equal(new Set(P.GADGET_ROLLOUT.flatMap(s => s.characters).concat(P.GADGET_OPEN_FROM_START)).size, 21);
+  assert(P.gadgetReleased('maroon', P.SEASON_START), 'Maroon launches with its gadget');
   assert.equal(P.GADGET_ROLLOUT[0].at, P.SEASON_START);
   assert(P.GADGET_ROLLOUT.every((s, i) => i === 0 || s.at - P.GADGET_ROLLOUT[i - 1].at === 14 * 86400e3));
   assert(P.GADGET_ROLLOUT.at(-1).at < P.SEASON_END);
@@ -87,6 +88,16 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.deepEqual(back.gadgetRefunds.map(r => [r.id, r.coins]), [['salmon', 1000]]); assert.deepEqual(back.gadgetsLegacy, ['gold']);
   assert.deepEqual(P.normalizeOfficial({ power: { gold: 9, red: 3 } }).gadgetsLegacy, ['gold']);
   assert.deepEqual(P.normalizeOfficial({ power: { gold: 9 }, gadgets: ['gold'] }).gadgetsLegacy, []);
+}
+{ // Maroon: 900 credits from 2026-12-29 00:00 KST on the public page, no challenge.
+  const s = fresh(); s.credits = 1000;
+  assert.equal(P.maroonReleased(P.MAROON_RELEASE_AT - 1), false); assert.equal(P.maroonReleased(P.MAROON_RELEASE_AT), true);
+  assert.deepEqual(P.buyMaroon(s, P.MAROON_RELEASE_AT - 1), { ok: false, reason: 'locked' });
+  assert.deepEqual(P.buyMaroon(s, P.MAROON_RELEASE_AT), { ok: true, cost: 900 });
+  assert.equal(s.credits, 100); assert(s.ownedCharacters.includes('maroon'));
+  assert.equal(P.buyMaroon(s, P.MAROON_RELEASE_AT).reason, 'owned');
+  assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).charactersBought, ['maroon']);
+  const t = fresh(); t.credits = 899; assert.equal(P.buyMaroon(t, P.MAROON_RELEASE_AT).reason, 'credits');
 }
 { // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
   assert.equal(P.CHARACTER_ROAD.reduce((a, s) => a + s.price, 0), 10000);

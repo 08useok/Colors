@@ -16,7 +16,8 @@ export function rankedServerUrl(loc = globalThis.location) {
 
 // ── Snapshot (host frame) → what one player sees ──────────────────────────
 // Snapshot: { t, f: [[seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge]], g: [[x, z]],
-//   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win } }
+//   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
+//   bw?: [[x, z]] } — bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
 const r2 = v => Math.round(v * 100) / 100;
 export function packFighter({ seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge }) {
   return [seat, r2(x), r2(z), r2(angle), Math.round(hp), Math.round(maxHp), dead ? 1 : 0, life | 0, gems | 0, r2(charge || 0), r2(transformCharge || 0)];
@@ -31,6 +32,7 @@ export function viewSnapshot(snap, flipped) {
     fighters: snap.f.map(unpackFighter).map(f => ({ ...f, ...point(f.x, f.z), angle: viewAngle(f.angle, flipped) })),
     gems: (snap.g || []).map(([x, z]) => point(x, z)),
   };
+  if (snap.bw) out.brokenWalls = snap.bw.map(([x, z]) => point(x, z));
   if (snap.gem) out.gem = { escape: viewScore({ a: snap.gem.ea, b: snap.gem.eb }, flipped), spawned: snap.gem.sp, nextIn: snap.gem.nx };
   if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner]) => ({ ...point(x, z), owner: viewTeam(owner, flipped) })) };
   if (snap.ko) out.ko = { round: snap.ko.r, phase: snap.ko.p, wins: viewScore({ a: snap.ko.w[0], b: snap.ko.w[1] }, flipped), untilIn: snap.ko.u, startedAgo: snap.ko.s,

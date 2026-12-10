@@ -48,18 +48,18 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=82";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=83";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired } from "./official/progression.js?v=14";
-import { createOfficialUi } from "./official/official-ui.js?v=16";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, maroonReleased } from "./official/progression.js?v=15";
+import { createOfficialUi } from "./official/official-ui.js?v=17";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=3";
-import { createRankedSession, packFighter } from "./official/ranked-net.js?v=1";
+import { createRankedSession, packFighter } from "./official/ranked-net.js?v=2";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -92,7 +92,9 @@ const IS_OFFICIAL_TEST = IS_OFFICIAL_SEASON && document.documentElement.hasAttri
 const OFFICIAL_THEME_NOW = themeNow({ test: IS_OFFICIAL_TEST, search: location.search });
 const OFFICIAL_THEME_1_1_1 = IS_OFFICIAL_SEASON && season111Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
-const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(IS_OFFICIAL_TEST ? ["maroon"] : [])]);
+// Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
+const MAROON_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || maroonReleased());
+const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
 const BETA_SEASON_ID = ["beta5", "beta6", "beta7", "beta8"].includes(requestedBetaSeason) ? requestedBetaSeason : "beta8";
 const HAS_BETA6_CONTENT = ["beta6", "beta7", "beta8"].includes(BETA_SEASON_ID);
@@ -112,7 +114,7 @@ if (BETA_SEASON_ID === "beta8") {
   applyBeta9Balance(BETA_CHARACTERS);
   Object.assign(BETA_CHARACTERS, structuredClone(BLACK_WHITE_CHARACTERS));
   if (IS_OFFICIAL_SEASON) applyOfficialBalance(BETA_CHARACTERS);
-  if (IS_OFFICIAL_TEST) BETA_CHARACTERS.maroon = structuredClone(MAROON);
+  if (MAROON_AVAILABLE) BETA_CHARACTERS.maroon = structuredClone(MAROON);
 }
 // Salmon's throw clip releases at 0.36 s; play it faster when the balance shortens throwWindup so the bobber leaves the hand on time.
 const attackMotionTimeScale = id => id === "salmon" ? SALMON_THROW.release / (BETA_CHARACTERS.salmon?.throwWindup || SALMON_THROW.release) : 1;
@@ -404,7 +406,8 @@ const BETA_STORAGE_KEY = betaAccount.storageKey;
 const officialTestSkinKey = BETA_STORAGE_KEY + ":test-skins";
 const CHARACTER_MODEL_VERSION = "86";
 const CHARACTERS = [
-  ...(IS_OFFICIAL_TEST ? [{ id: "maroon", name: "마룬", rarity: "hero", price: 0, color: 0x800000, testOnly: true }] : []),
+  // noBots: the public page keeps Maroon out of bot rosters until its bot AI is ready (the test page keeps it).
+  ...(MAROON_AVAILABLE ? [{ id: "maroon", name: "마룬", rarity: "hero", price: 0, color: 0x800000, noBots: !IS_OFFICIAL_TEST }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -662,7 +665,8 @@ function loadBetaState() {
       if (IS_OFFICIAL_TEST || acquired.includes(id)) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
       else state.ownedCharacters = state.ownedCharacters.filter(owned => owned !== id);
     }
-    if (IS_OFFICIAL_TEST) {
+    // 마룬: 테스트판은 무료, 공개판은 12/29부터 900크레딧으로 산 경우에만 보유한다(official.charactersBought).
+    if (IS_OFFICIAL_TEST || (MAROON_AVAILABLE && state.official.charactersBought.includes('maroon'))) {
       if (!state.ownedCharacters.includes('maroon')) state.ownedCharacters.push('maroon');
     } else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'maroon');
     if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
@@ -779,7 +783,6 @@ function officialActorData(player = false, id = betaState.selectedCharacter) {
   return data;
 }
 function startOfficialRanked(mode, id) {
-  if (id === "maroon") return;
   if (betaState.selectedCharacter !== id) selectCharacter(id);
   if (betaState.selectedCharacter !== id) return;
   if (rankedSession?.active) { showToast('경쟁전 경기가 이미 진행 중입니다.'); return; }
@@ -804,7 +807,7 @@ if (rankedQueueBox) {
   rankedQueueBox.querySelector('button').addEventListener('click', () => rankedSession.cancel());
   document.body.append(rankedQueueBox);
 }
-const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => !c.testOnly && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
+const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => c.id !== "maroon" && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
   status(text) { rankedQueueBox.hidden = !text; rankedQueueBox.querySelector('span').textContent = text ?? ''; canvas.dataset.rankedQueue = text ? 'waiting' : ''; },
   startOffline(mode, note) { if (note) showToast(note); startGoldRush(mode, false, true); },
   startMatch(match) {
@@ -850,6 +853,7 @@ function rankedHostSnapshot() {
     g: goldPickups.map(p => [Math.round(p.mesh.position.x * 100) / 100, Math.round(p.mesh.position.z * 100) / 100]),
   };
   const since = start => start == null ? null : now - start;
+  if (maroonBrokenWalls.length) snap.bw = maroonBrokenWalls.map(w => [Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100]);
   if (goldRushState.hotZone && hotZoneState) snap.hot = { s: [hotZoneState.score.a, hotZoneState.score.b], z: hotZoneState.zones.map(z => [z.x, z.z, z.owner]) };
   else if (goldRushState.mode === 'gemGrab') snap.gem = { ea: since(gemGrabState.escapeA), eb: since(gemGrabState.escapeB), sp: gemGrabState.spawnedGems, nx: gemGrabState.nextGemAt - now };
   if (goldRushState.mode === 'knockout' && knockoutMatch) { const k = knockoutMatch; snap.ko = { r: k.round, p: k.phase, w: [k.wins.a, k.wins.b], u: k.until - now, s: now - k.startedAt, lw: k.lastWinner, lr: k.lastReason ?? null, win: k.winner }; }
@@ -883,6 +887,7 @@ function rankedApplySnapshot(view) {
     else if (!f.dead && bot.dead && goldRushState.mode !== 'knockout') { bot.respawnAt = 0; bot.spawn.set(f.x, bot.spawn.y, f.z); }
     updateGoldRushHealthBar(bot.healthBar, bot.health, bot.maxHealth);
   }
+  if (view.brokenWalls) applyRankedBrokenWalls(view.brokenWalls);
   // Gems on the floor: rebuild when the host's list changes.
   const gems = view.gems, same = gems.length === goldPickups.length && gems.every((g, i) => Math.hypot(g.x - goldPickups[i].mesh.position.x, g.z - goldPickups[i].mesh.position.z) < .3);
   if (!same) { for (let i = goldPickups.length - 1; i >= 0; i--) removeGoldPickup(i); for (const g of gems) spawnGoldPickup(new THREE.Vector3(g.x, 0, g.z), true); }
@@ -1952,7 +1957,7 @@ const SEASON7_MODEL_SKINS = {
 };
 
 function getCharacterMotionSource(characterId, selectedSkinId = betaState.selectedSkins[characterId] || "") {
-  if (IS_OFFICIAL_TEST && characterId === "maroon") {
+  if (MAROON_AVAILABLE && characterId === "maroon") {
     const path = "./assets/3d/" + MAROON_MODEL + "?v=1";
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
@@ -2747,7 +2752,7 @@ function renderCharacters() {
       ${ultimate ? `<p><strong>궁극기 · ${ultimate.name}</strong><br>${ultimate.description}</p>` : ""}
       ${(IS_BETA5_TEST || HAS_BETA6_CONTENT) && BETA_CHARACTERS[character.id]?.special ? `<p><strong>특수 공격 · ${BETA_CHARACTERS[character.id].special.name}</strong><br>${BETA_CHARACTERS[character.id].special.description}</p>` : ""}
       <p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>
-      ${character.testOnly ? "<p><strong>가젯 · " + MAROON.gadget.name + "</strong><br>" + MAROON.gadget.summary + "</p>" : ""}
+      ${character.id === "maroon" ? "<p><strong>가젯 · " + MAROON.gadget.name + "</strong><br>" + MAROON.gadget.summary + "</p>" : ""}
       ${officialUi ? officialUi.powerHtml(character.id) : ""}
       <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       ${skinList}
@@ -8213,7 +8218,7 @@ function startBeta6BotCombat(carried = null) {
   }
   beta6Combat = createBeta6Combat(BETA_CHARACTERS, {
     allowRevives: goldRushState.mode !== "knockout",
-    breakWallsAt: IS_OFFICIAL_TEST && !goldRushState.ranked ? breakMaroonWallsAt : undefined,
+    breakWallsAt: MAROON_AVAILABLE ? matchBreakWallsAt : undefined,
     transforms: true,
     gadgets: IS_OFFICIAL_SEASON,
     seed: Math.floor(Math.random() * 0x7fffffff),
@@ -8562,7 +8567,7 @@ function createGoldRushBots() {
   const teamMode = ["soccer", "gemGrab", "chopWood", "knockout"].includes(goldRushState.mode);
   const botCount = teamMode ? 5 : 9;
   for (let i = 0; i < botCount; i += 1) {
-    const opponents = CHARACTERS.filter(c => c.id !== betaState.selectedCharacter);
+    const opponents = CHARACTERS.filter(c => c.id !== betaState.selectedCharacter && !c.noBots);
     // Official ranked with other people: bot i is the i-th other seat (my team first), as the server dealt them.
     const netSeat = teamMode ? rankedMatch?.botSeats[i] : null;
     const character = netSeat ? CHARACTERS.find(c => c.id === netSeat.charType) ?? opponents[i % opponents.length] : opponents[(i + beta6BotRotation) % opponents.length];
@@ -9038,7 +9043,7 @@ function drawMaroonPunch(event) {
 }
 
 function maroonBreakableWall(rect) {
-  if (!IS_OFFICIAL_TEST || rect.protected) return null;
+  if (!MAROON_AVAILABLE || rect.protected) return null;
   const layout = activeEventLayout;
   if (Math.abs(rect.x) + rect.width / 2 >= layout.halfWidth - .1 ||
     Math.abs(rect.z) + rect.depth / 2 >= layout.halfDepth - .1) return null;
@@ -9047,15 +9052,17 @@ function maroonBreakableWall(rect) {
   return rect;
 }
 
-function breakMaroonWallsAt(x, z, radius) {
+// Walls broken so far in this map (centers, this player's frame). The ranked host sends them in every snapshot.
+let maroonBrokenWalls = [];
+function removeBreakableWalls(match) {
   const geometry = getArenaSolids();
   const removed = new Set();
   for (let index = geometry.length - 1; index >= 0; index--) {
     const wall = geometry[index];
-    if (!(wall.destructible || wall.maroonBreakable) ||
-      Math.abs(x - wall.x) >= wall.halfW + radius || Math.abs(z - wall.z) >= wall.halfD + radius) continue;
+    if (!(wall.destructible || wall.maroonBreakable) || !match(wall)) continue;
     geometry.splice(index, 1);
     wall.mesh.visible = false;
+    maroonBrokenWalls.push({ x: wall.x, z: wall.z });
     if (wall.maroonBreakable) removed.add(wall.maroonBreakable);
   }
   if (removed.size && activeEventLayout) {
@@ -9063,6 +9070,23 @@ function breakMaroonWallsAt(x, z, radius) {
     activeEventLayout = { ...activeEventLayout, walls: activeEventLayout.walls.filter(wall => !removed.has(wall)) };
     canvas.dataset.eventMapWalls = String(activeEventLayout.walls.length);
   }
+}
+function breakMaroonWallsAt(x, z, radius) {
+  removeBreakableWalls(wall => Math.abs(x - wall.x) < wall.halfW + radius && Math.abs(z - wall.z) < wall.halfD + radius);
+}
+// Ranked guest: remove the walls the host broke (snapshot already turned to this player's view). Bots re-plan
+// because the layout changes identity.
+function applyRankedBrokenWalls(points) {
+  for (const p of points) {
+    if (maroonBrokenWalls.some(w => Math.abs(w.x - p.x) < .05 && Math.abs(w.z - p.z) < .05)) continue;
+    removeBreakableWalls(wall => Math.abs(wall.x - p.x) < .05 && Math.abs(wall.z - p.z) < .05);
+  }
+}
+// Engine hook for 3v3 matches. A ranked guest breaks walls only for its own Maroon's ultimate (so its dash is not
+// stopped while waiting for the host); every other broken wall comes from the host's snapshot.
+function matchBreakWallsAt(x, z, radius) {
+  if (rankedGuest() && !(beta6PlayerActor?.dash && Math.hypot(x - beta6PlayerActor.x, z - beta6PlayerActor.z) < .6)) return;
+  breakMaroonWallsAt(x, z, radius);
 }
 
 function clearEnginePractice() {
@@ -9077,7 +9101,7 @@ function syncEnginePractice() {
   if(!enginePractice) {
     const world=createBeta6Combat(BETA_CHARACTERS,{
       bounds:100,gadgets:IS_OFFICIAL_SEASON,
-      breakWallsAt: IS_OFFICIAL_TEST ? breakMaroonWallsAt : undefined,
+      breakWallsAt: MAROON_AVAILABLE ? breakMaroonWallsAt : undefined,
       blocked:(x,z,r=.1)=>groundHeightAt(x,z)<-5||getArenaSolids().some(s=>s.top>groundHeightAt(x,z)+.5&&Math.abs(x-s.x)<s.halfW+r&&Math.abs(z-s.z)<s.halfD+r),
       onEvent(event) {
         if (event.type === 'maroonPunch') drawMaroonPunch(event);
@@ -9705,6 +9729,7 @@ function prepareBetaEventMap(mode,plus) {
     geometry.push({x:r.x,z:r.z,halfW:r.width/2,halfD:r.depth/2,top:4.16,walkable:false,eventTerrain:true,mesh:m,maroonBreakable});
     applyBetaWallModel(m,r.width,2.6,r.depth,canvas);
   };
+  maroonBrokenWalls = [];
   activeEventLayout.walls.forEach(wall => addWall(wall, true));
   if(mode==="goldRush") for(const r of [{x:-20.3,z:0,width:.6,depth:40.6},{x:20.3,z:0,width:.6,depth:40.6},{x:0,z:-20.3,width:40,depth:.6},{x:0,z:20.3,width:40,depth:.6}])addWall(r);
   for(const r of activeEventLayout.lakes){
