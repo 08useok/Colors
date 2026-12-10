@@ -19,7 +19,7 @@ export const powerOf = (official, id) => clampPower(official?.power?.[id]);
 export const nextPowerCost = (official, id) => powerOf(official, id) >= POWER_MAX ? null : POWER_UPGRADE_COSTS[powerOf(official, id) - 1];
 // Beta Champions winner reward (Crimson, decided 11.29): during Official Season 1 everyone who has Crimson uses its
 // gadget from power 1 without buying it. After the season it is bought at power 7 like every other gadget.
-// Official Season 1 runs 14 weeks (12.01 decision: gadgets 1-1 … 1-7 every two weeks): 2026-12-01 00:00 KST to
+// Official Season 1 runs 14 weeks (12.01 decision: gadget releases every two weeks): 2026-12-01 00:00 KST to
 // 2027-03-09 00:00 KST (last day 03-08). Nothing ends the battle pass or ranked by date yet; ranked resets by RANKED_SEASON.
 export const SEASON_START = Date.parse('2026-12-01T00:00:00+09:00');
 export const SEASON_END = Date.parse('2027-03-09T00:00:00+09:00');
@@ -27,7 +27,9 @@ export const EARLY_GADGET = Object.freeze({ character: 'crimson', until: SEASON_
 export const gadgetEarly = (id, now = Date.now()) => id === EARLY_GADGET.character && now < EARLY_GADGET.until;
 export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadgets?.includes(id) || gadgetEarly(id, now);
 // ── Gadget rollout (12.01) ──────────────────────────────────────────────────
-// The public Official Season 1 opens gadgets by character rank: three every two weeks at 00:00 KST (1-6 has two).
+// The public Official Season 1 opens gadgets by character rank: three every two weeks at 00:00 KST (the 6th has two).
+// Players see the stages as 「1차 공개」 … 「6차 공개」 (12.10, so they do not read like season segments such as
+// 정식 시즌 1-2); the stage ids '1-1' … '1-6' below are internal.
 // Crimson (Champions reward), Black and White are open from the start. New characters launch with their gadget:
 // add each one (e.g. Maroon) to GADGET_OPEN_FROM_START. Characters on neither list count as open.
 // The test page (official.html) opens everything (`allOpen`). Opening is computed from the clock, not stored.
