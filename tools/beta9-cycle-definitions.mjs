@@ -6,11 +6,13 @@ import {applyBeta8Balance} from '../src/config/beta8-balance.js';
 import {applyBeta9Balance} from '../src/config/beta9-balance.js';
 import {RASPBERRY_CHARACTER} from '../src/config/raspberry.js';
 import {BETA_ATTACK_MOTIONS} from '../src/config/beta-attack-motion.js';
+import {MAROON} from '../src/config/maroon.js';
 import {BETA_ULTIMATE_MOTIONS} from '../src/config/beta-ultimate-motion.js';
 export function season9CycleConfig(){
   const config=applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(BETA_CHARACTERS)));
   config.raspberry=structuredClone(RASPBERRY_CHARACTER);
   config.raspberry.attackWindup=BETA_ATTACK_MOTIONS.raspberry?.release??0;
   config.raspberry.ultimate.motionWindup=BETA_ULTIMATE_MOTIONS.raspberry?.release??0;
+  config.maroon=structuredClone(MAROON); // 정식 테스트판 마룬(꼬리잡기 옐로 → 마룬 → 아이보리)
   return config;
 }

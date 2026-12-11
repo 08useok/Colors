@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const root=new URL('../',import.meta.url);
-const names={red:'레드',blue:'블루',orange:'오렌지',mint:'민트',cyan:'시안',pink:'핑크',purple:'퍼플',chartreuse:'샤르트뢰즈',yellow:'옐로',ivory:'아이보리',salmon:'살몬',gold:'골드',green:'그린',azure:'애저',lavender:'라벤더',crimson:'크림슨',crystal:'크리스탈'};
+const names={red:'레드',blue:'블루',orange:'오렌지',mint:'민트',cyan:'시안',pink:'핑크',purple:'퍼플',chartreuse:'샤르트뢰즈',yellow:'옐로',maroon:'마룬',ivory:'아이보리',salmon:'살몬',gold:'골드',green:'그린',azure:'애저',lavender:'라벤더',crimson:'크림슨',crystal:'크리스탈'};
 export function writeCounterReport(r){
  const advantaged=r.audit.filter(row=>row.targetWinResult.score>.5).length;
  const perPair=r.games/r.pairs;

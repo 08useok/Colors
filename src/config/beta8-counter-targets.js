@@ -2,7 +2,8 @@
 // Crystal counters tanks; use Purple instead of Crimson as its target counter.
 export const BETA8_COUNTER_CYCLE = [
   // Season 9 (2026-11-02): Raspberry joins between Chartreuse and Yellow.
-  'red', 'chartreuse', 'raspberry', 'yellow', 'ivory', 'salmon', 'gold', 'green', 'azure',
+  // Official 1-2 (2026-12-11): Maroon joins between Yellow and Ivory.
+  'red', 'chartreuse', 'raspberry', 'yellow', 'maroon', 'ivory', 'salmon', 'gold', 'green', 'azure',
   'lavender', 'crimson', 'blue', 'orange', 'mint', 'cyan', 'pink', 'purple', 'crystal',
 ];
 export const BETA8_COUNTER_TARGETS = BETA8_COUNTER_CYCLE.map((id,index,cycle)=>({
