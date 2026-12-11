@@ -41,14 +41,14 @@ export function viewSnapshot(snap, flipped) {
 }
 // Positions and actions flip the same way in both directions (turning 180° twice is the identity).
 export const viewInput = (input, flipped) => ({ ...input, ...viewPoint(input.x, input.z, flipped), angle: viewAngle(input.angle, flipped),
-  ...(input.bw ? { bw: input.bw.map(([x, z]) => { const p = viewPoint(x, z, flipped); return [p.x, p.z]; }) } : {}) });
-// Walls a guest's Maroon broke on the guest's screen (input.bw, host frame). The host breaks one too only when it
-// comes from a Maroon whose ultimate started at most MAROON_WALL_REPORT_SECONDS ago, within MAROON_WALL_REPORT_RANGE
-// tiles of that fighter (the ultimate travels 7 tiles), and only if it is a breakable wall on the host's map.
-export const MAROON_WALL_REPORT_SECONDS = 4;
+  ...(input.bw ? { bw: input.bw.map(([x, z, seq]) => { const p = viewPoint(x, z, flipped); return [p.x, p.z, seq]; }) } : {}) });
+// Walls a guest's Maroon broke on the guest's screen (input.bw: [x, z, seq] in host frame, seq = which of that
+// guest's ultimates broke it; the guest sends the same seq with its 'cast' action). The host breaks one too only for
+// a Maroon whose cast with that seq it has received, within MAROON_WALL_REPORT_RANGE tiles of where that cast began
+// (the ultimate travels 7 tiles), and only if it is a breakable wall on the host's map. No clock limit: a slow guest
+// may take many seconds to finish the dash (12.11). distance is Infinity when the cast is unknown.
 export const MAROON_WALL_REPORT_RANGE = 9;
-export const acceptGuestWallBreak = ({ characterId, castAgo, distance }) => characterId === 'maroon'
-  && castAgo >= 0 && castAgo <= MAROON_WALL_REPORT_SECONDS && distance <= MAROON_WALL_REPORT_RANGE;
+export const acceptGuestWallBreak = ({ characterId, distance }) => characterId === 'maroon' && distance <= MAROON_WALL_REPORT_RANGE;
 export const viewAction = (action, flipped) => ({ ...action, angle: action.angle == null ? null : viewAngle(action.angle, flipped), point: action.point ? viewPoint(action.point.x, action.point.z, flipped) : null });
 
 // ── Session ───────────────────────────────────────────────────────────────
@@ -56,7 +56,8 @@ export const viewAction = (action, flipped) => ({ ...action, angle: action.angle
 //   startMatch({ mode, mapId, seed, seats, mySeat, botSeats, role, flipped })  start the ranked match on the page
 //   startOffline(mode)            no server / nobody else: today's bot match
 //   hostSnapshot()                host: snapshot in host frame (see above)
-//   guestInput()                  guest: { x, z, angle, dead, life, bw? } in the guest's own frame (bw: walls its Maroon broke)
+//   guestInput()                  guest: { x, z, angle, dead, life, bw? } in the guest's own frame (bw: walls its Maroon broke
+//                                 and the host has not confirmed yet, as [x, z, seq])
 //   applySnapshot(view)           guest: view = viewSnapshot(...)
 //   applyInput(seat, input)       host: a guest's position (host frame)
 //   remoteAction(seat, action)    host: run a guest's action on its fighter; guest: show another fighter's action

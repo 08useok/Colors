@@ -12,6 +12,9 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
     { date: '2026.12.11', sections: {
+      fix: [
+        { target: '마룬 · 경쟁전', scope: '정식 테스트판', text: '경쟁전에서 화면이 느리게 움직이는 게스트 플레이어의 마룬이 궁극기로 벽을 부수면, 그 벽이 다른 플레이어 화면에는 남아 경기 끝까지 서로 달라지던 문제를 수정했습니다. 다른 플레이어 화면에서 인정되지 않은 벽은 잠시 뒤 다시 세워져 모든 화면이 같아집니다.' },
+      ],
       balance: [
         { target: '마룬', dir: 'buff', scope: '정식 테스트판', text: '일반 공격 「카운터 원투」의 타격당 피해가 늘어 두 번 모두 맞히면 4,000 피해를 줍니다.', lines: [['카운터 원투 피해 (타격당)', '900', '2,000']] },
       ],

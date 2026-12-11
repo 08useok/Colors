@@ -114,17 +114,18 @@ const at = s => s * 1000;
   assert.deepEqual(v.brokenWalls, [{ x: -3.5, z: 2 }], 'broken walls turn with the view');
   assert.equal(viewSnapshot({ t: 0, f: [] }, false).brokenWalls, undefined);
   // A guest's own wall breaks travel to the host in host frame (team b sees the field turned 180°).
-  const input = viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2], [-1, 4]] }, true);
-  assert.deepEqual(input.bw, [[-3.5, 2], [1, -4]]);
-  assert.deepEqual(viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2]] }, false).bw, [[3.5, -2]]);
+  const input = viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2, 1], [-1, 4, 2]] }, true);
+  assert.deepEqual(input.bw, [[-3.5, 2, 1], [1, -4, 2]], 'positions turn, the ultimate number stays');
+  assert.deepEqual(viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2, 3]] }, false).bw, [[3.5, -2, 3]]);
+  assert.equal(viewAction({ kind: 'cast', angle: 0, point: { x: 1, z: 1 }, seq: 4 }, true).seq, 4, 'the cast carries its number');
   assert.equal('bw' in viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0 }, true), false);
-  // The host accepts a report only from a Maroon that cast its ultimate recently, near that fighter.
-  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 1.5, distance: 6 }), true);
-  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 4, distance: 9 }), true);
-  assert.equal(acceptGuestWallBreak({ characterId: 'red', castAgo: 1, distance: 1 }), false, 'only Maroon breaks walls');
-  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: Infinity, distance: 1 }), false, 'no ultimate cast');
-  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 4.5, distance: 1 }), false, 'too long after the cast');
-  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 1, distance: 12 }), false, 'too far from the fighter');
+  // The host accepts a report from a Maroon for an ultimate it received, near where that ultimate began, at any time.
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', distance: 6 }), true);
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', distance: 9 }), true);
+  assert.equal(acceptGuestWallBreak({ characterId: 'red', distance: 1 }), false, 'only Maroon breaks walls');
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', distance: Infinity }), false, 'cast not received (yet)');
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', distance: 12 }), false, 'too far from where the ultimate began');
+  assert.equal('MAROON_WALL_REPORT_SECONDS' in await import('../src/official/ranked-net.js'), false, 'no clock limit (a slow guest)');
   assert.equal(rankedServerUrl({ hostname: 'localhost' }), 'ws://localhost:8787/parties/colors-server/ranked');
   assert(rankedServerUrl({ hostname: 'example.com' }).startsWith('wss://'));
 }

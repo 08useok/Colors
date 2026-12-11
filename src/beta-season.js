@@ -48,7 +48,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=85";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=86";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -59,7 +59,7 @@ import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champi
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=3";
-import { createRankedSession, packFighter, acceptGuestWallBreak } from "./official/ranked-net.js?v=3";
+import { createRankedSession, packFighter, acceptGuestWallBreak } from "./official/ranked-net.js?v=4";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -820,7 +820,7 @@ const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACT
   },
   hostSnapshot: rankedHostSnapshot,
   guestInput: () => ({ x: player.position.x, z: player.position.z, angle: Math.PI / 2 - player.rotation.y, dead: goldRushState.dead, life: rankedLife,
-    ...(rankedGuestBrokenWalls.length ? { bw: rankedGuestBrokenWalls.map(w => [Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100]) } : {}) }),
+    ...(rankedGuestBrokenWalls.length ? { bw: rankedGuestBrokenWalls.map(w => [Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, w.seq]) } : {}) }),
   applySnapshot: rankedApplySnapshot,
   applyInput(seat, input) {
     const bot = rankedBot(seat); if (!bot?.netHuman) return;
@@ -893,6 +893,7 @@ function rankedApplySnapshot(view) {
     updateGoldRushHealthBar(bot.healthBar, bot.health, bot.maxHealth);
   }
   if (view.brokenWalls) applyRankedBrokenWalls(view.brokenWalls);
+  rankedReconcileGuestWalls(view.brokenWalls ?? []);
   // Gems on the floor: rebuild when the host's list changes.
   const gems = view.gems, same = gems.length === goldPickups.length && gems.every((g, i) => Math.hypot(g.x - goldPickups[i].mesh.position.x, g.z - goldPickups[i].mesh.position.z) < .3);
   if (!same) { for (let i = goldPickups.length - 1; i >= 0; i--) removeGoldPickup(i); for (const g of gems) spawnGoldPickup(new THREE.Vector3(g.x, 0, g.z), true); }
@@ -929,7 +930,8 @@ function rankedRemoteAction(seat, action) {
   if (action.kind === 'fire') { actor.ammo = Math.max(actor.ammo, 1); actor.next = Math.min(actor.next, world.time); if (guest) actor.lockUntil = 0; world.fire(actor, target, angle); }
   else if (action.kind === 'cast') {
     if (guest) actor.charge = Math.max(actor.charge, actor.u?.chargeRequired ?? 0);
-    else bot.maroonCastAt = clock.elapsedTime; // host: when this guest's ultimate started (checks its wall reports)
+    // Host: where this guest's Maroon ultimate number `seq` began, to check its wall reports.
+    else if (action.seq != null) (bot.maroonCasts ??= new Map()).set(action.seq, { x: actor.x, z: actor.z });
     world.cast(actor, target, { angle, point });
   }
   else if (action.kind === 'gadget') { if (guest) actor.gadgetReadyAt = 0; world.gadget(actor, { angle }); }
@@ -7950,7 +7952,8 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
   if (beta6Combat !== world) return;
   if (fired) {
-    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: ultimate ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z } });
+    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: ultimate ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
+      ...(ultimate && actor.id === "maroon" ? { seq: ++rankedMaroonSeq } : {}) });
     if (actor.id !== "salmon" || ultimate || actor.attackCount > attackCountBefore) startModelAttackMotion(IS_BETA8_TEST && ultimate ? actor.id + "Ultimate" : actor.id);
     player.rotation.y = Math.PI / 2 - actor.angle;
     attackComboState.textContent = ultimate ? actor.u.name : actor.d.basicAttack.name;
@@ -9063,17 +9066,19 @@ function maroonBreakableWall(rect) {
 
 // Walls broken so far in this map (centers, this player's frame). The ranked host sends them in every snapshot.
 let maroonBrokenWalls = [];
-// Ranked guest: the walls this player's own Maroon broke, sent to the host with every input until the map ends.
-let rankedGuestBrokenWalls = [];
+// Ranked guest: walls this player's own Maroon broke that the host has not confirmed yet ({ x, z, seq, wall, at }),
+// sent with every input; rankedMaroonSeq numbers this player's Maroon ultimates (sent with each 'cast').
+let rankedGuestBrokenWalls = [], rankedMaroonSeq = 0;
 function removeBreakableWalls(match) {
   const geometry = getArenaSolids();
-  const removed = new Set();
+  const removed = new Set(), walls = [];
   for (let index = geometry.length - 1; index >= 0; index--) {
     const wall = geometry[index];
     if (!(wall.destructible || wall.maroonBreakable) || !match(wall)) continue;
     geometry.splice(index, 1);
     wall.mesh.visible = false;
     maroonBrokenWalls.push({ x: wall.x, z: wall.z });
+    walls.push(wall);
     if (wall.maroonBreakable) removed.add(wall.maroonBreakable);
   }
   if (removed.size && activeEventLayout) {
@@ -9081,9 +9086,35 @@ function removeBreakableWalls(match) {
     activeEventLayout = { ...activeEventLayout, walls: activeEventLayout.walls.filter(wall => !removed.has(wall)) };
     canvas.dataset.eventMapWalls = String(activeEventLayout.walls.length);
   }
+  return walls;
 }
 function breakMaroonWallsAt(x, z, radius) {
-  removeBreakableWalls(wall => Math.abs(x - wall.x) < wall.halfW + radius && Math.abs(z - wall.z) < wall.halfD + radius);
+  return removeBreakableWalls(wall => Math.abs(x - wall.x) < wall.halfW + radius && Math.abs(z - wall.z) < wall.halfD + radius);
+}
+// Ranked guest: put back a wall this player's Maroon broke but the host never confirmed (see rankedReconcileGuestWalls).
+function restoreBreakableWall(wall) {
+  const geometry = getArenaSolids();
+  if (!geometry.includes(wall)) geometry.push(wall);
+  wall.mesh.visible = true;
+  maroonBrokenWalls = maroonBrokenWalls.filter(w => !(Math.abs(w.x - wall.x) < .05 && Math.abs(w.z - wall.z) < .05));
+  if (wall.maroonBreakable && activeEventLayout && !activeEventLayout.walls.includes(wall.maroonBreakable)) {
+    activeEventLayout = { ...activeEventLayout, walls: [...activeEventLayout.walls, wall.maroonBreakable] };
+    canvas.dataset.eventMapWalls = String(activeEventLayout.walls.length);
+  }
+}
+// Ranked guest, every snapshot: own wall breaks that appear in the host's bw are confirmed; one still missing
+// MAROON_WALL_CONFIRM_MS (real time) after it broke here is put back, so this screen follows the host again.
+// A wall is not put back while this player's fighter stands in it (tried again on the next snapshot).
+const MAROON_WALL_CONFIRM_MS = 4000;
+function rankedReconcileGuestWalls(hostWalls, now = performance.now()) {
+  rankedGuestBrokenWalls = rankedGuestBrokenWalls.filter(entry => {
+    if (hostWalls.some(p => Math.abs(p.x - entry.x) < .05 && Math.abs(p.z - entry.z) < .05)) return false;
+    if (now - entry.at < MAROON_WALL_CONFIRM_MS) return true;
+    const a = beta6PlayerActor, w = entry.wall;
+    if (a && Math.abs(a.x - w.x) < w.halfW + .6 && Math.abs(a.z - w.z) < w.halfD + .6) return true;
+    restoreBreakableWall(w);
+    return false;
+  });
 }
 // Ranked guest: remove the walls the host broke (snapshot already turned to this player's view). Bots re-plan
 // because the layout changes identity.
@@ -9097,9 +9128,8 @@ function applyRankedBrokenWalls(points) {
 // stopped while waiting for the host); every other broken wall comes from the host's snapshot.
 function matchBreakWallsAt(x, z, radius) {
   if (rankedGuest() && !(beta6PlayerActor?.dash && Math.hypot(x - beta6PlayerActor.x, z - beta6PlayerActor.z) < .6)) return;
-  const before = maroonBrokenWalls.length;
-  breakMaroonWallsAt(x, z, radius);
-  if (rankedGuest()) rankedGuestBrokenWalls.push(...maroonBrokenWalls.slice(before));
+  const walls = breakMaroonWallsAt(x, z, radius);
+  if (rankedGuest()) for (const wall of walls) rankedGuestBrokenWalls.push({ x: wall.x, z: wall.z, seq: rankedMaroonSeq, wall, at: performance.now() });
 }
 // Ranked host: walls a guest's Maroon broke on the guest's screen (host frame). The host's copy of that fighter
 // follows the guest's reported position, so its own dash can end before reaching them; accept checked reports and
@@ -9107,9 +9137,10 @@ function matchBreakWallsAt(x, z, radius) {
 function rankedAcceptGuestWalls(seat, points) {
   const bot = rankedBot(seat), actor = bot?.combatActor;
   if (!rankedHost() || !actor || !goldRushState.active || goldRushState.ended) return;
-  for (const [x, z] of points) {
+  for (const [x, z, seq] of points) {
     if (maroonBrokenWalls.some(w => Math.abs(w.x - x) < .05 && Math.abs(w.z - z) < .05)) continue;
-    if (!acceptGuestWallBreak({ characterId: actor.id, castAgo: clock.elapsedTime - (bot.maroonCastAt ?? -Infinity), distance: Math.hypot(x - actor.x, z - actor.z) })) continue;
+    const origin = bot.maroonCasts?.get(seq);
+    if (!acceptGuestWallBreak({ characterId: actor.id, distance: origin ? Math.hypot(x - origin.x, z - origin.z) : Infinity })) continue;
     removeBreakableWalls(wall => !!wall.maroonBreakable && Math.abs(wall.x - x) < .05 && Math.abs(wall.z - z) < .05);
   }
 }
