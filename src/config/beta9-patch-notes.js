@@ -11,6 +11,11 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 날짜별 업데이트 기록(최신순). sections: new 신규 · system 시스템 · balance 밸런스 조정 · fix 버그 수정.
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
+    { date: '2026.12.11', sections: {
+      fix: [
+        { target: '마룬 · 경쟁전', scope: '정식 테스트판', text: '경쟁전에서 게스트 플레이어의 마룬이 궁극기로 부순 벽이 그 플레이어 화면에서만 사라지고 다른 플레이어 화면에는 남아 있던 문제를 수정했습니다. 이제 누가 부숴도 모든 플레이어 화면에서 같은 벽이 사라집니다.' },
+      ],
+    } },
     { date: '2026.12.10', sections: {
       system: [
         { target: '마룬 · 경쟁전', scope: '정식 테스트판', text: '정식 테스트판 경쟁전에서 마룬을 쓸 수 있습니다. 궁극기 「챔피언의 라운드」가 부순 벽은 경쟁전의 모든 플레이어 화면에서 똑같이 사라지고, 봇도 사라진 벽을 지나 길을 찾습니다.' },

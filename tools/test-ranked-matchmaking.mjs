@@ -3,7 +3,7 @@
 // Run: node tools/test-ranked-matchmaking.mjs
 import assert from 'node:assert/strict';
 import * as M from '../src/official/ranked-match.js';
-import { createRankedSession, viewSnapshot, viewInput, viewAction, packFighter, unpackFighter, rankedServerUrl } from '../src/official/ranked-net.js';
+import { createRankedSession, viewSnapshot, viewInput, viewAction, packFighter, unpackFighter, rankedServerUrl, acceptGuestWallBreak } from '../src/official/ranked-net.js';
 
 const R = M.RANKED_QUEUE_RULES;
 const at = s => s * 1000;
@@ -113,6 +113,18 @@ const at = s => s * 1000;
   assert.equal(viewSnapshot(snap, false).hot.zones[0].owner, 'a');
   assert.deepEqual(v.brokenWalls, [{ x: -3.5, z: 2 }], 'broken walls turn with the view');
   assert.equal(viewSnapshot({ t: 0, f: [] }, false).brokenWalls, undefined);
+  // A guest's own wall breaks travel to the host in host frame (team b sees the field turned 180°).
+  const input = viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2], [-1, 4]] }, true);
+  assert.deepEqual(input.bw, [[-3.5, 2], [1, -4]]);
+  assert.deepEqual(viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0, bw: [[3.5, -2]] }, false).bw, [[3.5, -2]]);
+  assert.equal('bw' in viewInput({ x: 1, z: 2, angle: 0, dead: false, life: 0 }, true), false);
+  // The host accepts a report only from a Maroon that cast its ultimate recently, near that fighter.
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 1.5, distance: 6 }), true);
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 4, distance: 9 }), true);
+  assert.equal(acceptGuestWallBreak({ characterId: 'red', castAgo: 1, distance: 1 }), false, 'only Maroon breaks walls');
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: Infinity, distance: 1 }), false, 'no ultimate cast');
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 4.5, distance: 1 }), false, 'too long after the cast');
+  assert.equal(acceptGuestWallBreak({ characterId: 'maroon', castAgo: 1, distance: 12 }), false, 'too far from the fighter');
   assert.equal(rankedServerUrl({ hostname: 'localhost' }), 'ws://localhost:8787/parties/colors-server/ranked');
   assert(rankedServerUrl({ hostname: 'example.com' }).startsWith('wss://'));
 }

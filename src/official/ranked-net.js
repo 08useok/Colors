@@ -40,7 +40,15 @@ export function viewSnapshot(snap, flipped) {
   return out;
 }
 // Positions and actions flip the same way in both directions (turning 180° twice is the identity).
-export const viewInput = (input, flipped) => ({ ...input, ...viewPoint(input.x, input.z, flipped), angle: viewAngle(input.angle, flipped) });
+export const viewInput = (input, flipped) => ({ ...input, ...viewPoint(input.x, input.z, flipped), angle: viewAngle(input.angle, flipped),
+  ...(input.bw ? { bw: input.bw.map(([x, z]) => { const p = viewPoint(x, z, flipped); return [p.x, p.z]; }) } : {}) });
+// Walls a guest's Maroon broke on the guest's screen (input.bw, host frame). The host breaks one too only when it
+// comes from a Maroon whose ultimate started at most MAROON_WALL_REPORT_SECONDS ago, within MAROON_WALL_REPORT_RANGE
+// tiles of that fighter (the ultimate travels 7 tiles), and only if it is a breakable wall on the host's map.
+export const MAROON_WALL_REPORT_SECONDS = 4;
+export const MAROON_WALL_REPORT_RANGE = 9;
+export const acceptGuestWallBreak = ({ characterId, castAgo, distance }) => characterId === 'maroon'
+  && castAgo >= 0 && castAgo <= MAROON_WALL_REPORT_SECONDS && distance <= MAROON_WALL_REPORT_RANGE;
 export const viewAction = (action, flipped) => ({ ...action, angle: action.angle == null ? null : viewAngle(action.angle, flipped), point: action.point ? viewPoint(action.point.x, action.point.z, flipped) : null });
 
 // ── Session ───────────────────────────────────────────────────────────────
@@ -48,7 +56,7 @@ export const viewAction = (action, flipped) => ({ ...action, angle: action.angle
 //   startMatch({ mode, mapId, seed, seats, mySeat, botSeats, role, flipped })  start the ranked match on the page
 //   startOffline(mode)            no server / nobody else: today's bot match
 //   hostSnapshot()                host: snapshot in host frame (see above)
-//   guestInput()                  guest: { x, z, angle, dead, life } in the guest's own frame
+//   guestInput()                  guest: { x, z, angle, dead, life, bw? } in the guest's own frame (bw: walls its Maroon broke)
 //   applySnapshot(view)           guest: view = viewSnapshot(...)
 //   applyInput(seat, input)       host: a guest's position (host frame)
 //   remoteAction(seat, action)    host: run a guest's action on its fighter; guest: show another fighter's action

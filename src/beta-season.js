@@ -48,7 +48,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=83";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=84";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -59,7 +59,7 @@ import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champi
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=3";
-import { createRankedSession, packFighter } from "./official/ranked-net.js?v=2";
+import { createRankedSession, packFighter, acceptGuestWallBreak } from "./official/ranked-net.js?v=3";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -819,9 +819,14 @@ const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACT
     showToast(`경쟁전 매칭 완료 · ${match.seats.filter(s => s.playerId).length}명 + 봇 ${match.seats.filter(s => !s.playerId).length} · ${match.myTeam === 'a' ? 'BLUE' : 'RED'} 팀`);
   },
   hostSnapshot: rankedHostSnapshot,
-  guestInput: () => ({ x: player.position.x, z: player.position.z, angle: Math.PI / 2 - player.rotation.y, dead: goldRushState.dead, life: rankedLife }),
+  guestInput: () => ({ x: player.position.x, z: player.position.z, angle: Math.PI / 2 - player.rotation.y, dead: goldRushState.dead, life: rankedLife,
+    ...(rankedGuestBrokenWalls.length ? { bw: rankedGuestBrokenWalls.map(w => [Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100]) } : {}) }),
   applySnapshot: rankedApplySnapshot,
-  applyInput(seat, input) { const bot = rankedBot(seat); if (bot?.netHuman && (input.life | 0) >= (bot.netLife | 0)) rankedInputs.set(seat, input); },
+  applyInput(seat, input) {
+    const bot = rankedBot(seat); if (!bot?.netHuman) return;
+    if ((input.life | 0) >= (bot.netLife | 0)) rankedInputs.set(seat, input);
+    if (input.bw) rankedAcceptGuestWalls(seat, input.bw);
+  },
   remoteAction: rankedRemoteAction,
   seatLeft(seat) {
     const bot = rankedBot(seat); if (!bot) return;
@@ -922,7 +927,11 @@ function rankedRemoteAction(seat, action) {
   const target = { x: point.x, z: point.z, vx: 0, vz: 0, hp: 1 };
   // The sender's own engine already checked ammo and cooldowns; a guest's copy must always play.
   if (action.kind === 'fire') { actor.ammo = Math.max(actor.ammo, 1); actor.next = Math.min(actor.next, world.time); if (guest) actor.lockUntil = 0; world.fire(actor, target, angle); }
-  else if (action.kind === 'cast') { if (guest) actor.charge = Math.max(actor.charge, actor.u?.chargeRequired ?? 0); world.cast(actor, target, { angle, point }); }
+  else if (action.kind === 'cast') {
+    if (guest) actor.charge = Math.max(actor.charge, actor.u?.chargeRequired ?? 0);
+    else bot.maroonCastAt = clock.elapsedTime; // host: when this guest's ultimate started (checks its wall reports)
+    world.cast(actor, target, { angle, point });
+  }
   else if (action.kind === 'gadget') { if (guest) actor.gadgetReadyAt = 0; world.gadget(actor, { angle }); }
   else if (action.kind === 'transform') { if (guest) actor.transformCharge = 1; world.transform(actor); }
   for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
@@ -9054,6 +9063,8 @@ function maroonBreakableWall(rect) {
 
 // Walls broken so far in this map (centers, this player's frame). The ranked host sends them in every snapshot.
 let maroonBrokenWalls = [];
+// Ranked guest: the walls this player's own Maroon broke, sent to the host with every input until the map ends.
+let rankedGuestBrokenWalls = [];
 function removeBreakableWalls(match) {
   const geometry = getArenaSolids();
   const removed = new Set();
@@ -9086,7 +9097,21 @@ function applyRankedBrokenWalls(points) {
 // stopped while waiting for the host); every other broken wall comes from the host's snapshot.
 function matchBreakWallsAt(x, z, radius) {
   if (rankedGuest() && !(beta6PlayerActor?.dash && Math.hypot(x - beta6PlayerActor.x, z - beta6PlayerActor.z) < .6)) return;
+  const before = maroonBrokenWalls.length;
   breakMaroonWallsAt(x, z, radius);
+  if (rankedGuest()) rankedGuestBrokenWalls.push(...maroonBrokenWalls.slice(before));
+}
+// Ranked host: walls a guest's Maroon broke on the guest's screen (host frame). The host's copy of that fighter
+// follows the guest's reported position, so its own dash can end before reaching them; accept checked reports and
+// break the same walls here so the next snapshot (bw) carries them to every player.
+function rankedAcceptGuestWalls(seat, points) {
+  const bot = rankedBot(seat), actor = bot?.combatActor;
+  if (!rankedHost() || !actor || !goldRushState.active || goldRushState.ended) return;
+  for (const [x, z] of points) {
+    if (maroonBrokenWalls.some(w => Math.abs(w.x - x) < .05 && Math.abs(w.z - z) < .05)) continue;
+    if (!acceptGuestWallBreak({ characterId: actor.id, castAgo: clock.elapsedTime - (bot.maroonCastAt ?? -Infinity), distance: Math.hypot(x - actor.x, z - actor.z) })) continue;
+    removeBreakableWalls(wall => !!wall.maroonBreakable && Math.abs(wall.x - x) < .05 && Math.abs(wall.z - z) < .05);
+  }
 }
 
 function clearEnginePractice() {
@@ -9729,7 +9754,7 @@ function prepareBetaEventMap(mode,plus) {
     geometry.push({x:r.x,z:r.z,halfW:r.width/2,halfD:r.depth/2,top:4.16,walkable:false,eventTerrain:true,mesh:m,maroonBreakable});
     applyBetaWallModel(m,r.width,2.6,r.depth,canvas);
   };
-  maroonBrokenWalls = [];
+  maroonBrokenWalls = []; rankedGuestBrokenWalls = [];
   activeEventLayout.walls.forEach(wall => addWall(wall, true));
   if(mode==="goldRush") for(const r of [{x:-20.3,z:0,width:.6,depth:40.6},{x:20.3,z:0,width:.6,depth:40.6},{x:0,z:-20.3,width:40,depth:.6},{x:0,z:20.3,width:40,depth:.6}])addWall(r);
   for(const r of activeEventLayout.lakes){
