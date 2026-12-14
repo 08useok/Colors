@@ -11,13 +11,16 @@
 ## 배포
 - master에 푸시하면 GitHub Pages(https://08useok.github.io/Colors/)에 바로 공개된다.
   그래서 커밋은 로컬에만 하고, 사용자가 "푸시"라고 말할 때만 push한다.
-- 베타 작업은 사용자가 localhost에서 직접 확인한다. 작업 후 여는 방법을 알려준다
-  (`py -m http.server 4173` → http://localhost:4173/beta-season.html).
+- 공개 베타는 2026-12-01에 끝났다. 새 기능은 정식 테스트판(`official.html`)에서 먼저 확인한다.
+  사용자가 localhost에서 직접 보므로 작업 후 여는 방법을 알려준다
+  (`py -m http.server 4173` → http://localhost:4173/official.html).
+- 공개판(`index.html`)과 테스트판은 같은 코드를 쓴다. 테스트판에만 둘 내용은 `IS_OFFICIAL_TEST`로 막는다.
 - 워커(`party/server.js`)를 바꿨으면 사용자에게 배포가 필요하다고 알린다.
 
 ## 패치 노트
 - 게임 동작·밸런스·시스템이 바뀌면 같은 커밋에 패치 노트를 바로 반영한다. 요청을 기다리지 않는다.
-- 플레이어용 노트(`index.html`, `src/LANGS/archive-text.js`, `src/config/beta9-patch-notes.js`)에는
+- 플레이어용 노트(정식: `src/config/beta9-patch-notes.js`, 시즌 8 보관판: `main-season8.html`,
+  `src/LANGS/archive-text.js`)에는
   꼬리잡기, 240-0, 시뮬레이션 승률 같은 내부 검증을 쓰지 않는다. 바뀐 내용과 실제 기록만 적는다.
   내부 검증 결과는 채팅, 커밋 메시지, `specs/patch-notes.md`(개발 기록)에만 남긴다.
 - 버그 수정 문구는 증상 중심으로 쓴다: "~하던 문제를 수정했습니다".
@@ -25,7 +28,9 @@
 
 ## 밸런스
 - 수치는 깔끔하게 맞춘다: 체력·피해는 100 단위, 사거리는 0.5타일 단위.
-- 메인 전용 수치는 `src/main.js`의 beta8 블록에 두고, 베타 수치(`src/config/beta*-balance.js`)는 건드리지 않는다.
+- 정식 시즌 수치는 `src/config/beta9-balance.js`와 캐릭터별 설정(`src/config/maroon.js` 등)에 둔다.
+  파일 이름의 beta는 옛 이름일 뿐 정식이 쓰는 코드이니 지우지 않는다.
+- 시즌 8 보관판 전용 수치는 `src/main.js`의 beta8 블록에 둔다.
 - 새 캐릭터는 반드시 꼬리잡기(`src/config/beta8-counter-targets.js`)에 넣는다.
   - 검증 도구: `tools/verify-beta8-counter-cycle.mjs`
   - 1:1 대결 프로필: 거리 6 × 조준 오차 2 × 시드 10 × 좌우 반전 = 240판
