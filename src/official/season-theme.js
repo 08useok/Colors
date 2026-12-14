@@ -11,7 +11,7 @@ export const SEASON_1_2 = Object.freeze({
   name: '정식 시즌 1-2', start: Date.parse('2026-12-29T00:00:00+09:00'), end: Date.parse('2027-01-31T00:00:00+09:00'),
   character: '마룬',
 });
-export const SEASON_1_1_1_PUBLIC = false;
+export const SEASON_1_1_1_PUBLIC = true;
 export const SEASON_1_2_PUBLIC = false;
 const within = (s, now) => now >= s.start && now < s.end;
 export const season111Active = (now, { test = false } = {}) => (test || SEASON_1_1_1_PUBLIC) && within(SEASON_1_1_1, now);

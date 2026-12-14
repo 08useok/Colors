@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SEASON_1_1_1, SEASON_1_2, SEASON_1_1_1_PUBLIC, SEASON_1_2_PUBLIC, season111Active, season12Active, themeNow } from '../src/official/season-theme.js';
 
 const kst = s => Date.parse(s + '+09:00'), test = { test: true };
-assert.equal(SEASON_1_1_1_PUBLIC, false); assert.equal(SEASON_1_2_PUBLIC, false);
+assert.equal(SEASON_1_1_1_PUBLIC, true); assert.equal(SEASON_1_2_PUBLIC, false);
 assert.equal(SEASON_1_1_1.name, '정식 시즌 1-1-1'); assert.equal(SEASON_1_2.name, '정식 시즌 1-2');
 assert.equal(season111Active(kst('2026-12-14T23:59:59'), test), false);
 assert.equal(season111Active(kst('2026-12-15T00:00:00'), test), true);
@@ -17,8 +17,9 @@ assert.equal(season12Active(kst('2027-01-30T23:59:59'), test), true, 'last day 1
 assert.equal(season12Active(kst('2027-01-31T00:00:00'), test), false);
 for (const t of ['2026-12-10T12:00:00', '2026-12-20T12:00:00', '2027-01-10T12:00:00']) {
   assert.ok(!(season111Active(kst(t), test) && season12Active(kst(t), test)), 'never both');
-  assert.equal(season111Active(kst(t)) || season12Active(kst(t)), false, 'public page off');
+  assert.equal(season111Active(kst(t)), season111Active(kst(t), test), 'public page follows the 1-1-1 dates');
+  assert.equal(season12Active(kst(t)), false, 'public page 1-2 off');
 }
 assert.equal(themeNow({ test: true, search: '?xmasDate=2026-12-20' }), kst('2026-12-20T12:00:00'));
 assert.ok(Math.abs(themeNow({ test: false, search: '?xmasDate=2026-12-20' }) - Date.now()) < 1000, 'preview only on the test page');
-console.log('PASS official season themes: 1-1-1 12.15 – 12.28, 1-2 12.29 – 1.30, public pages off, preview clock.');
+console.log('PASS official season themes: 1-1-1 12.15 – 12.28, 1-2 12.29 – 1.30, public page 1-1-1 on and 1-2 off, preview clock.');

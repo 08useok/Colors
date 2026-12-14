@@ -11,8 +11,14 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   // 날짜별 업데이트 기록(최신순). sections: new 신규 · system 시스템 · balance 밸런스 조정 · fix 버그 수정.
   // 항목: target(대상) · dir(buff 상향 / nerf 하향 / adjust 조정 / rework 리워크) · scope(적용 범위) · text(설명) · lines(이전 → 이후).
   updates: [
+    { date: '2026.12.15', sections: {
+      new: [
+        { target: '정식 시즌 1-1-1', scope: '정식', text: '12월 15일부터 28일까지 로비가 크리스마스 이브의 밤으로 바뀝니다. 남색 밤하늘과 금빛 조명, 더 밝게 반짝이는 트리 전구와 별, 더 많은 눈을 볼 수 있습니다.' },
+      ],
+    } },
     { date: '2026.12.14', sections: {
       fix: [
+        { target: '설정 메뉴', scope: '정식', text: '로비의 설정 메뉴가 꾸밈 없이 표시되던 문제를 수정했습니다.' },
         { target: '라즈베리', scope: '정식', text: '라즈베리가 나오는 경기가 「캐릭터 모델을 불러오지 못했습니다」 화면에서 멈추던 문제를 수정했습니다.' },
       ],
     } },
