@@ -159,6 +159,30 @@ export const OFFICIAL_BALANCE = Object.freeze({
   purple: { maxHealth: 5000, poisonDPS: 500, ultimate: { chargeRequired: 3, projectileCount: 12, projectileDamage: 600, thornPoison: true } },
 });
 
+// 정식 시즌 1-2 (12.29~): every character except Purple and Gold (both reworked on 12.15) gains 20% less ultimate
+// charge from basic-attack hits. Applied after Maroon joins; the public page turns it on at SEASON_1_2.start.
+export const OFFICIAL_1_2_BALANCE = Object.freeze({ basicChargeScale: 0.8, exclude: Object.freeze(['purple', 'gold']) });
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const scaled = (value, scale) => Math.round(value * scale * 1000) / 1000;
+export function applyOfficial12Balance(characters) {
+  const { basicChargeScale: scale, exclude } = OFFICIAL_1_2_BALANCE;
+  for (const [id, c] of Object.entries(characters)) {
+    if (exclude.includes(id) || c.official12ChargeApplied) continue;
+    c.official12ChargeApplied = true;
+    const before = c.basicUltimateChargeMultiplier ?? 1;
+    c.basicUltimateChargeMultiplier = scaled(before, scale);
+    if (c.ultimateChargeShare) c.ultimateChargeShare = Object.fromEntries(Object.entries(c.ultimateChargeShare).map(([k, v]) => [k, scaled(v, scale)]));
+    // "일반 공격 N회 적중으로" / "N basic hits charge" counts in the texts follow the new rate.
+    const hits = n => String(Math.ceil(Number(n) / scale - 1e-9));
+    for (const part of [c.basicAttack, c.ultimate, c.special]) {
+      if (!part) continue;
+      if (part.description) part.description = part.description.replace(/일반 공격 (\d+)회 적중으로/g, (_, n) => `일반 공격 ${hits(n)}회 적중으로`);
+      if (part.descriptionEn) part.descriptionEn = part.descriptionEn.replace(/\b(\w+) basic hits charge/g, (all, w) => { const n = WORDS.indexOf(w.toLowerCase()); return n > 0 ? `${WORDS[Number(hits(n))] ?? hits(n)} basic hits charge` : all; });
+    }
+  }
+  return characters;
+}
+
 export function applyOfficialBalance(characters) {
   const red = characters.red;
   if (red) {

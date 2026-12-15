@@ -46,9 +46,9 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=37";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=38";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=91";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=92";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -93,6 +93,7 @@ const OFFICIAL_THEME_NOW = themeNow({ test: IS_OFFICIAL_TEST, search: location.s
 const OFFICIAL_THEME_1_1_1 = IS_OFFICIAL_SEASON && season111Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 // Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
+const OFFICIAL_1_2_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || Date.now() >= SEASON_1_2.start);
 const MAROON_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || maroonReleased());
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
@@ -115,6 +116,8 @@ if (BETA_SEASON_ID === "beta8") {
   Object.assign(BETA_CHARACTERS, structuredClone(BLACK_WHITE_CHARACTERS));
   if (IS_OFFICIAL_SEASON) applyOfficialBalance(BETA_CHARACTERS);
   if (MAROON_AVAILABLE) BETA_CHARACTERS.maroon = structuredClone(MAROON);
+  // 정식 시즌 1-2 balance: on the test page now, on the public page from 12.29 00:00 KST (reload picks it up).
+  if (OFFICIAL_1_2_BALANCE_ACTIVE) applyOfficial12Balance(BETA_CHARACTERS);
 }
 // Salmon's throw clip releases at 0.36 s; play it faster when the balance shortens throwWindup so the bobber leaves the hand on time.
 const attackMotionTimeScale = id => id === "salmon" ? SALMON_THROW.release / (BETA_CHARACTERS.salmon?.throwWindup || SALMON_THROW.release) : 1;
@@ -3452,7 +3455,8 @@ function renderBeta8Overview() {
 }
 
 function renderBetaPatchNotes() {
-  const notes = BETA9_PATCH_NOTES;
+  // Entries with showFrom stay hidden on the public page until that time (the test page shows them early).
+  const notes = { ...BETA9_PATCH_NOTES, updates: BETA9_PATCH_NOTES.updates.filter(u => !u.showFrom || IS_OFFICIAL_TEST || Date.now() >= Date.parse(u.showFrom)) };
   modalTitle.textContent = `${notes.title} · ${notes.date}`;
   const sections = [['new', '신규'], ['system', '시스템'], ['balance', '밸런스 조정'], ['fix', '버그 수정']];
   const dirs = { buff: '▲ 상향', nerf: '▼ 하향', adjust: '◆ 조정', rework: '◆ 리워크' };
