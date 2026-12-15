@@ -1076,7 +1076,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (dealt > 0) {
           p.burstChargeHits?.add(b.key);
           b.lastDamageKind = p.kind;
-          if (p.kind === 'needle') { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1; }
+          if (p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1; }
           if (p.kind === 'mint') ice(b, d.icePerHit, a);
           if (p.kind === 'vine') root(b, d.vineBindDuration + (d.vineTraitBindBonus ?? 0), a);
           if (a.id === 'blue' && !p.ultimate && d.bulletKnockback) knock(b, p.yaw, d.bulletKnockback, a);

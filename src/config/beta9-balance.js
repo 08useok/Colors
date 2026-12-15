@@ -148,8 +148,12 @@ export function applyBeta9Balance(characters) {
 
 // Official Season 1 only (official.html), applied after applyBeta9Balance; the beta page keeps the Season 9 values.
 //  - 2026-11-22: Red's guard 4 → 2 s (Red led the official 1v1 bot league at 82.5% with gadgets on).
+//  - 2026-12-15: Purple nerf (official tier forecast: 3v3 73.9%, Knockout 84%). Health 6000 → 5000 (6000 at power 11),
+//    poison 1250 → 500 per second, ultimate charge 2 → 3 basic hits, thorns 16 → 12 at 550 → 600 that also poison
+//    (thornPoison: same poison as a needle hit, refreshed rather than stacked).
 export const OFFICIAL_BALANCE = Object.freeze({
   red: { ultimate: { duration: 2 } },
+  purple: { maxHealth: 5000, poisonDPS: 500, ultimate: { chargeRequired: 3, projectileCount: 12, projectileDamage: 600, thornPoison: true } },
 });
 
 export function applyOfficialBalance(characters) {
@@ -159,6 +163,17 @@ export function applyOfficialBalance(characters) {
     red.ultimate.duration = OFFICIAL_BALANCE.red.ultimate.duration;
     replaceText(red.ultimate, 'description', [[`${before}초 동안`, `${red.ultimate.duration}초 동안`]]);
     replaceText(red.ultimate, 'descriptionEn', [[`for ${before} seconds`, `for ${red.ultimate.duration} seconds`]]);
+  }
+  const purple = characters.purple;
+  if (purple) {
+    const nerf = OFFICIAL_BALANCE.purple, before = { poison: purple.poisonDPS, charge: purple.ultimate.chargeRequired, count: purple.ultimate.projectileCount, thorn: purple.ultimate.projectileDamage };
+    Object.assign(purple, { maxHealth: nerf.maxHealth, poisonDPS: nerf.poisonDPS });
+    Object.assign(purple.ultimate, nerf.ultimate);
+    const enCount = ['', '', 'two', 'three', 'four'];
+    replaceText(purple.basicAttack, 'description', [[`${before.charge}회 적중으로 준비됩니다.`, `${nerf.ultimate.chargeRequired}회 적중으로 준비됩니다.`], [`초당 ${before.poison}이며`, `초당 ${nerf.poisonDPS}이며`]]);
+    replaceText(purple.basicAttack, 'descriptionEn', [[`${enCount[before.charge]} hits charge it.`, `${enCount[nerf.ultimate.chargeRequired]} hits charge it.`], [`Poison deals ${before.poison} damage`, `Poison deals ${nerf.poisonDPS} damage`]]);
+    replaceText(purple.ultimate, 'description', [[`가시 ${before.count}발`, `가시 ${nerf.ultimate.projectileCount}발`], [`한 발당 ${before.thorn} 피해이며`, `한 발당 ${nerf.ultimate.projectileDamage} 피해와 독침과 같은 독을 주며`]]);
+    replaceText(purple.ultimate, 'descriptionEn', [[`fires ${before.count} thorns`, `fires ${nerf.ultimate.projectileCount} thorns`], [`deals ${before.thorn} damage;`, `deals ${nerf.ultimate.projectileDamage} damage and poisons like a needle;`]]);
   }
   return characters;
 }

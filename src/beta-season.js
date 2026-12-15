@@ -46,10 +46,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=35";
+import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=36";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=89";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=82";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=90";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=83";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
@@ -10828,9 +10828,10 @@ function animate() {
           target.userData.slowMultiplier = 1 - yellow.shockSlowPercent;
           createChartreuseStatusEffect("slow", target, yellow.shockDuration);
         }
-        if (projectile.characterId === "purple" && ["needle", "vial"].includes(projectile.type)) {
+        // Official 12.15: ultimate thorns poison like a needle (thornPoison) but charge only through the burst rule above.
+        if (projectile.characterId === "purple" && (["needle", "vial"].includes(projectile.type) || (projectile.type === "purpleThorn" && BETA_CHARACTERS.purple.ultimate.thornPoison))) {
           const purple = BETA_CHARACTERS.purple;
-          if (IS_BETA7_TEST || IS_BETA8_TEST) {
+          if ((IS_BETA7_TEST || IS_BETA8_TEST) && projectile.type !== "purpleThorn") {
             purpleUltimateCharge = Math.min(purple.ultimate.chargeRequired, purpleUltimateCharge + basicUltimateCharge("purple"));
             if (betaState.selectedCharacter === "purple") updateCrimsonUltimateGauge();
           }
