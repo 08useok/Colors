@@ -46,10 +46,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=36";
+import { applyBeta9Balance, applyOfficialBalance } from "./config/beta9-balance.js?v=37";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=90";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=83";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=91";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
@@ -927,7 +927,7 @@ function rankedRemoteAction(seat, action) {
   const point = action.point ?? { x: actor.x + Math.cos(angle) * world.range(actor), z: actor.z + Math.sin(angle) * world.range(actor) };
   const target = { x: point.x, z: point.z, vx: 0, vz: 0, hp: 1 };
   // The sender's own engine already checked ammo and cooldowns; a guest's copy must always play.
-  if (action.kind === 'fire') { actor.ammo = Math.max(actor.ammo, 1); actor.next = Math.min(actor.next, world.time); if (guest) actor.lockUntil = 0; world.fire(actor, target, angle); }
+  if (action.kind === 'fire') { actor.ammo = Math.max(actor.ammo, 1); actor.next = Math.min(actor.next, world.time); if (guest) { actor.lockUntil = 0; actor.malfunctionUntil = 0; } world.fire(actor, target, angle); }
   else if (action.kind === 'cast') {
     if (guest) actor.charge = Math.max(actor.charge, actor.u?.chargeRequired ?? 0);
     // Host: where this guest's Maroon ultimate number `seq` began, to check its wall reports.
@@ -5382,7 +5382,7 @@ function performCharacterAttackCore({ manualAim = false } = {}) {
   if (ENGINE_PRACTICE_CHARACTERS.has(id)) { useEnginePracticeSkill(false,manualAim); return; }
   if (id === "salmon") { useSalmonPracticeSkill(false,manualAim); return; }
   if (id === "raspberry") { useRaspberryPracticeSkill(false,manualAim); return; }
-  if (!generalAttackReady || azureWaveState || beta6PlayerAttackBlocked()) return;
+  if (!generalAttackReady || azureWaveState || beta6PlayerAttackBlocked() || beta6PlayerMalfunctioned()) return;
   const def = BETA_CHARACTERS[id];
   if (!def) return;
   if (goldRushState.ammo <= 0) {
@@ -6183,7 +6183,7 @@ ultimateButton.addEventListener("click", () => {
 let betaPracticeUltimatePending = null;
 function performCharacterUltimate() {
   if (!IS_BETA8_TEST || beta6Combat || (['salmon', 'raspberry'].includes(betaState.selectedCharacter) || ENGINE_PRACTICE_CHARACTERS.has(betaState.selectedCharacter))) return performCharacterUltimateCore();
-  if (betaPracticeUltimatePending || modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || betaUltimateFieldActive()) return;
+  if (betaPracticeUltimatePending || modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || beta6PlayerMalfunctioned() || betaUltimateFieldActive()) return;
   updateCrimsonUltimateGauge();
   const id = betaState.selectedCharacter, profile = BETA_ULTIMATE_MOTIONS[id];
   const charge = Number(ultimateButton.getAttribute('aria-valuenow')), required = Number(ultimateButton.getAttribute('aria-valuemax'));
@@ -6203,7 +6203,7 @@ function performCharacterUltimate() {
   }, profile.release * 1000);
 }
 function performCharacterUltimateCore() {
-  if (modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || betaUltimateFieldActive()) return;
+  if (modelLoading.blocking || goldRushState.dead || beta6PlayerAttackBlocked() || beta6PlayerMalfunctioned() || betaUltimateFieldActive()) return;
   if (beta6Combat) { useBeta6PlayerSkill(true, true); return; }
   if (ENGINE_PRACTICE_CHARACTERS.has(betaState.selectedCharacter)) { useEnginePracticeSkill(true,true); return; }
   if (betaState.selectedCharacter === "salmon") { useSalmonPracticeSkill(true,true); return; }
@@ -7899,6 +7899,11 @@ function createGoldRushBotAvatar(index, character = null) {
   return { group, marker, healthBar, mixer, disposableMeshes, usesPlayerModel };
 }
 
+// Official 12.15 Gold 고장: inside an enemy Gold field the player still moves (slowed) but cannot attack, cast or use a gadget.
+function beta6PlayerMalfunctioned() {
+  return Boolean(beta6Combat && beta6PlayerActor && beta6Combat.time < (beta6PlayerActor.malfunctionUntil ?? 0));
+}
+
 function beta6PlayerAttackBlocked() {
   return isKnockoutFrozen() || Boolean(beta6Combat && beta6PlayerActor &&
     (beta6Combat.time < beta6PlayerActor.frozenUntil || beta6Combat.time < beta6PlayerActor.lockUntil || beta6PlayerActor.salmonAirborne));
@@ -7974,7 +7979,7 @@ function updateBeta6StatusVisuals(world) {
     if (actor.hp <= 0) continue;
     const allied = actor === beta6PlayerActor || (actor.team != null && actor.team === beta6PlayerActor?.team);
     if (!allied && world.hidden(actor, beta6PlayerActor)) continue;
-    for (const [kind, until] of [["greenMark", Math.max(0,...(actor.greenGadgetMarks?.values()??[]))], ["poison", actor.poisonUntil], ["slow", actor.slowUntil], ["malfunction", actor.analysisOwner || actor.analysisTarget ? 0 : actor.lockUntil]]) {
+    for (const [kind, until] of [["greenMark", Math.max(0,...(actor.greenGadgetMarks?.values()??[]))], ["poison", actor.poisonUntil], ["slow", actor.slowUntil], ["malfunction", actor.analysisOwner || actor.analysisTarget ? 0 : Math.max(actor.lockUntil, actor.malfunctionUntil ?? 0)]]) {
       if (until <= world.time) continue;
       const key = `${actor.key}:${kind}`;
       active.add(key);
@@ -8431,7 +8436,11 @@ function updateBeta6BotCombat(dt) {
     actor.invulnerableUntil = deadline(bot.invulnerableUntil);
     actor.frozenUntil = Math.max(actor.frozenUntil, deadline(bot.mesh.userData.mintFrozenUntil));
     if (bot.mesh.userData.slowUntil > clock.elapsedTime) { actor.slowUntil = Math.max(actor.slowUntil, deadline(bot.mesh.userData.slowUntil)); actor.slow = 1 - (bot.mesh.userData.slowMultiplier ?? 1); }
-    if (bot.mesh.userData.inMalfunctionZone) actor.lockUntil = Math.max(actor.lockUntil, world.time + dt + .02);
+    if (bot.mesh.userData.inMalfunctionZone) {
+      const until = world.time + dt + .02;
+      if (BETA_CHARACTERS.gold.ultimate.malfunction) { actor.malfunctionUntil = Math.max(actor.malfunctionUntil ?? 0, until); actor.slowUntil = Math.max(actor.slowUntil, until); actor.slow = .5; }
+      else actor.lockUntil = Math.max(actor.lockUntil, until);
+    }
   }
   const wasSalmonAirborne = Boolean(hero.salmonAirborne);
   world.update(dt);

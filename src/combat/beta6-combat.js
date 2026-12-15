@@ -55,7 +55,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const a = { key: ++serial, id, d, u: beta6Ultimate(d, id), x: 0, z: 0, vx: 0, vz: 0, angle: 0,
       hp: d.maxHealth, ammo: d.maxAmmo ?? 3, reload: 0, next: random() * .2, charge: 0, index: 0,
       automatic: true, team: null, phase: random() * Math.PI * 2, slowUntil: 0, slow: 0,
-      frozenUntil: 0, lockUntil: 0, guardUntil: 0, invulnerableUntil: 0, hiddenUntil: 0, revealedUntil: 0,
+      frozenUntil: 0, lockUntil: 0, malfunctionUntil: 0, guardUntil: 0, invulnerableUntil: 0, hiddenUntil: 0, revealedUntil: 0,
       focusUntil: 0, ice: 0, poisonUntil: 0, poisonNext: 0, zoneNext: 0, combatAt: 0, regenNext: 0,
       encoreUntil: 0, rootUntil: 0, dodgeUntil: 0, t: options.transforms ? TRANSFORMS[id] ?? null : null, g: options.gadgets ? (d.gadget ?? GADGETS[id] ?? null) : null, gadgetReadyAt: 0, transformCharge: 0, transformUntil: 0, angelMarkUntil: 0, dodgeYaw: 0, approachNext: 0, devices: [], leap: null, castCount: 0, attackCount: 0, ...data };
     // Official Season power (data.powerMultiplier, e.g. 1.2 at power 11): this fighter's own health copy;
@@ -86,7 +86,7 @@ export function createBeta6Combat(definitions, options = {}) {
   // Damage dealt by a gadget must pass award 0 to hit() so it never charges the ultimate or transform.
   function gadget(a, aim = {}) {
     const g = a.g;
-    if (!g || !alive(a) || a.isSalmonDevice || time < (a.gadgetReadyAt ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne || a.leap || (a.dash && g.kind !== 'brake')) return false; // 급제동 can be armed mid-dash
+    if (!g || !alive(a) || a.isSalmonDevice || time < (a.gadgetReadyAt ?? 0) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne || a.leap || (a.dash && g.kind !== 'brake')) return false; // 급제동 can be armed mid-dash
     if (g.kind === 'dash') {
       if (rooted(a)) return false;
       const yaw = aim.angle ?? a.angle, from = { x: a.x, z: a.z };
@@ -429,7 +429,7 @@ export function createBeta6Combat(definitions, options = {}) {
   function fire(a, target, manualAngle) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
-    if (a.ultimatePreparing || !alive(a) || a.ammo <= 0 || time < a.next || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
+    if (a.ultimatePreparing || !alive(a) || a.ammo <= 0 || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     const d = a.d, id = a.id;
     const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
     const windupLead = a.automatic ? (d.attackWindup ?? 0) * (d.botAimWindupLeadFactor ?? 0) : 0;
@@ -447,7 +447,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if(greenTrick)a.empoweredAttack=null;
     emit('attack', { owner: a, target, kind: id });
     const resolveAttack = () => {
-    if (!alive(a) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return;
+    if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return;
     if(a.automatic&&d.botTrackTargetDuringWindup&&manualAngle==null&&alive(target)&&!hidden(target,a)){
       const releaseLead=(d.botAimIntercept?interceptTime(a,target,speed):distance(a,target)/speed)*(d.botAimLeadFactor??.65);
       yaw=Math.atan2(target.z+target.vz*releaseLead-a.z,target.x+target.vx*releaseLead-a.x)+yawError;
@@ -481,7 +481,7 @@ export function createBeta6Combat(definitions, options = {}) {
       const stunPunch = a.empoweredAttack === 'stun' ? { done: false } : null;
       if (stunPunch) a.empoweredAttack = null;
       for (let i = 0; i < d.attackCount; i++) after(i * d.attackIntervalMs / 1000, a, () => {
-        if (time < a.lockUntil || time < a.frozenUntil) return;
+        if (time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil) return;
         for (const b of actors.filter(b => enemies(a, b))) {
           // Red's and Crimson's punches stop at walls, checked per punch at impact (Crimson's ultimate is unaffected).
           if (!pathClear(a, b)) continue;
@@ -553,7 +553,7 @@ export function createBeta6Combat(definitions, options = {}) {
       after(delay, a, () => {
         const telegraph=a.ultimateTelegraph;
         a.ultimatePreparing = false; a.ultimateTelegraph=null;
-        if (!alive(a) || time < a.lockUntil || time < a.frozenUntil || time < (a.airborneUntil ?? 0)) return;
+        if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || time < (a.airborneUntil ?? 0)) return;
         if (a.id === 'crystal' && (!alive(target) || target.analysisOwner)) return;
         if (telegraph) {
           const dx=target.x-telegraph.x,dz=target.z-telegraph.z;
@@ -571,7 +571,7 @@ export function createBeta6Combat(definitions, options = {}) {
   function cast(a, target, aim = {}) {
     const u = a.u;
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.cast(a, aim.point ?? target);
-    if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
+    if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black', 'maroon'].includes(a.id)) return false;
     if (a.id === 'maroon') {
       if (a.automatic && (!target || distance(a, target) > u.range + a.d.attackRange)) return false;
@@ -1156,7 +1156,9 @@ export function createBeta6Combat(definitions, options = {}) {
           if (time + 1e-9 >= zone.next) hit(a, b, a.u.damagePerSecond, true, a.u.rechargePerHit ?? 1, true);
         }
         if (zone.kind === 'lock' && alive(a)) {
-          b.lockUntil = time + .05; b.slowUntil = time + .05; b.slow = .5;
+          // Official 12.15 고장 (u.malfunction): no basic attack, ultimate or gadget, movement fixed at 50%; otherwise the old full lock.
+          if (a.u.malfunction) b.malfunctionUntil = time + .05; else b.lockUntil = time + .05;
+          b.slowUntil = time + .05; b.slow = .5;
           control(b, a);
           if (time + 1e-9 >= zone.next) hit(a, b, a.u.tickDamage ?? 0);
         }

@@ -151,8 +151,11 @@ export function applyBeta9Balance(characters) {
 //  - 2026-12-15: Purple nerf (official tier forecast: 3v3 73.9%, Knockout 84%). Health 6000 → 5000 (6000 at power 11),
 //    poison 1250 → 500 per second, ultimate charge 2 → 3 basic hits, thorns 16 → 12 at 550 → 600 that also poison
 //    (thornPoison: same poison as a needle hit, refreshed rather than stacked).
+//  - 2026-12-15: Gold 고장 지대 4.5 → 6 tiles and 고장 (malfunction): enemies inside cannot basic attack, cast or use a
+//    gadget and move at a fixed 50%; the old lock also rooted players (official tier forecast: Gold alone in tier D).
 export const OFFICIAL_BALANCE = Object.freeze({
   red: { ultimate: { duration: 2 } },
+  gold: { ultimate: { radius: 6, malfunction: true } },
   purple: { maxHealth: 5000, poisonDPS: 500, ultimate: { chargeRequired: 3, projectileCount: 12, projectileDamage: 600, thornPoison: true } },
 });
 
@@ -163,6 +166,13 @@ export function applyOfficialBalance(characters) {
     red.ultimate.duration = OFFICIAL_BALANCE.red.ultimate.duration;
     replaceText(red.ultimate, 'description', [[`${before}초 동안`, `${red.ultimate.duration}초 동안`]]);
     replaceText(red.ultimate, 'descriptionEn', [[`for ${before} seconds`, `for ${red.ultimate.duration} seconds`]]);
+  }
+  const gold = characters.gold;
+  if (gold) {
+    const before = gold.ultimate.radius;
+    Object.assign(gold.ultimate, OFFICIAL_BALANCE.gold.ultimate);
+    replaceText(gold.ultimate, 'description', [[`반경 ${before}타일`, `반경 ${gold.ultimate.radius}타일`], ['적의 공격을 막고 이동속도를 50% 감소시킵니다.', '안의 적을 고장 내 일반 공격·궁극기·가젯을 쓰지 못하게 하고 이동속도를 50%로 고정합니다.']]);
+    replaceText(gold.ultimate, 'descriptionEn', [[`${before}-tile`, `${gold.ultimate.radius}-tile`], ['Enemies inside cannot attack and move 50% slower.', 'Enemies inside malfunction: no basic attacks, ultimates or gadgets, and their speed is fixed at 50%.']]);
   }
   const purple = characters.purple;
   if (purple) {
