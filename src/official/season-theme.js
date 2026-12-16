@@ -17,8 +17,11 @@ const within = (s, now) => now >= s.start && now < s.end;
 export const season111Active = (now, { test = false } = {}) => (test || SEASON_1_1_1_PUBLIC) && within(SEASON_1_1_1, now);
 export const season12Active = (now, { test = false } = {}) => (test || SEASON_1_2_PUBLIC) && within(SEASON_1_2, now);
 // Same preview clock as the Christmas event: ?xmasDate=YYYY-MM-DD moves the test page to noon KST of that day.
+// Without it the test page runs on 정식 시즌 1-2 (from 12.16): before 12.29 it shows noon of 12.29, so 1-2 work is checked there.
+export const TEST_PAGE_SEGMENT = SEASON_1_2;
 export function themeNow({ test = false, search = '' } = {}) {
   const day = test ? new URLSearchParams(search).get('xmasDate') : null;
   const at = day ? Date.parse(`${day}T12:00:00+09:00`) : NaN;
-  return Number.isFinite(at) ? at : Date.now();
+  if (Number.isFinite(at)) return at;
+  return test ? Math.max(Date.now(), TEST_PAGE_SEGMENT.start + 12 * 3600 * 1000) : Date.now();
 }

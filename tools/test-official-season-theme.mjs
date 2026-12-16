@@ -21,5 +21,9 @@ for (const t of ['2026-12-10T12:00:00', '2026-12-20T12:00:00', '2027-01-10T12:00
   assert.equal(season12Active(kst(t)), false, 'public page 1-2 off');
 }
 assert.equal(themeNow({ test: true, search: '?xmasDate=2026-12-20' }), kst('2026-12-20T12:00:00'));
+// Test page defaults to 정식 시즌 1-2 (noon 12.29 until the real date passes it); the public page keeps the real clock.
+const testNow = themeNow({ test: true });
+assert.ok(testNow >= kst('2026-12-29T12:00:00') && season12Active(testNow, test) && !season111Active(testNow, test), 'test page shows 1-2');
+assert.ok(Math.abs(themeNow({ test: false }) - Date.now()) < 1000, 'public page uses the real clock');
 assert.ok(Math.abs(themeNow({ test: false, search: '?xmasDate=2026-12-20' }) - Date.now()) < 1000, 'preview only on the test page');
-console.log('PASS official season themes: 1-1-1 12.15 – 12.28, 1-2 12.29 – 1.30, public page 1-1-1 on and 1-2 off, preview clock.');
+console.log('PASS official season themes: 1-1-1 12.15 – 12.28, 1-2 12.29 – 1.30, public page 1-1-1 on and 1-2 off, test page defaults to 1-2, preview clock.');
