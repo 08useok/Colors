@@ -21,6 +21,7 @@ import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=3";
 import { SEASON_1_1_1, SEASON_1_2, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=4";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
+import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
@@ -48,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=97";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=98";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -9809,6 +9810,14 @@ function showKnockoutResult(message) {
 }
 
 const eventArenaRecords=new Map();
+function themeChampionRingArenaFor(mode,group,geometry) {
+  themeChampionRingArena(group);
+  const [halfWidth,halfDepth]=mode==="chopWood" ? [15,30] : mode==="soccer" ? [SOCCER_FIELD_HALF,SOCCER_FIELD_HALF] : mode==="showdown" ? [showdownProfile.halfSize,showdownProfile.halfSize]
+    : ["knockout","gemGrab"].includes(mode) ? [TEAM_ARENA.halfWidth,TEAM_ARENA.halfDepth] : [20,20];
+  // Floor top near a corner of the field (ignores raised pieces such as the gem altar).
+  const px=halfWidth-1,pz=halfDepth-1,floors=geometry.filter(s=>s.walkable!==false&&Math.abs(px-s.x)<=s.halfW&&Math.abs(pz-s.z)<=s.halfD).map(s=>s.top);
+  addChampionRingDecor(group,{halfWidth,halfDepth,floorY:floors.length?Math.max(...floors):1.5,margin:mode==="goldRush"?1.8:1.6});
+}
 function prepareBetaEventMap(mode,plus) {
   const key=plus ? "showdownPlus" : mode;
   const group=({knockout:knockoutArena,showdown:iceCreamShowdownMap,soccer:soccerArena,gemGrab:gemArena,chopWood:chopWoodArena,goldRush:goldArena})[mode];
@@ -9857,6 +9866,8 @@ function prepareBetaEventMap(mode,plus) {
     const cols=Math.ceil(r.width/.8),rows=Math.ceil(r.depth/.8),m=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.65,0),new THREE.MeshStandardMaterial({color:0x3b7138,roughness:1}),cols*rows),matrix=new THREE.Matrix4();
     let i=0;for(let x=0;x<cols;x++)for(let z=0;z<rows;z++){matrix.makeTranslation(r.x-r.width/2+(x+.5)*r.width/cols,2,r.z-r.depth/2+(z+.5)*r.depth/rows);m.setMatrixAt(i++,matrix);}m.castShadow=true;record.overlay.add(m);
   }
+  // 정식 시즌 1-2 「챔피언의 링」: same map, ring colours plus decor outside the field (visual only, no solids).
+  if(OFFICIAL_THEME_1_2)themeChampionRingArenaFor(mode,group,geometry);
   // Include the original map walls in navigation without replacing their visuals.
   if (index === 0 && mode !== "knockout") {
     const originalWalls = record.walls.map(s => {
