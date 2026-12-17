@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=106";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=107";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -1480,6 +1480,10 @@ function createAlphaBoss() {
   boss.userData.kind = "alphaBoss";
   boss.userData.baseScale = 0.72;
   boss.userData.deadPosition = boss.position.clone();
+  // 12.17: a defeated boss is summoned anew at this spot (full health, no revive shield); knockback cannot push it through walls.
+  boss.userData.spawnPosition = boss.position.clone();
+  boss.userData.wallRadius = 1.3;
+  boss.userData.safeX = boss.position.x; boss.userData.safeZ = boss.position.z;
   scene.add(boss);
   testTargets.push(boss);
   return boss;
@@ -11574,6 +11578,19 @@ function animate() {
       if (clock.elapsedTime >= target.userData.respawnAt) {
         target.userData.health = target.userData.maxHealth;
         target.userData.respawnAt = 0;
+        if (target.userData.kind === "alphaBoss") {
+          // Not a revive: a fresh boss is summoned where it first appeared, with no respawn shield.
+          target.position.copy(target.userData.spawnPosition);
+          target.userData.safeX = target.position.x; target.userData.safeZ = target.position.z;
+          target.userData.knockbackX = target.userData.knockbackZ = 0;
+          target.userData.galeKnockbackRemaining = 0;
+          for (const key of ["poisonUntil", "slowUntil", "mintFrozenUntil", "stunnedUntil"]) target.userData[key] = 0;
+          target.visible = true;
+          createGroundPulse(3.2, 0xff5a4f, target.position);
+          showToast("거대 보스가 다시 소환되었습니다!");
+          if (target.userData.healthBar) updateGoldRushHealthBar(target.userData.healthBar, target.userData.health, target.userData.maxHealth);
+          continue;
+        }
         target.position.copy(target.userData.deadPosition);
         target.visible = true;
         grantBetaRespawnProtection(target.userData, target);
@@ -11708,6 +11725,20 @@ function animate() {
   goldMineCrystal.rotation.y += dt * 1.4;
   alphaBoss.rotation.y = Math.sin(clock.elapsedTime * 0.45) * 0.16;
   alphaBoss.position.y = 4.8 + Math.sin(clock.elapsedTime * 1.15) * 0.08;
+  // 12.17: whatever pushed it this frame (knockback, gale, practice engines), the boss stays inside the lobby walls.
+  if (alphaBoss.visible && currentArenaMode === "lobby") {
+    const radius = alphaBoss.userData.wallRadius;
+    if (canStandInBetaLobby(alphaBoss.position.x, alphaBoss.position.z, radius)) {
+      alphaBoss.userData.safeX = alphaBoss.position.x; alphaBoss.userData.safeZ = alphaBoss.position.z;
+    } else {
+      const { safeX, safeZ } = alphaBoss.userData;
+      if (canStandInBetaLobby(alphaBoss.position.x, safeZ, radius)) alphaBoss.position.z = safeZ;
+      else if (canStandInBetaLobby(safeX, alphaBoss.position.z, radius)) alphaBoss.position.x = safeX;
+      else { alphaBoss.position.x = safeX; alphaBoss.position.z = safeZ; }
+      alphaBoss.userData.knockbackX = alphaBoss.userData.knockbackZ = 0;
+      alphaBoss.userData.galeKnockbackRemaining = 0;
+    }
+  }
   for (const target of testTargets) {
     if (target.userData.healthBar) {
       target.userData.healthBar.visible = target.visible;
