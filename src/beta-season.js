@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=104";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=105";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -2836,6 +2836,7 @@ const characterSwatch = (character) => `#${character.color.toString(16).padStart
 function renderCharacters() {
   const detail = CHARACTERS.find((character) => character.id === characterDetailId);
   if (detail) return renderCharacterDetail(detail);
+  closeCharacterPose();
   characterDetailId = null;
   modalTitle.textContent = "캐릭터";
   modalContent.innerHTML = `<p class="character-list-hint">캐릭터를 누르면 능력, 파워, 스킨을 볼 수 있습니다.</p><div class="character-list">${CHARACTERS.map((character) => {
@@ -2867,6 +2868,7 @@ function renderCharacterDetail(character) {
   modalTitle.textContent = `캐릭터 · ${character.name}`;
   modalContent.innerHTML = `<article class="beta-card character-detail${selected ? " selected" : ""}">
       <button type="button" class="character-back" data-character-list>← 캐릭터 목록</button>
+      <div class="character-pose" style="--c:${characterSwatch(character)}"><div class="character-pose-host" data-character-pose-host></div><div class="character-pose-bar"><small data-character-pose-status></small><span data-character-pose-actions></span></div></div>
       <div class="character-detail-head">
         <span class="character-tile-swatch" style="--c:${characterSwatch(character)}"></span>
         <div><h3>${character.name}</h3>
@@ -2887,6 +2889,179 @@ ${IS_OFFICIAL_SEASON ? "" : `<p>${character.id === "azure" ? "베타 시즌 6 �
       <section class="character-detail-power">${officialUi ? officialUi.powerHtml(character.id) : ""}</section>
       <section class="character-detail-skins"><h4>스킨</h4>${skinList}</section>
     </article>`;
+  mountCharacterPose(character.id);
+}
+
+// 12.17 캐릭터 전용 화면 포즈: the equipped look stands on a small stage. It plays Idle when the rig has one, otherwise it
+// settles into the standing pose the game uses after walking; drag turns it. Rigs with Attack / Ultimate clips can play them.
+let characterPose = null;
+
+function closeCharacterPose() {
+  const pose = characterPose;
+  if (!pose) return;
+  characterPose = null;
+  cancelAnimationFrame(pose.frameId);
+  pose.resizeObserver.disconnect();
+  pose.scene.traverse((child) => {
+    child.geometry?.dispose?.();
+    const materials = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    for (const material of materials) {
+      for (const value of Object.values(material)) value?.isTexture && value.dispose();
+      material.dispose();
+    }
+  });
+  pose.renderer.dispose();
+  pose.renderer.domElement.remove();
+}
+
+function renderCharacterPoseBar(pose) {
+  const status = modalContent.querySelector("[data-character-pose-status]");
+  const actions = modalContent.querySelector("[data-character-pose-actions]");
+  if (status) status.textContent = pose.status;
+  if (actions) actions.innerHTML = Object.keys(pose.clips).filter((key) => key !== "idle")
+    .map((key) => `<button type="button" data-character-pose-play="${key}">${key === "attack" ? "공격" : "궁극기"}</button>`).join("");
+}
+
+function mountCharacterPose(characterId) {
+  const host = modalContent.querySelector("[data-character-pose-host]");
+  if (!host) return closeCharacterPose();
+  const skinId = betaState.selectedSkins[characterId] || "";
+  if (characterPose && characterPose.characterId === characterId && characterPose.skinId === skinId) {
+    // Same page re-rendered (power up, select): move the running stage into the new markup.
+    characterPose.resizeObserver.disconnect();
+    host.append(characterPose.renderer.domElement);
+    characterPose.resizeObserver.observe(host);
+    renderCharacterPoseBar(characterPose);
+    return;
+  }
+  closeCharacterPose();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  Object.assign(renderer.domElement.style, { display: "block", width: "100%", height: "100%" });
+  host.append(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x2a1a1a, 2.4));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 3);
+  keyLight.position.set(3, 7, 6);
+  keyLight.castShadow = true;
+  applyGraphicsQuality(renderer, keyLight, 1024);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0xffd98a, 1.6);
+  rimLight.position.set(-4, 3, -5);
+  scene.add(rimLight);
+  const character = CHARACTERS.find((item) => item.id === characterId);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshStandardMaterial({ color: character?.color ?? 0x666666, roughness: .85, transparent: true, opacity: .55 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const pivot = new THREE.Group();
+  scene.add(pivot);
+  camera.position.set(0, 1.55, 7.4);
+  camera.lookAt(0, 1.25, 0);
+  const resize = () => {
+    const width = Math.max(1, pose.renderer.domElement.parentElement?.clientWidth ?? 1), height = Math.max(1, pose.renderer.domElement.parentElement?.clientHeight ?? 1);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  const pose = { characterId, skinId, renderer, scene, frameId: 0, mixer: null, clips: {}, base: null, status: "모델 불러오는 중…", resizeObserver: new ResizeObserver(() => resize()) };
+  characterPose = pose;
+  pose.resizeObserver.observe(host);
+  resize();
+  renderCharacterPoseBar(pose);
+
+  let dragging = false, pointerX = 0;
+  renderer.domElement.addEventListener("pointerdown", (event) => { dragging = true; pointerX = event.clientX; renderer.domElement.setPointerCapture(event.pointerId); });
+  renderer.domElement.addEventListener("pointermove", (event) => { if (!dragging) return; pivot.rotation.y += (event.clientX - pointerX) * 0.012; pointerX = event.clientX; });
+  renderer.domElement.addEventListener("pointerup", () => { dragging = false; });
+  renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
+
+  const clock = new THREE.Clock();
+  const animate = () => {
+    if (characterPose !== pose) return;
+    pose.frameId = requestAnimationFrame(animate);
+    const delta = Math.min(clock.getDelta(), 0.05);
+    pose.mixer?.update(delta);
+    // Ease back to facing the camera after a drag.
+    if (!dragging) pivot.rotation.y *= Math.pow(0.04, delta);
+    renderer.render(scene, camera);
+  };
+  animate();
+
+  const source = getCharacterMotionSource(characterId, skinId);
+  source.motionLoader.loadAsync(source.paths.stop).then((asset) => {
+    if (characterPose !== pose) return;
+    const raw = source.usesFbxMotion ? asset : asset.scene;
+    if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
+    const model = source.authoredSkin ? prepareSeasonSkin(raw) : prepareCharacterScene(raw, characterId, skinId);
+    model.traverse((part) => { if (part.isMesh) { part.castShadow = true; part.frustumCulled = false; } });
+    const clean = (clip) => {
+      const result = crystalWalkInPlace(clip)?.clone();
+      if (!result) return null;
+      result.tracks = result.tracks.filter((track) => !/^(?:RL_BoneRoot|output_unwrapped)\./.test(track.name) && !/^(?:RootMotion|RL_BoneRoot)\.position/.test(track.name));
+      const first = Math.min(...result.tracks.filter((track) => track.times.length).map((track) => track.times[0]));
+      if (Number.isFinite(first) && first > 0) for (const track of result.tracks) track.shift(-first);
+      result.resetDuration();
+      return result;
+    };
+    const animations = asset.animations || [];
+    const named = (pattern) => animations.find((clip) => pattern.test(clip.name));
+    const idle = named(/idle/i) ?? (/idle\.glb/.test(source.paths.stop) ? animations[0] : null);
+    for (const [key, clip] of [["idle", idle], ["attack", named(/^attack$/i)], ["ultimate", named(/^ultimate$/i)]]) if (clip) pose.clips[key] = clean(clip);
+    const mixer = new THREE.AnimationMixer(model);
+    pose.mixer = mixer;
+    const oneClipRig = source.paths.start === source.paths.stop && !pose.clips.idle;
+    const standClip = pose.clips.idle ?? (animations[0] ? clean(animations[0]) : null);
+    if (standClip) {
+      const base = mixer.clipAction(standClip);
+      if (pose.clips.idle) base.play();
+      else {
+        // Walk-only rigs: the stop clip ends standing; a single walk clip stands on its first frame (as in the game).
+        base.setLoop(THREE.LoopOnce, 1);
+        base.clampWhenFinished = true;
+        base.play();
+        if (oneClipRig) base.paused = true;
+      }
+      pose.base = base;
+      mixer.update(0);
+    }
+    if (!pose.clips.idle && !oneClipRig && pose.base) mixer.setTime(Math.max(0, pose.base.getClip().duration - 0.001));
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const scale = 2.5 / Math.max(size.y, size.x * 0.75, size.z * 0.75, 0.001);
+    const holder = new THREE.Group();
+    holder.add(model);
+    holder.scale.setScalar(scale);
+    const center = bounds.getCenter(new THREE.Vector3());
+    holder.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    pivot.add(holder);
+    mixer.addEventListener("finished", (event) => {
+      if (event.action === pose.base || !pose.base) return;
+      event.action.fadeOut(0.2);
+      pose.base.reset().fadeIn(0.2).play();
+      if (!pose.clips.idle) mixer.setTime(Math.max(0, pose.base.getClip().duration - 0.001));
+    });
+    pose.status = "드래그해서 돌려 보기";
+    renderCharacterPoseBar(pose);
+  }).catch((error) => {
+    if (characterPose !== pose) return;
+    pose.status = "모델을 불러오지 못했습니다.";
+    renderCharacterPoseBar(pose);
+    console.warn(error);
+  });
+}
+
+function playCharacterPose(key) {
+  const pose = characterPose, clip = pose?.clips[key];
+  if (!pose?.mixer || !clip) return;
+  const action = pose.mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  pose.base?.fadeOut(0.15);
+  action.reset().fadeIn(0.15).play();
 }
 
 function renderShop() {
@@ -3586,6 +3761,7 @@ function renderBetaPatchNotes() {
 
 function openPanel(panel) {
   closeAssetShowroomViewer();
+  closeCharacterPose();
   modal.classList.remove("hidden");
   if (panel === "characters") { characterDetailId = null; renderCharacters(); }
   if (panel === "records") betaRecords?.render();
@@ -3607,6 +3783,7 @@ function openPanel(panel) {
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click", () => openPanel(button.dataset.panel)));
 function closeBetaModal() {
   closeAssetShowroomViewer();
+  closeCharacterPose();
   modal.classList.add("hidden");
 }
 document.getElementById("modal-close").addEventListener("click", closeBetaModal);
@@ -3618,6 +3795,8 @@ modalContent.addEventListener("click", (event) => {
     closeAssetShowroomViewer();
     modalContent.querySelector(".asset-showroom-viewer")?.classList.add("hidden");
   }
+  const poseButton = event.target.closest("[data-character-pose-play]");
+  if (poseButton) playCharacterPose(poseButton.dataset.characterPosePlay);
   const characterDetailButton = event.target.closest("[data-character-detail]");
   if (characterDetailButton) { characterDetailId = characterDetailButton.dataset.characterDetail; renderCharacters(); modalContent.closest(".beta-modal-card")?.scrollTo(0, 0); }
   if (event.target.closest("[data-character-list]")) { characterDetailId = null; renderCharacters(); }

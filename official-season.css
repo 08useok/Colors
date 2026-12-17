@@ -156,3 +156,9 @@ body.official-season-1-2 .lobby-mode-option { background: #4a0f0f; }
 .character-detail p { font-size: 12px; }
 .character-detail section { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
 .character-detail h4 { margin: 0 0 6px; }
+.character-pose { margin: 0 0 12px; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 78%, color-mix(in srgb, var(--c) 40%, transparent), rgba(0,0,0,.28) 72%); }
+.character-pose-host { height: 320px; cursor: grab; touch-action: none; }
+.character-pose-host:active { cursor: grabbing; }
+.character-pose-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 4px 10px 8px; }
+.character-pose-bar small { color: #93aab4; font-size: 11px; }
+.beta-card .character-pose-bar button { margin: 0 0 0 6px; padding: 6px 10px; }
