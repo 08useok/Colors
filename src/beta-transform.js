@@ -73,7 +73,27 @@ ${t.summary}
   }
 
   // World visuals keyed by actor.
-  const auras = new Map(), halos = new Map();
+  const auras = new Map(), halos = new Map(), empowerMarks = new Map();
+  // 12.17: a gadget that powers up the next basic attack (Green, Yellow, Purple, White; Maroon's armed counter guard)
+  // shows a green lightning badge over the head until that attack goes out.
+  const empowerTexture = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d");
+    const glow = g.createRadialGradient(64, 64, 20, 64, 64, 64);
+    glow.addColorStop(0, "rgba(90,255,160,.85)"); glow.addColorStop(1, "rgba(90,255,160,0)");
+    g.fillStyle = glow; g.fillRect(0, 0, 128, 128);
+    g.beginPath(); g.arc(64, 64, 34, 0, Math.PI * 2);
+    g.fillStyle = "#18a85a"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#ffffff"; g.stroke();
+    g.beginPath(); g.moveTo(70, 40); g.lineTo(50, 68); g.lineTo(63, 68); g.lineTo(57, 90); g.lineTo(80, 58); g.lineTo(66, 58); g.lineTo(73, 40); g.closePath();
+    g.fillStyle = "#fff6a8"; g.fill();
+    const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  })();
+  function makeEmpowerMark() {
+    const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: empowerTexture, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
+    mark.scale.setScalar(.95); mark.renderOrder = 36;
+    return mark;
+  }
   // Soft round glow and a vertical fade, drawn once and shared by every aura.
   const glowTexture = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -159,15 +179,20 @@ ${t.summary}
         group.position.set(position.x, position.y, position.z);
         animateAura(group, world.time, actor.transformUntil - world.time);
       });
+      const empowered = show && (!!actor.empoweredAttack || !!actor.counterGuardArmed);
+      sync(empowerMarks, actor.key, empowered, makeEmpowerMark, mark => {
+        mark.position.set(position.x, position.y + 3.9 + Math.sin(world.time * 5) * .08, position.z);
+        mark.scale.setScalar(.95 + Math.sin(world.time * 8) * .05);
+      });
       const marked = show && world.time < (actor.angelMarkUntil ?? 0);
       sync(halos, actor.key, marked, makeHalo, halo => {
         halo.position.set(position.x, position.y + 2.75 + Math.sin(world.time * 4) * .06, position.z);
         halo.material.opacity = world.time > actor.angelMarkUntil - 1 ? .45 + .5 * Math.abs(Math.sin(world.time * 10)) : .95;
       });
     }
-    for (const map of [auras, halos]) for (const key of [...map.keys()]) if (!seen.has(key)) sync(map, key, false);
+    for (const map of [auras, halos, empowerMarks]) for (const key of [...map.keys()]) if (!seen.has(key)) sync(map, key, false);
   }
-  function clear() { for (const map of [auras, halos]) for (const key of [...map.keys()]) sync(map, key, false); }
+  function clear() { for (const map of [auras, halos, empowerMarks]) for (const key of [...map.keys()]) sync(map, key, false); }
 
   function heavenMesh() {
     const group = new THREE.Group();

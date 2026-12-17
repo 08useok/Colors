@@ -49,9 +49,9 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=105";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=106";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
-import { createBetaTransform } from "./beta-transform.js?v=4";
+import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, maroonReleased } from "./official/progression.js?v=15";
@@ -8477,6 +8477,9 @@ function updateLobbyTransform(dt) {
   lobbyTransformActor.vz = (player.position.z - last.z) / Math.max(dt, 1e-3);
   lobbyTransformLast = { x: player.position.x, z: player.position.z };
   Object.assign(lobbyTransformActor, { id, t, hp: player.visible && !goldRushState.dead ? 1 : 0 });
+  // Training ground: the practice actor carries the gadget power-up, so its head mark shows over the player too.
+  const practiceActor = enginePractice?.actor;
+  Object.assign(lobbyTransformActor, { empoweredAttack: practiceActor?.empoweredAttack ?? null, counterGuardArmed: !!practiceActor?.counterGuardArmed });
   // Practice targets carrying an angel mark show the halo.
   const marked = testTargets.filter(target => target.visible && (target.userData.angelMarkUntil ?? 0) > clock.elapsedTime)
     .map(target => ({ key: target.uuid, hp: 1, t: null, angelMarkUntil: target.userData.angelMarkUntil, mesh: target }));
