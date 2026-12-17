@@ -387,7 +387,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const roots=[(-B-Math.sqrt(discriminant))/(2*A),(-B+Math.sqrt(discriminant))/(2*A)].filter(t=>t>=0);
     return roots.length?Math.min(...roots):Math.sqrt(C)/speed;
   }
-  function maroonPunch(a, yaw, damage, { ultimate = false, finisher = false } = {}) {
+  function maroonPunch(a, yaw, damage, { ultimate = false, finisher = false, knockback = 0 } = {}) {
     if (time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return false;
     const { attackOffset, attackRadius } = a.d;
     const center = { x: a.x + Math.cos(yaw) * attackOffset, z: a.z + Math.sin(yaw) * attackOffset };
@@ -399,7 +399,8 @@ export function createBeta6Combat(definitions, options = {}) {
       if (hit(a, b, damage + counter, false, 0, ultimate) <= 0) continue;
       damaged = true;
       if (!b.isSalmonDevice && !b.isWhiteBug) chargeable = true;
-      if (finisher && alive(b)) knock(b, yaw, a.u.knockback, a, true);
+      // 챔피언의 라운드: every hit pushes by its own stage distance (12.17: 1·1·5 tiles; before, only the finisher 3).
+      if (knockback > 0 && alive(b)) knock(b, yaw, knockback, a, true);
     }
     if (counter && damaged) a.counterGuardArmed = false;
     return chargeable;
@@ -418,7 +419,7 @@ export function createBeta6Combat(definitions, options = {}) {
       remaining -= step;
       round.elapsed += step;
       if (round.elapsed + 1e-9 >= stage.seconds) {
-        maroonPunch(a, round.yaw, stage.damage, { ultimate: true, finisher: stage.finisher });
+        maroonPunch(a, round.yaw, stage.damage, { ultimate: true, finisher: stage.finisher, knockback: stage.knockback ?? (stage.finisher ? a.u.knockback : 0) });
         round.stage++;
         round.elapsed = 0;
       }

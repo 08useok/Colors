@@ -76,7 +76,7 @@ function setup(options = {}) {
   nearly(hero.x, 7);
   assert.equal(hero.dash, null);
   assert.equal(far.hp, 18200);
-  nearly(far.x, 11.5);
+  nearly(far.x, 13.5); // finisher pushes 5 tiles (12.17; was 3)
   assert.equal(hero.charge, 0);
   nearly(world.damageReductionFor(hero), 0);
   assert.equal(punches.length, 2);
