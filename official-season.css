@@ -136,3 +136,23 @@ body.official-season-1-2 .beta-modal-card, body.official-season-1-2 .modal-title
 body.official-season-1-2 .beta-card { background: #2a0a0a; border-color: #8a3a2a; }
 body.official-season-1-2 .lobby-mode-card, body.official-season-1-2 .lobby-character, body.official-season-1-2 .lobby-match-row button:not([data-lobby-leave]) { background: rgba(42,10,10,.94); }
 body.official-season-1-2 .lobby-mode-option { background: #4a0f0f; }
+
+/* 12.17 캐릭터 창: 목록에서 캐릭터를 고르면 캐릭터 전용 화면으로 들어간다. */
+.character-list-hint { margin: 0 0 10px; color: #93aab4; font-size: 12px; }
+.character-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.character-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(255,255,255,.06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.character-tile:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.34); }
+.character-tile.selected { outline: 2px solid #70ddef; }
+.character-tile.locked { opacity: .55; }
+.character-tile-swatch { display: block; width: 100%; height: 44px; border-radius: 10px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.character-tile strong { font-size: 15px; }
+.character-tile small { color: #93aab4; font-size: 11px; }
+.character-detail { max-width: 760px; margin: 0 auto; }
+.character-detail-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.character-detail-head .character-tile-swatch { width: 52px; height: 52px; flex: none; }
+.character-detail-head h3 { margin: 0 0 4px; font-size: 20px; }
+.character-detail-head > button { margin: 0 0 0 auto; }
+.beta-card button.character-back { margin: 0 0 12px; color: #c7d6dc; background: transparent; border: 1px solid rgba(255,255,255,.22); }
+.character-detail p { font-size: 12px; }
+.character-detail section { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.character-detail h4 { margin: 0 0 6px; }

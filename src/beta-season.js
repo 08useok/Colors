@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=103";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=104";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -2829,9 +2829,28 @@ function buyCharacter(id) {
   showToast(`${character.name} 해제 완료`);
 }
 
+// 12.17: the character window is a compact list; choosing a character opens its own page (abilities, power, skins).
+let characterDetailId = null;
+const characterSwatch = (character) => `#${character.color.toString(16).padStart(6, "0")}`;
+
 function renderCharacters() {
-  modalTitle.textContent = "캐릭터 등급";
-  modalContent.innerHTML = `<div class="beta-grid">${CHARACTERS.map((character) => {
+  const detail = CHARACTERS.find((character) => character.id === characterDetailId);
+  if (detail) return renderCharacterDetail(detail);
+  characterDetailId = null;
+  modalTitle.textContent = "캐릭터";
+  modalContent.innerHTML = `<p class="character-list-hint">캐릭터를 누르면 능력, 파워, 스킨을 볼 수 있습니다.</p><div class="character-list">${CHARACTERS.map((character) => {
+    const owned = betaState.ownedCharacters.includes(character.id);
+    const selected = betaState.selectedCharacter === character.id;
+    return `<button type="button" class="character-tile${selected ? " selected" : ""}${owned ? "" : " locked"}" data-character-detail="${character.id}">
+      <span class="character-tile-swatch" style="--c:${characterSwatch(character)}"></span>
+      <span class="rarity ${character.rarity}">${rarityName(character.rarity)}</span>
+      <strong>${character.name}</strong>
+      <small>${selected ? "✓ 선택 중" : owned ? "보유" : "🔒 잠김"}</small>
+    </button>`;
+  }).join("")}</div>`;
+}
+
+function renderCharacterDetail(character) {
     const owned = betaState.ownedCharacters.includes(character.id);
     const selected = betaState.selectedCharacter === character.id;
     const characterDescription = BETA_CHARACTERS[character.id]?.description;
@@ -2845,24 +2864,29 @@ function renderCharacters() {
         return `<div class="owned-skin-row"><span>${getSkinName(skin)}</span><button ${equipped ? `data-unequip-skin="${character.id}"` : `data-equip-skin="${skin.id}" data-skin-character="${character.id}"`}>${equipped ? "착용 해제" : "장착"}</button></div>`;
       }).join("")}</div>`
       : `<p>보유 스킨 없음</p>`;
-    return `<article class="beta-card${selected ? " selected" : ""}">
-      <div class="character-card-badges">
-        <span class="rarity ${character.rarity}">${rarityName(character.rarity)}</span>
-        <span class="character-trophy" title="${character.name} 쇼다운 ${(betaState.characterShowdownWins[character.id] || 0).toLocaleString("ko-KR")}승${(betaState.characterShowdownKills[character.id] || 0) > 0 ? ` · 누적 처치 ${(betaState.characterShowdownKills[character.id] || 0).toLocaleString("ko-KR")}` : ""}">🏆 ${(betaState.characterTrophies[character.id] || 0).toLocaleString("ko-KR")}</span>
+  modalTitle.textContent = `캐릭터 · ${character.name}`;
+  modalContent.innerHTML = `<article class="beta-card character-detail${selected ? " selected" : ""}">
+      <button type="button" class="character-back" data-character-list>← 캐릭터 목록</button>
+      <div class="character-detail-head">
+        <span class="character-tile-swatch" style="--c:${characterSwatch(character)}"></span>
+        <div><h3>${character.name}</h3>
+        <div class="character-card-badges">
+          <span class="rarity ${character.rarity}">${rarityName(character.rarity)}</span>
+          <span class="character-trophy" title="${character.name} 쇼다운 ${(betaState.characterShowdownWins[character.id] || 0).toLocaleString("ko-KR")}승${(betaState.characterShowdownKills[character.id] || 0) > 0 ? ` · 누적 처치 ${(betaState.characterShowdownKills[character.id] || 0).toLocaleString("ko-KR")}` : ""}">🏆 ${(betaState.characterTrophies[character.id] || 0).toLocaleString("ko-KR")}</span>
+        </div>
+          </div>
+  <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
-      <h3>${character.name}</h3>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
       ${ultimate ? `<p><strong>궁극기 · ${ultimate.name}</strong><br>${ultimate.description}</p>` : ""}
       ${(IS_BETA5_TEST || HAS_BETA6_CONTENT) && BETA_CHARACTERS[character.id]?.special ? `<p><strong>특수 공격 · ${BETA_CHARACTERS[character.id].special.name}</strong><br>${BETA_CHARACTERS[character.id].special.description}</p>` : ""}
-      <p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>
+${IS_OFFICIAL_SEASON ? "" : `<p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>`}
       ${character.id === "maroon" ? "<p><strong>가젯 · " + MAROON.gadget.name + "</strong><br>" + MAROON.gadget.summary + "</p>" : ""}
-      ${officialUi ? officialUi.powerHtml(character.id) : ""}
-      <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
-      ${skinList}
+      <section class="character-detail-power">${officialUi ? officialUi.powerHtml(character.id) : ""}</section>
+      <section class="character-detail-skins"><h4>스킨</h4>${skinList}</section>
     </article>`;
-  }).join("")}</div>`;
 }
 
 function renderShop() {
@@ -3563,7 +3587,7 @@ function renderBetaPatchNotes() {
 function openPanel(panel) {
   closeAssetShowroomViewer();
   modal.classList.remove("hidden");
-  if (panel === "characters") renderCharacters();
+  if (panel === "characters") { characterDetailId = null; renderCharacters(); }
   if (panel === "records") betaRecords?.render();
   if (panel === "shop") renderShop();
   if (panel === "assets") renderAssetShowroom();
@@ -3594,6 +3618,9 @@ modalContent.addEventListener("click", (event) => {
     closeAssetShowroomViewer();
     modalContent.querySelector(".asset-showroom-viewer")?.classList.add("hidden");
   }
+  const characterDetailButton = event.target.closest("[data-character-detail]");
+  if (characterDetailButton) { characterDetailId = characterDetailButton.dataset.characterDetail; renderCharacters(); modalContent.closest(".beta-modal-card")?.scrollTo(0, 0); }
+  if (event.target.closest("[data-character-list]")) { characterDetailId = null; renderCharacters(); }
   const characterButton = event.target.closest("[data-character]");
   if (characterButton) characterButton.dataset.action === "road" ? openPanel("road") : characterButton.dataset.action === "buy" ? buyCharacter(characterButton.dataset.character) : selectCharacter(characterButton.dataset.character);
   const testSkinButton = event.target.closest("[data-test-skin]");
