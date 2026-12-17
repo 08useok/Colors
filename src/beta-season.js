@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=109";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=110";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -67,7 +67,7 @@ import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
-import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=4';
+import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=5';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=4';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
@@ -486,9 +486,9 @@ const BETA_SEASON_ACTIVE = true;
 // Main Champions winner crown (Purple): known to the official skin table so a carried-over crown survives loading.
 if (IS_OFFICIAL_SEASON) {
   SKINS[MAIN_CHAMPIONS_CROWN.id] ??= MAIN_CHAMPIONS_CROWN;
-  for (const skin of Object.values(SEASON_SKIN_MODELS)) if (skin.season === "official1") SKINS[skin.id] = skin;
+  for (const skin of Object.values(SEASON_SKIN_MODELS)) if (skin.season === "official1" || skin.shop) SKINS[skin.id] = skin;
 }
-const BETA_SKINS = IS_OFFICIAL_TEST ? Object.values(SKINS) : BETA_SEASON_ACTIVE ? [...getSkinsForSeason(BETA_SEASON_ID), ...(IS_BETA8_TEST ? getSkinsForSeason("beta7") : [])] : [];
+const BETA_SKINS = IS_OFFICIAL_TEST ? Object.values(SKINS) : BETA_SEASON_ACTIVE ? [...getSkinsForSeason(BETA_SEASON_ID), ...(IS_BETA8_TEST ? getSkinsForSeason("beta7") : []), ...(IS_OFFICIAL_SEASON ? Object.values(SEASON_SKIN_MODELS).filter(skin => skin.shop) : [])] : [];
 if (IS_BETA6_TEST) {
   document.title = "Colors - Beta Season 6 Test";
   document.querySelector(".beta-header h1").textContent = "베타 시즌 6 테스트";
@@ -3076,7 +3076,7 @@ function renderShop() {
     const owned = betaState.ownedSkins.includes(skin.id);
     return `<article class="beta-card">
       <span class="rarity ${skin.rarity}">${rarityName(skin.rarity)}</span>
-      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? "정식 시즌 1 프리미엄 배틀 패스 보상" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
+      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? "정식 시즌 1 프리미엄 배틀 패스 보상" : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
       ${IS_OFFICIAL_TEST
         ? `<button type="button" data-test-skin="${skin.id}" ${equipped ? "disabled" : ""}>${equipped ? "장착 중" : "장착"}</button>`
         : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>`}
@@ -3297,7 +3297,7 @@ function buySkin(id) {
   if (IS_OFFICIAL_TEST) return;
   const skin = SKINS[id];
   if (!skin || betaState.ownedSkins.includes(id)) return;
-  if (skin.season !== BETA_SEASON_ID) return;
+  if (skin.season !== BETA_SEASON_ID && !skin.shop) return;
   if (betaState.coins < skin.cost) return showToast("코인이 부족합니다.");
   betaState.coins -= skin.cost;
   betaState.ownedSkins.push(id);
