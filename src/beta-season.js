@@ -48,7 +48,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=95";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=96";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -167,7 +167,7 @@ const betaBattleBgm = BETA_SEASON_ID === "beta8" ? new Audio(BETA_SEASON_BGM.bet
 if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.preload = "metadata"; }
 const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.entries({
   // 시즌 9 신곡
-  knockout: "beta9-one-round-remains",
+  knockout: IS_OFFICIAL_TEST ? "official-iron-stance" : "beta9-one-round-remains",
   soccer: "beta9-the-final-kick",
   gemGrab: "beta9-gilded-apex",
   chopWood: "beta9-victory-at-timber-peak",
@@ -179,7 +179,7 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   hotZone: "official-the-december-offensive",
   // 정식 시즌 1 찹 우드 (베타는 위의 chopWood 곡 그대로)
   officialChopWood: "official-timber-and-tinsel",
-  officialGemGrab: "official-victory-under-snowfall",
+  officialGemGrab: IS_OFFICIAL_TEST ? "official-center-court-rush" : "official-victory-under-snowfall",
   officialSoccer: "official-championship-sleigh-ride",
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
