@@ -19,7 +19,7 @@ import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=3";
-import { SEASON_1_1_1, SEASON_1_2, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=4";
+import { SEASON_1_1_1, SEASON_1_2, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=5";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=111";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=112";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -162,7 +162,7 @@ const BETA_SEASON_BGM = {
   beta8: "./assets/beta9-the-final-ascent.mp3?v=1",
 };
 const betaSeasonBgm = new Audio(
-  IS_OFFICIAL_TEST
+  OFFICIAL_THEME_1_2
     ? "./assets/official-under-the-ring-lights.mp3?v=1"
     : (BETA_SEASON_BGM[BETA_SEASON_ID] ?? BETA_SEASON_BGM.beta6)
 );
@@ -173,7 +173,7 @@ const betaBattleBgm = BETA_SEASON_ID === "beta8" ? new Audio(BETA_SEASON_BGM.bet
 if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.preload = "metadata"; }
 const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.entries({
   // 시즌 9 신곡
-  knockout: IS_OFFICIAL_TEST ? "official-iron-stance" : "beta9-one-round-remains",
+  knockout: OFFICIAL_THEME_1_2 ? "official-iron-stance" : "beta9-one-round-remains",
   soccer: "beta9-the-final-kick",
   gemGrab: "beta9-gilded-apex",
   chopWood: "beta9-victory-at-timber-peak",
@@ -185,9 +185,9 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   hotZone: "official-the-december-offensive",
   // 정식 시즌 1 찹 우드 (베타는 위의 chopWood 곡 그대로)
   officialChopWood: "official-timber-and-tinsel",
-  officialGemGrab: IS_OFFICIAL_TEST ? "official-center-court-rush" : "official-victory-under-snowfall",
+  officialGemGrab: OFFICIAL_THEME_1_2 ? "official-center-court-rush" : "official-victory-under-snowfall",
   officialSoccer: "official-championship-sleigh-ride",
-  ...(IS_OFFICIAL_TEST ? { ringTempo: "official-ring-tempo" } : {}),
+  ...(OFFICIAL_THEME_1_2 ? { ringTempo: "official-ring-tempo" } : {}),
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
   track.loop = true;
@@ -10171,7 +10171,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   }
   resetAllUltimateCharges();
   // 경기 중에 다른 모드를 바로 시작해도 음악이 남지 않게 여기서 한 번에 고른다.
-  const useRingTempo = IS_OFFICIAL_TEST && (hotZone || ["soccer", "chopWood", "goldRush"].includes(mode));
+  const useRingTempo = OFFICIAL_THEME_1_2 && (hotZone || ["soccer", "chopWood", "goldRush"].includes(mode));
   const officialTracks = {
     chopWood: beta8MatchBgm.officialChopWood,
     gemGrab: beta8MatchBgm.officialGemGrab,

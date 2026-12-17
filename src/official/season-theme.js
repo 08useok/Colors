@@ -12,7 +12,7 @@ export const SEASON_1_2 = Object.freeze({
   character: '마룬',
 });
 export const SEASON_1_1_1_PUBLIC = true;
-export const SEASON_1_2_PUBLIC = false;
+export const SEASON_1_2_PUBLIC = true;
 const within = (s, now) => now >= s.start && now < s.end;
 export const season111Active = (now, { test = false } = {}) => (test || SEASON_1_1_1_PUBLIC) && within(SEASON_1_1_1, now);
 export const season12Active = (now, { test = false } = {}) => (test || SEASON_1_2_PUBLIC) && within(SEASON_1_2, now);

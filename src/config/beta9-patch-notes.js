@@ -13,6 +13,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
   updates: [
     { date: '2026.12.29', showFrom: '2026-12-29T00:00:00+09:00', sections: {
       new: [
+        { target: '정식 시즌 1-2 「챔피언의 링」', scope: '정식', text: '로비가 챔피언의 링으로 바뀌고, 로비 음악 Under the Ring Lights와 경기 음악(젬 그랩 Center Court Rush, 녹아웃 Iron Stance, 핫 존·사커 킥·찹 우드·골드 러쉬 Ring Tempo)이 흐릅니다.' },
         { target: '「챔피언의 링」 경기장', scope: '정식', text: '정식 시즌 1-2 동안 모든 모드의 경기장이 챔피언의 링 분위기로 바뀝니다. 바닥은 링 캔버스와 마룬 매트, 벽은 마룬 벽돌로 바뀌고, 경기장 밖에 금빛 링 기둥·로프와 따뜻한 조명이 섭니다. 맵 구조와 벽·수풀·목표 위치는 그대로입니다.' },
       ],
       balance: [
