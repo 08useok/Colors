@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { loadProfile, saveProfile, cleanNickname, makePlayerId } from '../src/official/player-profile.js';
+const store = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
+const s = store();
+const a = loadProfile(s, 'k', '  메인  닉네임 ');
+assert.match(a.id, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/); assert.equal(a.nickname, '메인 닉네임');
+assert.deepEqual(loadProfile(s, 'k', '다른 이름'), a, 'same id and nickname on the next visit');
+a.nickname = cleanNickname('아주아주아주긴닉네임입니다요'); assert.equal(a.nickname.length, 12); assert(saveProfile(s, 'k', a));
+assert.equal(loadProfile(s, 'k').nickname, a.nickname);
+assert.equal(loadProfile(store(), 'k').nickname, '플레이어', 'no main account → 플레이어');
+const bad = store(); bad.setItem('k', '{"id":"nope","nickname":""}'); const b = loadProfile(bad, 'k', 'x'); assert.notEqual(b.id, 'nope'); assert.equal(b.nickname, 'x');
+const broken = store(); broken.setItem('k', '{oops'); assert.equal(loadProfile(broken, 'k').nickname, '플레이어');
+assert.notEqual(makePlayerId(), makePlayerId());
+console.log('PASS official player profile: browser-saved nickname (main account fallback, 12 chars) and stable player ID.');

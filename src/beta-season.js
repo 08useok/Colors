@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=99";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=100";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -58,6 +58,7 @@ import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, 
 import { createOfficialUi } from "./official/official-ui.js?v=17";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
+import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=3";
 import { createRankedSession, packFighter, acceptGuestWallBreak } from "./official/ranked-net.js?v=4";
@@ -784,6 +785,43 @@ if (mainCarry) setTimeout(() => {
     mainCarry.coins && `코인 ${mainCarry.coins.toLocaleString("ko-KR")}`, mainCarry.credits && `크레딧 ${mainCarry.credits.toLocaleString("ko-KR")}`].filter(Boolean);
   showToast(`메인 계정 「${mainCarry.account}」 진행도를 가져왔습니다${parts.length ? ` · ${parts.join(" · ")}` : ""} (코인 25,000 · 크레딧 10,000까지 이월)`);
 }, 1800);
+// 로비 「내 정보」 (12.17): nickname and player ID kept in this browser. Ranked shows this nickname to other players.
+const PLAYER_PROFILE_KEY = BETA_STORAGE_KEY + ":profile";
+const playerProfile = IS_OFFICIAL_SEASON ? loadProfile(localStorage, PLAYER_PROFILE_KEY, lastMainAccount(localStorage, sessionStorage)?.nickname) : null;
+if (playerProfile) {
+  const button = document.createElement("button");
+  button.type = "button"; button.id = "official-profile-button";
+  const label = () => { button.textContent = `👤 ${playerProfile.nickname}`; button.title = `내 정보 · 플레이어 ID ${playerProfile.id}`; };
+  label();
+  document.querySelector(".beta-header .beta-nav")?.append(button);
+  const dialog = document.createElement("dialog");
+  dialog.className = "beta-account-dialog"; dialog.id = "official-profile-dialog";
+  dialog.innerHTML = `<form method="dialog">
+    <div class="beta-account-title"><h2>내 정보</h2><button type="button" data-profile-close aria-label="닫기">×</button></div>
+    <p>플레이어 ID <strong data-profile-id></strong></p>
+    <label>닉네임<input name="nickname" maxlength="${NICKNAME_MAX}" autocomplete="nickname" placeholder="1~${NICKNAME_MAX}자" required></label>
+    <p class="beta-account-note" data-profile-carry hidden></p>
+    <p class="beta-account-note">닉네임과 플레이어 ID는 이 브라우저에만 저장되고 다른 기기와 공유되지 않습니다. 경쟁전에서는 이 닉네임이 상대에게 보입니다.</p>
+    <p data-profile-status role="status" aria-live="polite"></p>
+    <button type="submit">저장</button>
+    <button type="button" data-profile-close>게임으로 돌아가기</button>
+  </form>`;
+  document.body.append(dialog);
+  const form = dialog.querySelector("form"), input = form.elements.nickname, status = dialog.querySelector("[data-profile-status]");
+  dialog.querySelector("[data-profile-id]").textContent = playerProfile.id;
+  const carried = betaState.official?.mainCarryover ?? [];
+  if (carried.length) { const note = dialog.querySelector("[data-profile-carry]"); note.hidden = false; note.textContent = `가져온 메인 계정: ${carried.join(", ")}`; }
+  button.addEventListener("click", () => { input.value = playerProfile.nickname; status.textContent = ""; dialog.showModal(); input.focus(); });
+  for (const close of dialog.querySelectorAll("[data-profile-close]")) close.addEventListener("click", () => dialog.close());
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const nickname = cleanNickname(input.value);
+    if (!nickname) { status.textContent = "닉네임을 1자 이상 입력하세요."; return; }
+    playerProfile.nickname = nickname;
+    status.textContent = saveProfile(localStorage, PLAYER_PROFILE_KEY, playerProfile) ? "저장했습니다." : "이 브라우저에 저장하지 못했습니다. 이번 접속 동안만 적용됩니다.";
+    label();
+  });
+}
 // Only show earned skins in the public shop. Refresh the list after rewards and carry-over.
 function syncOfficialOwnedSkins() {
   if (!IS_OFFICIAL_PUBLIC) return;
@@ -835,7 +873,7 @@ function startOfficialRanked(mode, id) {
   if (betaState.selectedCharacter !== id) return;
   if (rankedSession?.active) { showToast('경쟁전 경기가 이미 진행 중입니다.'); return; }
   closeBetaModal();
-  rankedSession.queue({ mode, charType: id, points: betaState.official.ranked.points, nickname: betaAccount.user?.nickname ?? CHARACTERS.find(c => c.id === id)?.name ?? '플레이어' });
+  rankedSession.queue({ mode, charType: id, points: betaState.official.ranked.points, nickname: betaAccount.user?.nickname ?? playerProfile?.nickname ?? CHARACTERS.find(c => c.id === id)?.name ?? '플레이어' });
 }
 
 // ===== Official Season 1 ranked: real-player matchmaking (src/official/ranked-net.js) =====
