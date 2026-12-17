@@ -2,7 +2,7 @@ import { createSalmonCombat } from "./salmon-combat.js?v=4";
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
-import { GADGETS } from '../config/gadgets.js?v=green-20261124';
+import { GADGETS } from '../config/gadgets.js?v=20261217';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const segmentDistance = (p, a, b) => {
@@ -430,7 +430,9 @@ export function createBeta6Combat(definitions, options = {}) {
   function fire(a, target, manualAngle) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
-    if (a.ultimatePreparing || !alive(a) || a.ammo <= 0 || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
+    // Blue 오토 트래커 (12.17): auto shots spend no ammo (and charge no ultimate, see below).
+    const freeShot = !!homingTarget && !!a.g?.freeAmmo;
+    if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     const d = a.d, id = a.id;
     const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
     const windupLead = a.automatic ? (d.attackWindup ?? 0) * (d.botAimWindupLeadFactor ?? 0) : 0;
@@ -442,7 +444,7 @@ export function createBeta6Combat(definitions, options = {}) {
       const device = a.devices.filter(p => distance(a, p) <= range(a)).sort((b,c)=>distance(a,b)-distance(a,c))[0];
       if (device) yaw = Math.atan2(device.z - a.z, device.x - a.x);
     }
-    a.angle = yaw; a.ammo--; a.next = time + d.attackCooldown; a.combatAt = time; a.revealedUntil = time + 3; a.attackCount++;
+    a.angle = yaw; if (!freeShot) a.ammo--; a.next = time + d.attackCooldown; a.combatAt = time; a.revealedUntil = time + 3; a.attackCount++;
     const greenTrick = id === 'green' && a.empoweredAttack === 'returnMark'
       ? { marks: new Map(), triggered: new Set(), ...a.g } : null;
     if(greenTrick)a.empoweredAttack=null;
@@ -498,7 +500,7 @@ export function createBeta6Combat(definitions, options = {}) {
     else if (id === 'pink') {
       area(a, a, d.healCircleRange, d.healCircleDamage, true);
       for (const b of actors) if (b !== a && !enemies(a, b) && alive(b) && distance(a, b) <= d.healCircleRange) { const before = b.hp; b.hp = Math.min(b.d.maxHealth, b.hp + d.healCircleHeal); emit('heal', { owner: a, target: b, amount: b.hp - before }); }
-    } else if (id === 'blue') launch(d.bulletSpeed, d.bulletRange, d.bulletDamage * (homingTarget ? 1 + (a.g?.damageBonus ?? 0) : 1), homingTarget ? { homingTarget, homingTurnRate: a.g?.homingTurnRate ?? 4 } : {});
+    } else if (id === 'blue') launch(d.bulletSpeed, d.bulletRange, d.bulletDamage * (homingTarget ? 1 + (a.g?.damageBonus ?? 0) : 1), homingTarget ? { homingTarget, homingTurnRate: a.g?.homingTurnRate ?? 4, ...(a.g?.noUltimateCharge ? { noCharge: true } : {}) } : {});
     else if (id === 'green') for (const offset of d.boomerangAngles) launch(d.boomerangSpeed, d.boomerangRange, d.boomerangDamage, { kind: 'boomerang', radius: .34, spawn: 0, greenTrick }, yaw + offset);
     else if (id === 'orange') launch(d.bombSpeed, d.bombRange, d.bombDamage, { kind: 'bomb' });
     else if (id === 'yellow') {
@@ -515,7 +517,8 @@ export function createBeta6Combat(definitions, options = {}) {
       else {
         // Purple 독 농축: the next needle volley poisons longer (same damage per second, never stacking).
         const poisonBonus = a.empoweredAttack === 'poisonBoost' ? (a.g?.poisonBonus ?? 1) : 0; if (poisonBonus) a.empoweredAttack = null;
-        for (let i = 0; i < d.needleCount; i++) launch(d.needleSpeed, d.needleRange, d.needleDamage, { kind: 'needle', ...(poisonBonus ? { poisonBonus } : {}) }, yaw + (i / (d.needleCount - 1) - .5) * d.needleSpreadAngle);
+        const poisonMultiplier = poisonBonus ? (a.g?.poisonDpsMultiplier ?? 1) : 1;
+        for (let i = 0; i < d.needleCount; i++) launch(d.needleSpeed, d.needleRange, d.needleDamage, { kind: 'needle', ...(poisonBonus ? { poisonBonus, poisonMultiplier } : {}) }, yaw + (i / (d.needleCount - 1) - .5) * d.needleSpreadAngle);
       }
     } else if (id === 'gold') launch(d.stage1Speed, d.stage1Range, d.stage1Damage, { kind: 'gold', stage: 1, radius: d.stage1Size / 2, token: { hits: new Set(), charge: 0 }, spawn: 0 });
     else if (id === 'ivory') launch(d.iceCreamSpeed, Math.min(d.iceCreamRange, distance(a, target)), d.iceCreamDamage, { kind: 'ivory', start: time + (d.attackWindup ? 0 : .2), spawn: 0 });
@@ -829,7 +832,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.salmonAirborne && time < (a.angelMarkUntil ?? 0)) control(a, a.salmonAirborne.owner);
       if (!alive(a) || a.isSalmonDevice) continue;
       // Poison keeps ticking while lifted or leaping (airborne invulnerability lets running poison through).
-      if (time < a.poisonUntil && time >= a.poisonNext) { hit(a.poisonOwner, a, a.poisonOwner.d.poisonDPS ?? definitions.purple.poisonDPS, false, 1, false, false, true); a.poisonNext = time + 1; }
+      if (time < a.poisonUntil && time >= a.poisonNext) { const boost = time < (a.poisonBoost?.until ?? 0) ? a.poisonBoost.multiplier : 1; hit(a.poisonOwner, a, (a.poisonOwner.d.poisonDPS ?? definitions.purple.poisonDPS) * boost, false, 1, false, false, true); a.poisonNext = time + 1; }
       if (!alive(a) || a.salmonAirborne) continue;
       if (a.analysisTarget) {
         const target = a.analysisTarget;
@@ -887,7 +890,7 @@ export function createBeta6Combat(definitions, options = {}) {
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'empowerAttack' && gap <= reach && !a.empoweredAttack) gadget(a);
         else if (a.g.kind === 'brake' && a.dash) gadget(a);
-        else if (a.g.kind === 'autoFire' && a.ammo >= 2 && !hidden(target, a) && gap <= (a.g.detectRange ?? 10) && pathClear(a, target)) gadget(a);
+        else if (a.g.kind === 'autoFire' && (a.g.freeAmmo || a.ammo >= 2) && !hidden(target, a) && gap <= (a.g.detectRange ?? 10) && pathClear(a, target)) gadget(a);
         else if (a.g.kind === 'guard' && a.hp <= a.d.maxHealth * .6 && gap <= reach + 2) gadget(a);
       }
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
@@ -1052,7 +1055,7 @@ export function createBeta6Combat(definitions, options = {}) {
         }
         // Flat projectile reduction (Gold) does not apply to the same character's projectiles, so mirror matches can deal damage.
         if (a.id !== b.id) amount = Math.max(0, amount - (b.d.projectileDamageReduction ?? 0));
-        if (p.burstChargeHits?.has(b.key)) award = 0;
+        if (p.burstChargeHits?.has(b.key) || p.noCharge) award = 0;
         // Fixed ultimate share per basic hit (Season 9 Orange: orange 10%, each juice 5%); hits add up.
         const share = p.ultimate ? null : d.ultimateChargeShare?.[p.kind];
         const dealt = hit(a, b, amount, true, share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null);
@@ -1077,7 +1080,10 @@ export function createBeta6Combat(definitions, options = {}) {
         if (dealt > 0) {
           p.burstChargeHits?.add(b.key);
           b.lastDamageKind = p.kind;
-          if (p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1; }
+          if (p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1;
+            // Purple 독 농축 (12.17): the boosted poison ticks ×poisonMultiplier until it would have run out; a plain needle
+            // refreshing it does not cancel the boost.
+            if ((p.poisonMultiplier ?? 1) > 1) b.poisonBoost = { until: b.poisonUntil, multiplier: p.poisonMultiplier }; }
           if (p.kind === 'mint') ice(b, d.icePerHit, a);
           if (p.kind === 'vine') root(b, d.vineBindDuration + (d.vineTraitBindBonus ?? 0), a);
           if (a.id === 'blue' && !p.ultimate && d.bulletKnockback) knock(b, p.yaw, d.bulletKnockback, a);

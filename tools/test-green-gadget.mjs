@@ -8,14 +8,14 @@ function setup(enabled=true){const events=[],w=createBeta6Combat(defs,{gadgets:e
 function step(w,s){for(let i=0;i<Math.ceil(s*600);i++)w.update(1/600);}
 function volley(gadget){const c=setup();c.a.t={chargeMultiplier:1.5};if(gadget)assert(c.w.gadget(c.a));assert(c.w.fire(c.a,c.b,0));step(c.w,.5);return c;}
 const plain=volley(false),enhanced=volley(true);
-assert.equal(plain.b.hp-enhanced.b.hp,700,'one bonus, not four');
+assert.equal(plain.b.hp-enhanced.b.hp,1500,'one bonus, not four');
 assert.equal(plain.a.charge,enhanced.a.charge,'bonus does not charge ultimate');
 assert.equal(plain.a.transformCharge,enhanced.a.transformCharge,'bonus does not charge a future transformation');
 assert.equal(enhanced.events.filter(e=>e.type==='gadgetBoomerang').length,1);
 assert(enhanced.events.some(e=>e.type==='gadgetMark'));
 for(const e of enhanced.events.filter(e=>e.type==='gadgetMark'))assert(Math.abs(e.until-e.time-3)<1e-8,'three-second mark');
-for(const e of enhanced.events.filter(e=>e.type==='gadgetBoomerang'))assert(Math.abs(e.until-e.time-1.5)<1e-8,'1.5-second slow');
-assert.equal(enhanced.b.slow,.3);assert(enhanced.b.slowUntil>enhanced.w.time);
+for(const e of enhanced.events.filter(e=>e.type==='gadgetBoomerang'))assert(Math.abs(e.until-e.time-2)<1e-8,'2-second slow');
+assert.equal(enhanced.b.slow,.4);assert(enhanced.b.slowUntil>enhanced.w.time);
 assert.equal(enhanced.a.empoweredAttack,null);
 assert.equal(enhanced.a.gadgetReadyAt,12);assert(!enhanced.w.gadget(enhanced.a));
 step(enhanced.w,1.6);assert(enhanced.b.slowUntil<enhanced.w.time);
@@ -49,4 +49,4 @@ step(enhanced.w,1.6);assert(enhanced.b.slowUntil<enhanced.w.time);
  const {w,a}=setup(false);assert.equal(a.g,null);assert.equal(w.gadget(a),false,'gadget disabled editions unchanged');
 }
 assert.equal(GADGETS.green.name,'비열한 부메랑');
-console.log('PASS Green: whole-volley cap, 700 bonus/no charge, 30%/1.5s slow, 12s cooldown, arming, outbound requirement, expiry, per-enemy effects, allies and gadget-off isolation.');
+console.log('PASS Green: whole-volley cap, 1500 bonus/no charge, 40%/2s slow, 12s cooldown, arming, outbound requirement, expiry, per-enemy effects, allies and gadget-off isolation.');

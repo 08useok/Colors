@@ -42,7 +42,9 @@ for (const id of ['red', 'green', 'blue', 'orange', 'yellow', 'purple']) assert(
   for (let i = 0; i < 200; i++) { w.update(1 / 60); homing ??= w.projectiles.find(p => p.owner === a && p.homingTarget === b); }
   assert(homing, 'auto shots home on the target');
   assert(b.hp < b.d.maxHealth, 'auto shots hit');
-  assert(Math.abs((b.d.maxHealth - b.hp) % (defs.blue.bulletDamage * 1.1)) < 1e-6 || Math.abs((b.d.maxHealth - b.hp) - defs.blue.bulletDamage * 1.1 * Math.round((b.d.maxHealth - b.hp) / (defs.blue.bulletDamage * 1.1))) < 1e-6, 'auto shots deal +10% (1,080 → 1,188)');
+  assert.equal(a.ammo, defs.blue.maxAmmo, 'auto shots spend no ammo (12.17)');
+  assert.equal(a.charge, 0, 'auto shots charge no ultimate (12.17)');
+  assert(Math.abs((b.d.maxHealth - b.hp) % (defs.blue.bulletDamage * 1.5)) < 1e-6 || Math.abs((b.d.maxHealth - b.hp) - defs.blue.bulletDamage * 1.5 * Math.round((b.d.maxHealth - b.hp) / (defs.blue.bulletDamage * 1.5))) < 1e-6, 'auto shots deal +10% (1,080 → 1,188)');
   assert.equal(a.autoFire, null, 'mode over after 2 shots or 3 s');
   assert.equal(shots, 2, 'exactly 2 auto shots');
 }
@@ -65,11 +67,11 @@ for (const id of ['red', 'green', 'blue', 'orange', 'yellow', 'purple']) assert(
   for (let i = 0; i < 120 && !(bot.gadgetReadyAt > 0); i++) w.update(1 / 60);
   assert(bot.gadgetReadyAt > 0, 'Blue bot used 오토 트래커');
 }
-{ // Orange: 30% less damage for 3 s.
+{ // Orange: 70% less damage for 3 s (12.17; was 30%).
   const w = world(), a = w.add('orange', { automatic: false, x: 0 }), b = w.add('red', { automatic: false, x: 1, team: 'b' });
   assert.equal(w.gadget(a), true);
-  assert(Math.abs(w.damageReductionFor(a) - .3) < 1e-9);
-  assert(Math.abs(w.hit(b, a, 1000) - 700) < 1e-6, 'a 1000 hit deals 700');
+  assert(Math.abs(w.damageReductionFor(a) - .7) < 1e-9);
+  assert(Math.abs(w.hit(b, a, 1000) - 300) < 1e-6, 'a 1000 hit deals 300');
   step(w, 3.1); assert.equal(w.damageReductionFor(a), 0);
 }
 { // Yellow: the next ball arcs to the nearest other enemy for 40% (no slow on it); gadget hits give no charge.
@@ -91,9 +93,18 @@ for (const id of ['red', 'green', 'blue', 'orange', 'yellow', 'purple']) assert(
   const extra = poison(true) - poison(false);
   assert(Math.abs(extra - GADGETS.purple.poisonBonus) < .05, `poison +${extra.toFixed(2)} s`);
 }
+{ // Purple (12.17): the boosted poison ticks ×2.5 per second; a plain needle does not cancel the boost.
+  const ticks = gadget => {
+    const w = world(), a = w.add('purple', { automatic: false, x: 0, next: 0 }), b = w.add('red', { automatic: false, x: 4, team: 'b', hp: 200000 });
+    if (gadget) assert.equal(w.gadget(a), true);
+    w.fire(a, b); step(w, .5); const after = b.hp; step(w, 1.02); return after - b.hp;
+  };
+  const plain = ticks(false), boosted = ticks(true);
+  assert(plain > 0 && Math.abs(boosted / plain - 2.5) < 1e-6, `poison tick ${plain} → ${boosted}`);
+}
 { // Bots: Orange guards when hurt in a fight; Red empowers when the target is in reach.
   const w = world(), o = w.add('orange', { x: 0, hp: defs.orange.maxHealth * .5 }), r = w.add('red', { x: 3, team: 'b' });
   step(w, .3);
   assert(o.gadgetReadyAt > 0, 'Orange bot used 껍질 보호'); assert(r.gadgetReadyAt > 0 || r.gadgetReadyAt === 0);
 }
-console.log('PASS gadgets #001-#006: Red stun shot, Green return mark, Blue auto tracker, Orange 30% guard, Yellow 40% arc, Purple +1 s poison, bot use.');
+console.log('PASS gadgets #001-#006: Red stun shot, Green return mark, Blue auto tracker, Orange 70% guard, Yellow 40% arc, Purple +1 s ×2.5 poison, bot use; Blue no ammo/no charge +50%.');
