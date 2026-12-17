@@ -160,8 +160,38 @@ export const OFFICIAL_BALANCE = Object.freeze({
 });
 
 // 정식 시즌 1-2 (12.29~): every character except Purple and Gold (both reworked on 12.15) gains 20% less ultimate
-// charge from basic-attack hits. Applied after Maroon joins; the public page turns it on at SEASON_1_2.start.
-export const OFFICIAL_1_2_BALANCE = Object.freeze({ basicChargeScale: 0.8, exclude: Object.freeze(['purple', 'gold']) });
+// charge from basic-attack hits, and in return ultimates that deal damage hit 20% harder (rounded to 100; Ivory's
+// ultimate multiplier 1.25 → 1.5). Red/Green/Pink/Chartreuse ultimates deal no damage of their own, and Crystal's
+// 28000 fixed execution already finishes anyone, so they keep their numbers. Applied after Maroon joins; the public
+// page turns it on at SEASON_1_2.start.
+export const OFFICIAL_1_2_BALANCE = Object.freeze({ basicChargeScale: 0.8, ultimateDamageScale: 1.2, exclude: Object.freeze(['purple', 'gold']) });
+const OFFICIAL_1_2_ULTIMATE_DAMAGE = Object.freeze({
+  lavender: ['special.damagePerSecond'], blue: ['special.damage'], orange: ['ultimate.damage'], yellow: ['ultimate.connectionDamage'],
+  cyan: ['ultimate.damage'], crimson: ['ultimate.damage', 'ultimateDamage'], mint: ['special.damagePerSecond'], azure: ['ultimate.damage'],
+  salmon: ['ultimate.damage', 'ultimate.landingDamage'], raspberry: ['ultimate.damage'], black: ['ultimate.damage'],
+  white: ['ultimate.damage', 'ultimate.bugDamage'], maroon: ['ultimate.stages.0.damage', 'ultimate.stages.1.damage', 'ultimate.stages.2.damage'],
+});
+const round100 = value => Math.round(value / 100) * 100;
+// Swaps a number in a part's ko/en texts, keeping the text's own style ("1,100" or "5200").
+function swapNumber(part, before, after) {
+  const re = new RegExp(`(?<![\\d,.])(?:${before.toLocaleString('en-US')}|${before})(?![\\d,]*\\d)`, 'g');
+  for (const key of ['description', 'descriptionEn']) if (part?.[key]) part[key] = part[key].replace(re, m => m.includes(',') ? after.toLocaleString('en-US') : String(after));
+}
+function boostUltimateDamage(id, c, scale) {
+  for (const path of OFFICIAL_1_2_ULTIMATE_DAMAGE[id] ?? []) {
+    const keys = path.split('.'), last = keys.pop(), holder = keys.reduce((o, k) => o?.[k], c);
+    if (typeof holder?.[last] !== 'number') continue;
+    const before = holder[last], after = round100(before * scale);
+    holder[last] = after;
+    swapNumber(keys.length ? c[keys[0]] : null, before, after);
+  }
+  if (id === 'ivory' && c.ultimate?.damageMultiplier) {
+    const before = c.ultimate.damageMultiplier, after = Math.round(before * scale * 100) / 100;
+    c.ultimate.damageMultiplier = after;
+    const pct = v => `${Math.round((v - 1) * 100)}%`;
+    for (const key of ['description', 'descriptionEn']) if (c.ultimate[key]) c.ultimate[key] = c.ultimate[key].split(pct(before)).join(pct(after));
+  }
+}
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const scaled = (value, scale) => Math.round(value * scale * 1000) / 1000;
 export function applyOfficial12Balance(characters) {
@@ -172,6 +202,7 @@ export function applyOfficial12Balance(characters) {
     const before = c.basicUltimateChargeMultiplier ?? 1;
     c.basicUltimateChargeMultiplier = scaled(before, scale);
     if (c.ultimateChargeShare) c.ultimateChargeShare = Object.fromEntries(Object.entries(c.ultimateChargeShare).map(([k, v]) => [k, scaled(v, scale)]));
+    boostUltimateDamage(id, c, OFFICIAL_1_2_BALANCE.ultimateDamageScale);
     // "일반 공격 N회 적중으로" / "N basic hits charge" counts in the texts follow the new rate.
     const hits = n => String(Math.ceil(Number(n) / scale - 1e-9));
     for (const part of [c.basicAttack, c.ultimate, c.special]) {
