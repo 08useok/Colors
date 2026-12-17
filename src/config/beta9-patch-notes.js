@@ -23,6 +23,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
     { date: '2026.12.17', sections: {
       fix: [
         { target: '훈련장 거대 보스', scope: '정식', text: '공격에 밀린 거대 보스가 벽을 뚫고 나가던 문제를 수정했습니다.' },
+        { target: '라즈베리', scope: '정식', text: '라즈베리가 전용 모델 대신 리본과 총이 하얗게 칠해진 예전 모델로 보이던 문제를 수정했습니다.' },
       ],
       system: [
         { target: '훈련장 거대 보스', scope: '정식', text: '쓰러뜨리면 잠시 뒤 처음 자리에 체력이 가득 찬 새 보스가 소환됩니다. 쓰러진 자리에서 되살아나지 않으며, 부활 보호막도 없습니다.' },
