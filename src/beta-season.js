@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=100";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=101";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -6570,6 +6570,12 @@ const keys = new Set();
 let yaw = Math.PI;
 let pitch = 0.72;
 let distance = 14;
+// 경기 카메라 (12.17): matches use the old main camera — nearly top-down (18.5 high, 2.5° tilt, FOV 80), fixed with
+// your own side at the bottom of the screen (W moves up the screen). The lobby and training ground keep the orbit camera.
+const ORBIT_CAMERA_FOV = 52, MATCH_CAMERA_FOV = 80, MATCH_CAMERA_HEIGHT = 18.5;
+const MATCH_CAMERA_DEPTH = Math.tan(THREE.MathUtils.degToRad(2.5)) * MATCH_CAMERA_HEIGHT;
+let matchViewSide = 1;
+const matchCameraActive = () => currentArenaMode !== "lobby";
 let overview = false;
 let dragging = false;
 let lastPointerX = 0;
@@ -10461,12 +10467,15 @@ canvas.addEventListener("pointermove", (event) => {
     lastPointerY = event.clientY;
     return;
   }
-  yaw -= dx * 0.006;
-  pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, 0.25, 1.15);
+  if (!matchCameraActive()) {
+    yaw -= dx * 0.006;
+    pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, 0.25, 1.15);
+  }
   lastPointerX = event.clientX;
   lastPointerY = event.clientY;
 });
 canvas.addEventListener("wheel", (event) => {
+  if (matchCameraActive()) return;
   distance = THREE.MathUtils.clamp(distance + event.deltaY * 0.01, 3.5, 24);
 }, { passive: true });
 
@@ -10480,10 +10489,13 @@ function faceArenaCentre() {
     if (cameraTurnedForMatch) { yaw = Math.PI; cameraTurnedForMatch = false; cameraSnapPending = true; }
     return;
   }
+  // Your side goes to the bottom of the screen; Showdown spawns anywhere, so it keeps north up.
+  matchViewSide = currentArenaMode === "showdown" || Math.abs(player.position.z) < 1 ? 1 : Math.sign(player.position.z);
+  yaw = matchViewSide > 0 ? Math.PI : 0;
+  cameraTurnedForMatch = true;
+  cameraSnapPending = true;
   if (Math.hypot(dx, dz) < 1) return;
   player.rotation.y = Math.atan2(dx, dz);
-  yaw = player.rotation.y;
-  cameraTurnedForMatch = true;
   cameraSnapPending = true;
 }
 function resetPlayer() { clearLavenderPractice(); clearAzureWave(); clearCrystalUltimate(); player.position.copy(initialSpawnPoint); player.rotation.y = Math.PI; faceArenaCentre(); updateBetaLobbyMusic(); }
@@ -11537,7 +11549,10 @@ function animate() {
       artifact.mesh.material.emissiveIntensity = 1.35 + Math.sin(clock.elapsedTime * 2.2 + index) * .3;
     }
   }
+  const cameraFov = matchCameraActive() && !overview ? MATCH_CAMERA_FOV : ORBIT_CAMERA_FOV;
+  if (camera.fov !== cameraFov) { camera.fov = cameraFov; camera.updateProjectionMatrix(); }
   if (overview) {
+    camera.up.set(0, 1, 0);
     camera.position.lerp(new THREE.Vector3(0, 82, 0.01), 1 - Math.exp(-4 * dt));
     camera.lookAt(0, 0, 0);
     cameraLookTarget.set(0, 0, 0);
@@ -11546,6 +11561,7 @@ function animate() {
     // 득점한 골대를 필드 쪽 위에서 비춘다
     const goalZ = getSoccerGoalCamZ();
     const side = Math.sign(goalZ);
+    camera.up.set(0, 1, 0);
     camera.position.lerp(new THREE.Vector3(0, SOCCER_FIELD_Y + 6, goalZ - side * 9), 1 - Math.exp(-4 * dt));
     cameraLookTarget.lerp(new THREE.Vector3(0, SOCCER_FIELD_Y + 1, goalZ), 1 - Math.exp(-4 * dt));
     camera.lookAt(cameraLookTarget);
@@ -11554,11 +11570,15 @@ function animate() {
     const spectator = goldRushState.active && goldRushState.mode === "knockout" && goldRushState.dead ? goldRushBots.find(bot=>bot.team==="a"&&!bot.dead) : null;
     cameraTarget.copy(spectator?.mesh.position ?? player.position).add(new THREE.Vector3(0, 1.2, 0));
     const horizontal = Math.cos(pitch) * distance;
-    const desired = new THREE.Vector3(
-      cameraTarget.x - Math.sin(yaw) * horizontal,
-      cameraTarget.y + Math.sin(pitch) * distance,
-      cameraTarget.z - Math.cos(yaw) * horizontal,
-    );
+    const matchCamera = matchCameraActive();
+    camera.up.set(0, matchCamera ? 0 : 1, matchCamera ? -matchViewSide : 0);
+    const desired = matchCamera
+      ? new THREE.Vector3(cameraTarget.x, cameraTarget.y + MATCH_CAMERA_HEIGHT, cameraTarget.z + MATCH_CAMERA_DEPTH * matchViewSide)
+      : new THREE.Vector3(
+        cameraTarget.x - Math.sin(yaw) * horizontal,
+        cameraTarget.y + Math.sin(pitch) * distance,
+        cameraTarget.z - Math.cos(yaw) * horizontal,
+      );
     if (cameraSnapPending) { camera.position.copy(desired); cameraLookTarget.copy(cameraTarget); cameraSnapPending = false; }
     else camera.position.lerp(desired, 1 - Math.exp(-8 * dt));
     // Smooth the view target at the same rate as the camera to avoid movement wobble.
