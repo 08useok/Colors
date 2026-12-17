@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=98";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=99";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -160,7 +160,11 @@ const BETA_SEASON_BGM = {
   beta7: "./assets/unused/beta7-beneath-sun-bleached-stone.mp3?v=1",
   beta8: "./assets/beta9-the-final-ascent.mp3?v=1",
 };
-const betaSeasonBgm = new Audio(BETA_SEASON_BGM[BETA_SEASON_ID] ?? BETA_SEASON_BGM.beta6);
+const betaSeasonBgm = new Audio(
+  IS_OFFICIAL_TEST
+    ? "./assets/official-under-the-ring-lights.mp3?v=1"
+    : (BETA_SEASON_BGM[BETA_SEASON_ID] ?? BETA_SEASON_BGM.beta6)
+);
 betaSeasonBgm.loop = true;
 betaSeasonBgm.preload = "auto";
 // 모든 이벤트에 전용곡이 있어 평소엔 쓰이지 않는 예비 전투 음악.
