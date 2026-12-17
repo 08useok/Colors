@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="./model-loading.css?v=1">
   <link rel="stylesheet" href="./beta-account.css?v=2">
   <link rel="stylesheet" href="./beta-records.css?v=1">
-  <link rel="stylesheet" href="./beta-champions.css?v=2">
+  <link rel="stylesheet" href="./beta-champions.css?v=3">
   <link rel="stylesheet" href="./official-season.css?v=6">
 </head>
 <body>
@@ -137,6 +137,26 @@
       <details id="beta-settings" class="beta-settings">
         <summary>⚙ 설정</summary>
         <div id="beta-settings-menu" class="beta-settings-menu" aria-label="설정 메뉴">
+          <div class="beta-playback-settings">
+            <div class="beta-volume-setting">
+              <label for="beta-music-volume">배경음악</label>
+              <output id="beta-music-volume-value" for="beta-music-volume">100%</output>
+              <input id="beta-music-volume" type="range" min="0" max="100" value="100">
+            </div>
+            <div class="beta-volume-setting">
+              <label for="beta-sfx-volume">효과음</label>
+              <output id="beta-sfx-volume-value" for="beta-sfx-volume">100%</output>
+              <input id="beta-sfx-volume" type="range" min="0" max="100" value="100">
+            </div>
+            <div class="beta-quality-setting">
+              <label for="beta-graphics-quality">그래픽 품질</label>
+              <select id="beta-graphics-quality">
+                <option value="low">낮음</option>
+                <option value="medium">중간</option>
+                <option value="high" selected>높음</option>
+              </select>
+            </div>
+          </div>
           <button type="button" data-panel="storybook">컬러스 스토리북</button>
           <button type="button" data-panel="records">기록</button>
         </div>
@@ -279,6 +299,6 @@
     <label>벌목 진행 <progress id="chop-progress" max="2" value="0"></progress></label>
     <button id="chop-wood-close" type="button">로비로 돌아가기</button>
   </aside>
-  <script type="module" src="./src/beta-season.js?v=0.9.131-ultimate-damage"></script>
+  <script type="module" src="./src/beta-season.js?v=0.9.132-settings"></script>
 </body>
 </html>

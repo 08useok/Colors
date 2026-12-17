@@ -48,7 +48,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=94";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=95";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -122,6 +122,37 @@ if (BETA_SEASON_ID === "beta8") {
 // Salmon's throw clip releases at 0.36 s; play it faster when the balance shortens throwWindup so the bobber leaves the hand on time.
 const attackMotionTimeScale = id => id === "salmon" ? SALMON_THROW.release / (BETA_CHARACTERS.salmon?.throwWindup || SALMON_THROW.release) : 1;
 // 시즌별 로비 음악. 기본 베타(시즌 9 챔피언스)는 The Final Ascent를 쓴다. 지난 시즌 곡은 assets/unused/에 보관한다.
+const GAME_SETTINGS_KEY = "colorsOfficialSettings";
+const GRAPHICS_QUALITY = {
+  low: { pixelRatioScale: .75, maxPixelRatio: 1, shadowSize: 0 },
+  medium: { pixelRatioScale: 1, maxPixelRatio: 1.5, shadowSize: 1024 },
+  high: { pixelRatioScale: 1, maxPixelRatio: 2, shadowSize: 2048 },
+};
+
+function loadGameSettings() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(GAME_SETTINGS_KEY));
+  } catch {
+    // Unavailable storage or an invalid save falls back to the defaults.
+  }
+  const volume = value => Number.isFinite(value) ? Math.round(THREE.MathUtils.clamp(value, 0, 100)) : 100;
+  return {
+    music: volume(saved?.music),
+    effects: volume(saved?.effects),
+    quality: typeof saved?.quality === "string" && Object.hasOwn(GRAPHICS_QUALITY, saved.quality) ? saved.quality : "high",
+  };
+}
+
+const gameSettings = loadGameSettings();
+
+function saveGameSettings() {
+  try {
+    localStorage.setItem(GAME_SETTINGS_KEY, JSON.stringify(gameSettings));
+  } catch {
+    // The controls still work for this session if storage is unavailable.
+  }
+}
 const BETA_SEASON_BGM = {
   beta5: "./assets/unused/beta5-clockwork-midway.mp3?v=1",
   beta6: "./assets/unused/beta6-high-noon-tide.mp3?v=1",
@@ -130,11 +161,10 @@ const BETA_SEASON_BGM = {
 };
 const betaSeasonBgm = new Audio(BETA_SEASON_BGM[BETA_SEASON_ID] ?? BETA_SEASON_BGM.beta6);
 betaSeasonBgm.loop = true;
-betaSeasonBgm.volume = 0.45;
 betaSeasonBgm.preload = "auto";
 // 모든 이벤트에 전용곡이 있어 평소엔 쓰이지 않는 예비 전투 음악.
 const betaBattleBgm = BETA_SEASON_ID === "beta8" ? new Audio(BETA_SEASON_BGM.beta6) : null;
-if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.volume = 0.45; betaBattleBgm.preload = "metadata"; }
+if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.preload = "metadata"; }
 const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.entries({
   // 시즌 9 신곡
   knockout: "beta9-one-round-remains",
@@ -154,7 +184,6 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
   track.loop = true;
-  track.volume = 0.45;
   track.preload = "metadata";
   return [mode, track];
 })) : {};
@@ -162,19 +191,23 @@ let betaSeasonMusicStarted = false;
 // 젬 그랩 경기 동안만 흐르는 전용 음악. 경기가 끝나면 로비 음악으로 돌아간다.
 const gemGrabBgm = new Audio("./assets/unused/beta7-before-the-vault-closes.mp3?v=1");
 gemGrabBgm.loop = true;
-gemGrabBgm.volume = 0.45;
 gemGrabBgm.preload = "auto";
 let activeBetaBgm = betaSeasonBgm;
+const betaMusicTracks = [betaSeasonBgm, betaBattleBgm, gemGrabBgm, ...Object.values(beta8MatchBgm)].filter(Boolean);
 
 // 효과음은 파일 없이 오실레이터로 합성한다 (메인 게임과 같은 방식).
 // 브라우저 정책상 첫 클릭·키 입력에서 unlock()으로 켠다.
 const betaSfx = {
   ctx: null,
+  output: null,
   unlock() {
     if (!this.ctx) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
       this.ctx = new AudioContextClass();
+      this.output = this.ctx.createGain();
+      this.output.gain.value = gameSettings.effects / 100;
+      this.output.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
   },
@@ -247,12 +280,18 @@ const betaSfx = {
       gain.gain.exponentialRampToValueAtTime(peak, startAt + attack);
       gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.output);
       osc.start(startAt);
       osc.stop(startAt + duration + 0.02);
     }
   },
 };
+
+function applyAudioSettings() {
+  for (const track of betaMusicTracks) track.volume = .45 * gameSettings.music / 100;
+  betaSfx.output?.gain.setValueAtTime(gameSettings.effects / 100, betaSfx.ctx.currentTime);
+}
+applyAudioSettings();
 
 // track이 null이면 로비 음악으로 되돌린다.
 function setBetaMatchMusic(track) {
@@ -995,9 +1034,17 @@ function getBetaText(key) {
   return LANGS[lang]?.[key] || key;
 }
 function showToast(message) { toast.textContent = message; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1700); }
+function applyGraphicsQuality(targetRenderer, light, maxShadowSize = 2048) {
+  const { pixelRatioScale, maxPixelRatio, shadowSize } = GRAPHICS_QUALITY[gameSettings.quality];
+  targetRenderer.setPixelRatio(Math.min(devicePixelRatio * pixelRatioScale, maxPixelRatio));
+  targetRenderer.shadowMap.enabled = shadowSize > 0;
+  const size = Math.min(shadowSize, maxShadowSize);
+  if (light.shadow.mapSize.x === size) return;
+  light.shadow.map?.dispose();
+  light.shadow.map = null;
+  if (size > 0) light.shadow.mapSize.set(size, size);
+}
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -1013,7 +1060,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1ce, 3.4);
 sun.position.set(-35, 48, 20);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+applyGraphicsQuality(renderer, sun);
 sun.shadow.camera.left = -55;
 sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55;
@@ -2827,9 +2874,7 @@ function openAssetShowroomViewer(modelPath, modelName) {
   const previewScene = new THREE.Scene();
   const previewCamera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   const previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-  previewRenderer.shadowMap.enabled = true;
   previewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.append(previewRenderer.domElement);
 
@@ -2837,6 +2882,7 @@ function openAssetShowroomViewer(modelPath, modelName) {
   const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
   keyLight.position.set(4, 7, 5);
   keyLight.castShadow = true;
+  applyGraphicsQuality(previewRenderer, keyLight, 512);
   previewScene.add(keyLight);
   const rimLight = new THREE.DirectionalLight(0x65dfff, 1.8);
   rimLight.position.set(-5, 3, -4);
@@ -2889,7 +2935,7 @@ function openAssetShowroomViewer(modelPath, modelName) {
   }, { passive: false });
 
   const clock = new THREE.Clock();
-  const state = { renderer: previewRenderer, resizeObserver, host, scene: previewScene, frameId: 0 };
+  const state = { renderer: previewRenderer, keyLight, resizeObserver, host, scene: previewScene, frameId: 0 };
   assetShowroomViewer = state;
   const animate = () => {
     if (assetShowroomViewer !== state) return;
@@ -10257,6 +10303,7 @@ function updateBetaLobbyRoomUI() {
   for (const button of document.querySelectorAll("[data-lobby-room]")) button.disabled = currentArenaMode !== "lobby" || goldRushState.active || modelLoading.blocking || goldRushState.dead;
 }
 addEventListener("keydown", (event) => {
+  if (event.target.closest?.("#beta-settings")) return;
   keys.add(event.code);
   if (event.repeat || modal.classList.contains("hidden") === false) return;
   if (event.code === "KeyE" && availableBetaLobbyRoom()) {
@@ -11463,6 +11510,29 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+function bindGameSettings() {
+  for (const [id, setting] of [["music", "music"], ["sfx", "effects"]]) {
+    const slider = document.getElementById("beta-" + id + "-volume");
+    const output = document.getElementById(slider.id + "-value");
+    slider.value = String(gameSettings[setting]);
+    output.value = slider.value + "%";
+    slider.addEventListener("input", () => {
+      gameSettings[setting] = slider.valueAsNumber;
+      output.value = slider.value + "%";
+      applyAudioSettings();
+      saveGameSettings();
+    });
+  }
+
+  const quality = document.getElementById("beta-graphics-quality");
+  quality.value = gameSettings.quality;
+  quality.addEventListener("change", () => {
+    gameSettings.quality = quality.value;
+    applyGraphicsQuality(renderer, sun);
+    if (assetShowroomViewer) applyGraphicsQuality(assetShowroomViewer.renderer, assetShowroomViewer.keyLight, 512);
+    saveGameSettings();
+  });
+}
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -11470,6 +11540,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 resize();
+bindGameSettings();
 resetTestCombatHud();
 // Keep the match HUD below the menu when regular event buttons wrap.
 const betaHeader = document.querySelector(".beta-header");

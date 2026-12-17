@@ -6,6 +6,8 @@
 .champions-row small { display: block; margin-top: 5px; line-height: 1.5; }
 .champions-row button { flex-shrink: 0; }
 .champions-eliminated { opacity: .5; }
+.beta-header:has(.beta-settings) { z-index: 3; }
+.beta-header:has(.beta-settings[open]) { z-index: 5; }
 .beta-settings { position: relative; }
 .beta-settings summary { cursor: pointer; list-style: none; padding: 9px 13px; border-radius: 11px; color: #ffe7a0; background: rgba(242,193,78,.16); }
 .beta-settings summary::-webkit-details-marker { display: none; }
@@ -13,6 +15,32 @@
 .beta-settings-menu button { text-align: left; }
 .beta-settings:not([open]) .beta-settings-menu { display: none; }
 .beta-settings summary:focus-visible { outline: 2px solid #ffe7a0; outline-offset: 3px; }
+.beta-playback-settings {
+  display: grid;
+  gap: 12px;
+  flex: 1 0 100%;
+  min-width: min(210px, calc(100vw - 64px));
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid #596381;
+  font-size: 13px;
+  color: #f4e7bb;
+}
+.beta-volume-setting, .beta-quality-setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.beta-volume-setting output { color: #ffe7a0; font-variant-numeric: tabular-nums; }
+.beta-volume-setting input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #f2c14e; }
+.beta-quality-setting select {
+  padding: 5px 8px;
+  border: 1px solid #b69a52;
+  border-radius: 8px;
+  background: #243252;
+  color: #f4e7bb;
+  font: inherit;
+}
 .record-mode-filter { display: block; margin: 12px 0; }
 .record-mode-filter select { margin-left: 8px; padding: 7px; border-radius: 8px; }
 /* Tournament bracket (11.12 format): two sides per match, the series winner highlighted. */
