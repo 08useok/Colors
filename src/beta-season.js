@@ -48,7 +48,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=96";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=97";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=84";
 import { createBetaTransform } from "./beta-transform.js?v=4";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
@@ -181,6 +181,7 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   officialChopWood: "official-timber-and-tinsel",
   officialGemGrab: IS_OFFICIAL_TEST ? "official-center-court-rush" : "official-victory-under-snowfall",
   officialSoccer: "official-championship-sleigh-ride",
+  ...(IS_OFFICIAL_TEST ? { ringTempo: "official-ring-tempo" } : {}),
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
   track.loop = true;
@@ -9898,7 +9899,18 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   }
   resetAllUltimateCharges();
   // 경기 중에 다른 모드를 바로 시작해도 음악이 남지 않게 여기서 한 번에 고른다.
-  setBetaMatchMusic((hotZone ? beta8MatchBgm.hotZone : IS_OFFICIAL_SEASON ? ({ chopWood: beta8MatchBgm.officialChopWood, gemGrab: beta8MatchBgm.officialGemGrab, soccer: beta8MatchBgm.officialSoccer })[mode] : null) ?? beta8MatchBgm[mode] ?? (mode === "gemGrab" ? gemGrabBgm : betaBattleBgm));
+  const useRingTempo = IS_OFFICIAL_TEST && (hotZone || ["soccer", "chopWood", "goldRush"].includes(mode));
+  const officialTracks = {
+    chopWood: beta8MatchBgm.officialChopWood,
+    gemGrab: beta8MatchBgm.officialGemGrab,
+    soccer: beta8MatchBgm.officialSoccer,
+  };
+  const modeTrack = hotZone ? beta8MatchBgm.hotZone : IS_OFFICIAL_SEASON ? officialTracks[mode] : null;
+  setBetaMatchMusic(
+    (useRingTempo ? beta8MatchBgm.ringTempo : modeTrack)
+      ?? beta8MatchBgm[mode]
+      ?? (mode === "gemGrab" ? gemGrabBgm : betaBattleBgm)
+  );
   goldRushState.mode = mode;
   goldRushState.ranked = IS_OFFICIAL_SEASON && ranked;
   goldRushState.hotZone = hotZone;

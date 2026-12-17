@@ -19,7 +19,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
     } },
     { date: '2026.12.17', sections: {
       system: [
-        { target: '챔피언의 링 배경음악', scope: '정식 테스트판', text: '젬 그랩에 Center Court Rush, 녹아웃에 Iron Stance를 추가했습니다.' },
+        { target: '챔피언의 링 배경음악', scope: '정식 테스트판', text: '젬 그랩에 Center Court Rush, 녹아웃에 Iron Stance를 추가했습니다. 사커 킥·찹 우드·골드 러쉬·핫 존의 공용 경기곡은 Ring Tempo입니다.' },
         { target: '소리와 그래픽 설정', scope: '정식', text: '설정에서 배경음악과 효과음 볼륨을 따로 조절하고, 그래픽 품질을 낮음·중간·높음 중에서 선택할 수 있습니다. 변경은 즉시 적용되며 같은 브라우저에 저장됩니다.' },
       ],
     } },
