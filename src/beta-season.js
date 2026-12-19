@@ -2104,7 +2104,7 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
     start: `./assets/3d/crystal/normal/crystal-walk.fbx?v=${CHARACTER_MODEL_VERSION}`,
     loop: `./assets/3d/crystal/normal/crystal-walk.fbx?v=${CHARACTER_MODEL_VERSION}`,
     stop: `./assets/3d/crystal/normal/crystal-walk.fbx?v=${CHARACTER_MODEL_VERSION}`,
-  } : customModelSkin && /^(beta7_|beta8_)/.test(customModelSkin.skinId) ? {
+  } : customModelSkin ? {
     start: `./assets/3d/${customModelSkin.folder}/walk-m1s.fbx?v=${CHARACTER_MODEL_VERSION}`,
     loop: `./assets/3d/${customModelSkin.folder}/walk-m1s.fbx?v=${CHARACTER_MODEL_VERSION}`,
     stop: `./assets/3d/${customModelSkin.folder}/walk-m1s.fbx?v=${CHARACTER_MODEL_VERSION}`,

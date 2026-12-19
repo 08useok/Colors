@@ -4300,9 +4300,9 @@ function ensureSeason6SkinFbxLoading(characterId, folder) {
   if (entry) return entry;
   entry = { start: null, loop: null, end: null, requested: true };
   _season6SkinFbx.set(cacheKey, entry);
-  // 현재 시즌 6 스킨의 세 FBX는 바이너리가 동일하고 각 파일 안에 정지·걷기
-  // 클립이 함께 있다. 전투에는 loop 한 개만 내려받아 로딩량을 1/3로 줄인다.
-  _fbxLoader.load(`./assets/3d/${folder}/${folder.includes("/skins/") && !folder.match(/aqua-scout|pufferfish-boy|citrus-luau-buddy|blue-wave-buddy/) ? "walk-m1s" : "walk-m2l"}.fbx?v=${SEASON6_SKIN_MODEL_VERSION}`, (asset) => {
+  // 모델 교체 스킨은 폴더마다 walk-m1s.fbx 하나만 있고, 그 안에 정지·걷기
+  // 클립이 함께 있다. 전투와 로비가 같은 파일을 쓴다.
+  _fbxLoader.load(`./assets/3d/${folder}/walk-m1s.fbx?v=${SEASON6_SKIN_MODEL_VERSION}`, (asset) => {
     entry.loop = prepareSeason6SkinFbx(asset); refreshLoadedSeason6SkinModels(characterId);
   });
   return entry;
