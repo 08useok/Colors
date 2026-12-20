@@ -1,8 +1,9 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=20261128-2';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=maroon-release';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261211';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
-const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:'main';
+const defaultEdition=/\/wiki\/characters\/maroon(?:\/index\.html|\/)?$/.test(location.pathname)?'official':'main';
+const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:defaultEdition;
 const LIVE_CHARACTERS=wikiCharacters(edition);
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
 const editionPath=path=>edition==='main'?path:`${path}?edition=${edition}`;
@@ -60,6 +61,7 @@ const copy = {
 };
 
 const characterMeta = {
+  maroon: { role: ["근접 탱커", "Melee Tank"] },
   red: {
     role: ["근접 탱커", "Melee Tank"], attack: ["잽 잽", "Jab Jab"],
     desc: ["TV에 나오는 복싱 선수입니다. 빠른 발로 거리를 좁혀 2연타를 꽂고, 레드 가드로 버티며 싸우는 근접 파이터입니다.", "A TV boxer who closes distance with fast footwork, lands a two-hit combo, and outlasts fights with Red Guard."],
@@ -147,6 +149,12 @@ const characterMeta = {
 };
 
 const characterDetails = {
+  maroon: {
+    setting: [
+      "정식 시즌 1-2 수치입니다. 2026년 12월 29일 00:00(KST)부터 캐릭터 로드에서 900크레딧으로 해금할 수 있습니다. 카운터 가드는 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-2. Unlock Maroon on the Character Road for 900 credits from December 29, 2026 at 00:00 KST. Counter Guard costs 1,000 coins from Power 7.",
+    ],
+  },
   red: {
     setting: ["TV에 나오는 복싱 선수입니다. 하지만 때로는 무식해서 펀치를 잘 못 때린다는 평을 듣습니다. 크림슨이 권투를 시작하게 만든 장본인이며, 크림슨은 지금도 레드를 이길 수 없다고 말합니다.", "A boxer who appears on TV, though sometimes too reckless to land punches cleanly. Red inspired Crimson to take up boxing, and Crimson still says Red is unbeatable."],
     attack: ["사거리 5.5타일의 X자 근접 2연타입니다. 왼팔로 오른쪽, 오른팔로 왼쪽을 0.24초 간격으로 때리며 타격당 2,400, 모두 맞히면 4,800 피해를 줍니다. 공격 간격 0.55초, 탄약 1개당 재장전 0.9초입니다.", "An X-shaped two-hit melee combo with 5.5 tiles of reach. Red hits right with the left arm and left with the right arm 0.24 seconds apart for 2,400 each, 4,800 total. Cooldown 0.55s, reload 0.9s per ammo."],
@@ -289,7 +297,7 @@ for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
     attack:[attack.description??'',attack.descriptionEn??'The Korean description follows the current game configuration.'],
     strong:['최신 실전 상성 미확인','Current live matchup unconfirmed'],weak:['최신 실전 상성 미확인','Current live matchup unconfirmed'],
     matchup:['이전 시즌 시뮬레이션을 현재 버전 승률로 표시하지 않습니다.','Historical simulations are not presented as current-version win rates.'],
-    history:[...(old?.history??[]),[WIKI_UPDATED,`${scope} 설정 연동`,WIKI_UPDATED,`${edition} configuration synchronized`]],
+    history:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch']]:[...(old?.history??[]),[WIKI_UPDATED,`${scope} 설정 연동`,WIKI_UPDATED,`${edition} configuration synchronized`]],
     other:[ultimate?`${ultimate.name} · ${ultimate.description??''} · 필요 충전 ${ultimate.chargeRequired??d.ultimateChargeRequired??'미확인'}`:'궁극기 정보 미확인',ultimate?`${ultimate.nameEn??ultimate.name} · ${ultimate.descriptionEn??'See the Korean ability description.'} · Charge ${ultimate.chargeRequired??d.ultimateChargeRequired??'unconfirmed'}`:'Ultimate information unconfirmed']};
 }
 
@@ -653,6 +661,7 @@ function openCharacter(id, updateUrl = true) {
   if (!stats || !meta || !detail) return;
   const color = `#${stats.color.toString(16).padStart(6,"0")}`;
   const attackStats = betaAttackStats(id);
+  const gadget = stats.gadget;
   const rows = [
     [tr("hp"), fmt(stats.maxHealth)], [tr("role"), loc(meta.role)], [tr("basicAttack"), loc(meta.attack)],
     [tr("damage"), fmt(attackStats.damage)], [tr("range"), attackStats.range], [tr("cooldown"), `${stats.attackCooldown}s`],
@@ -704,6 +713,7 @@ function openCharacter(id, updateUrl = true) {
       </section>
 
       <section class="character-section" id="char-section-8"><h3><span>8</span>${labels[7]}</h3><p>${loc(detail.other)}</p>
+        ${gadget ? `<p><strong>${lang === "ko" ? "가젯" : "Gadget"} · ${loc([gadget.name, gadget.nameEn ?? gadget.name])}</strong><br>${loc([gadget.summary, gadget.summaryEn ?? gadget.summary])} ${lang === "ko" ? `재사용 대기시간 ${gadget.cooldown}초.` : `Cooldown: ${gadget.cooldown} seconds.`}</p>` : ""}
         <p><button class="guide-link" data-dialog-open="guide:combat"><span>⚔</span>${loc(guides.find((guide) => guide.id === "combat").title)}</button></p>
       </section>
     </div>`;
@@ -737,8 +747,8 @@ function openArticle(value) {
 
 function routeFromPath() {
   const path = wikiPath();
-  const charMatch = path.match(/^\/wiki\/characters\/([a-z]+)\/?$/);
-  if (charMatch && characterMeta[charMatch[1]]) return { route: "characters", character: charMatch[1] };
+    const charMatch = path.match(/^\/wiki\/characters\/([a-z]+)\/?$/);
+    if (charMatch && CURRENT_IDS.includes(charMatch[1])) return { route: "characters", character: charMatch[1] };
   if (path.startsWith("/wiki/characters")) return { route: "characters" };
   if (path.startsWith("/wiki/seasons/beta-1")) return { route: "systems", guide: "beta1" };
   if (path.startsWith("/wiki/seasons/beta-2")) return { route: "systems", guide: "beta2" };

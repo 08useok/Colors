@@ -39,6 +39,10 @@ export const WIKI_NAMES={
   "white": [
     "화잇",
     "White"
+  ],
+  "maroon": [
+    "마룬",
+    "Maroon"
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
@@ -3617,6 +3621,39 @@ const editions={
     }
   },
   "official": {
+    "maroon": {
+      "color": 8388608,
+      "maxHealth": 11000,
+      "moveSpeedMultiplier": 1.3,
+      "attackCooldown": 0.55,
+      "reloadDuration": 1.2,
+      "maxAmmo": 3,
+      "attackDamage": 1300,
+      "attackCount": 2,
+      "attackRange": 3.5,
+      "description": "가드로 버티고 원투로 반격하는 근접 탱커입니다.",
+      "descriptionEn": "A melee tank who guards against incoming damage and counters with a one-two combo.",
+      "basicAttack": {
+        "name": "카운터 원투",
+        "nameEn": "Counter One-Two",
+        "description": "조준 방향 앞 1.5타일을 중심으로 반경 2타일 안의 적을 두 번 때립니다. 타격당 1,300, 두 타격이 모두 적중하면 2,600 피해를 줍니다.",
+        "descriptionEn": "Hits twice in a 2-tile radius centered 1.5 tiles ahead. Deals 1,300 damage per hit, or 2,600 if both land."
+      },
+      "ultimate": {
+        "name": "챔피언의 라운드",
+        "nameEn": "Champion's Round",
+        "chargeRequired": 5,
+        "description": "2초 동안 조준 방향으로 1·1·5타일을 전진하며 1,300·1,300·2,200 피해를 줍니다. 받는 피해가 50% 감소하고, 타격마다 적을 1·1·5타일 밀어냅니다. 이동 경로에 있는 파괴 가능한 벽을 부숩니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
+        "descriptionEn": "Over 2 seconds, advances 1, 1 and 5 tiles, dealing 1,300, 1,300 and 2,200 damage. Reduces incoming damage by 50%, knocks enemies back 1, 1 and 5 tiles, and destroys breakable walls in its path. Five basic attacks that hit an enemy fill the gauge."
+      },
+      "gadget": {
+        "name": "카운터 가드",
+        "nameEn": "Counter Guard",
+        "cooldown": 18,
+        "summary": "1.8초 동안 받는 피해가 70% 감소합니다. 가드 중 피해를 받으면 다음에 적중하는 일반 공격 타격에 추가 피해 600이 붙습니다. 추가 피해는 한 번만 적용되며, 공격이 빗나가도 유지됩니다.",
+        "summaryEn": "Reduces incoming damage by 70% for 1.8 seconds. Taking damage during the guard adds 600 damage to the next basic strike that lands. The bonus applies once and is kept if an attack misses."
+      }
+    },
     "lavender": {
       "maxHealth": 6000,
       "moveSpeedMultiplier": 1,
