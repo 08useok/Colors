@@ -49,25 +49,25 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=44";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=118";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=119";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=87";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, maroonReleased } from "./official/progression.js?v=15";
-import { createOfficialUi } from "./official/official-ui.js?v=17";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, maroonReleased } from "./official/progression.js?v=16";
+import { createOfficialUi } from "./official/official-ui.js?v=18";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=3";
+import { createLobbyPlay } from "./official/lobby-play.js?v=4";
 import { createRankedSession, packFighter, acceptGuestWallBreak } from "./official/ranked-net.js?v=4";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=2";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
-import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=6';
+import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=7';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
@@ -486,7 +486,9 @@ const BETA_SEASON_ACTIVE = true;
 // Main Champions winner crown (Purple): known to the official skin table so a carried-over crown survives loading.
 if (IS_OFFICIAL_SEASON) {
   SKINS[MAIN_CHAMPIONS_CROWN.id] ??= MAIN_CHAMPIONS_CROWN;
-  for (const skin of Object.values(SEASON_SKIN_MODELS)) if (skin.season === "official1" || skin.shop) SKINS[skin.id] = skin;
+  for (const skin of Object.values(SEASON_SKIN_MODELS)) {
+    if (skin.testOnly ? IS_OFFICIAL_TEST : (skin.season === "official1" || skin.shop)) SKINS[skin.id] = skin;
+  }
 }
 const BETA_SKINS = IS_OFFICIAL_TEST ? Object.values(SKINS) : BETA_SEASON_ACTIVE ? [...getSkinsForSeason(BETA_SEASON_ID), ...(IS_BETA8_TEST ? getSkinsForSeason("beta7") : []), ...(IS_OFFICIAL_SEASON ? Object.values(SEASON_SKIN_MODELS).filter(skin => skin.shop) : [])] : [];
 if (IS_BETA6_TEST) {
@@ -2066,15 +2068,15 @@ const SEASON7_MODEL_SKINS = {
 };
 
 function getCharacterMotionSource(characterId, selectedSkinId = betaState.selectedSkins[characterId] || "") {
-  if (MAROON_AVAILABLE && characterId === "maroon") {
-    const path = "./assets/3d/" + MAROON_MODEL + "?v=1";
-    return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
-  }
   const skin = seasonSkinModel(characterId, selectedSkinId);
-  if (skin) {
+  if (skin && (!skin.testOnly || IS_OFFICIAL_TEST)) {
     const path = "./assets/3d/" + skin.folder + "/" + skin.file + "?v=" + skin.version;
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
+  }
+  if (MAROON_AVAILABLE && characterId === "maroon") {
+    const path = "./assets/3d/" + MAROON_MODEL + "?v=1";
+    return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
@@ -2127,7 +2129,7 @@ function loadCharacterMotionSet(characterId, token) {
       player.add(model);
       activeCharacterModel = model;
       activeCharacterMotion = { characterId, skinMotion, scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
-      canvas.dataset.characterModel = characterId === "maroon" ? "maroon" : `${characterId}:${betaState.selectedSkins[characterId]}`;
+      canvas.dataset.characterModel = characterId === "maroon" && !skinSource.customModelSkin ? "maroon" : `${characterId}:${betaState.selectedSkins[characterId]}`;
     }).catch(error => {
       if (token !== characterLoadToken) return;
       body.visible = true;
@@ -3077,7 +3079,7 @@ function renderShop() {
     const owned = betaState.ownedSkins.includes(skin.id);
     return `<article class="beta-card">
       <span class="rarity ${skin.rarity}">${rarityName(skin.rarity)}</span>
-      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? "정식 시즌 1 프리미엄 배틀 패스 보상" : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
+      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.testOnly ? "정식 테스트판 전용 스킨" : skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? "정식 시즌 1 프리미엄 배틀 패스 보상" : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
       ${IS_OFFICIAL_TEST
         ? `<button type="button" data-test-skin="${skin.id}" ${equipped ? "disabled" : ""}>${equipped ? "장착 중" : "장착"}</button>`
         : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>`}
@@ -3750,7 +3752,7 @@ function renderBeta8Overview() {
 
 function renderBetaPatchNotes() {
   // Entries with showFrom stay hidden on the public page until that time (the test page shows them early).
-  const notes = { ...BETA9_PATCH_NOTES, updates: BETA9_PATCH_NOTES.updates.filter(u => !u.showFrom || IS_OFFICIAL_TEST || Date.now() >= Date.parse(u.showFrom)) };
+  const notes = { ...BETA9_PATCH_NOTES, updates: BETA9_PATCH_NOTES.updates.filter(u => IS_OFFICIAL_TEST || (!u.testOnly && (!u.showFrom || Date.now() >= Date.parse(u.showFrom)))) };
   modalTitle.textContent = `${notes.title} · ${notes.date}`;
   const sections = [['new', '신규'], ['system', '시스템'], ['balance', '밸런스 조정'], ['fix', '버그 수정']];
   const dirs = { buff: '▲ 상향', nerf: '▼ 하향', adjust: '◆ 조정', rework: '◆ 리워크' };
