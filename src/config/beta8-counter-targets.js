@@ -3,7 +3,8 @@
 export const BETA8_COUNTER_CYCLE = [
   // Season 9 (2026-11-02): Raspberry joins between Chartreuse and Yellow.
   // Official 1-2 (2026-12-11): Maroon joins between Yellow and Ivory.
-  'red', 'chartreuse', 'raspberry', 'yellow', 'maroon', 'ivory', 'salmon', 'gold', 'green', 'azure',
+  // Official 1-3 (2026-12-22): Brown joins between Azure and Lavender.
+  'red', 'chartreuse', 'raspberry', 'yellow', 'maroon', 'ivory', 'salmon', 'gold', 'green', 'azure', 'brown',
   'lavender', 'crimson', 'blue', 'orange', 'mint', 'cyan', 'pink', 'purple', 'crystal',
 ];
 export const BETA8_COUNTER_TARGETS = BETA8_COUNTER_CYCLE.map((id,index,cycle)=>({

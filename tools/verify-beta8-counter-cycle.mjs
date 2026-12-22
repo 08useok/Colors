@@ -13,7 +13,7 @@ const by=Object.fromEntries(BETA8_COUNTER_TARGETS.map(t=>[t.id,t]));
 for(const t of BETA8_COUNTER_TARGETS){assert.equal(by[t.targetWin].targetLoss,t.id);assert.equal(by[t.targetLoss].targetWin,t.id);}
 const sourceHashes={};
 function hashFile(relative){if(sourceHashes[relative])return;const url=new URL(relative,root),source=readFileSync(url,'utf8');sourceHashes[relative]=createHash('sha256').update(source.replaceAll('\r\n','\n')).digest('hex');for(const m of source.matchAll(/(?:from\s*|import\s*)['"](\.[^'"]+)['"]/g)){const dep=new URL(m[1],url);dep.search='';hashFile(decodeURIComponent(dep.href.slice(root.href.length)));}}
-for(const p of ['src/config/beta-characters.js','src/config/beta7-balance.js','src/config/beta8-balance.js','src/config/beta8-counter-targets.js','src/config/raspberry.js','src/config/maroon.js','tools/beta9-cycle-definitions.mjs','src/combat/beta6-combat.js','tools/simulate-beta6-balance.mjs','tools/beta8-simulation-profile.mjs'])hashFile(p);
+for(const p of ['src/config/beta-characters.js','src/config/beta7-balance.js','src/config/beta8-balance.js','src/config/beta8-counter-targets.js','src/config/raspberry.js','src/config/maroon.js','src/config/brown.js','tools/beta9-cycle-definitions.mjs','src/combat/beta6-combat.js','tools/simulate-beta6-balance.mjs','tools/beta8-simulation-profile.mjs'])hashFile(p);
 const matrix=Object.fromEntries(Object.keys(config).map(id=>[id,{}])),browserCases=[];
 const ids=Object.keys(config);
 for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
@@ -36,7 +36,7 @@ const audit=BETA8_COUNTER_TARGETS.map(t=>{
   perfectWins:entries.filter(([,r])=>r.wins===r.games).map(([id])=>id),perfectLosses:entries.filter(([,r])=>r.losses===r.games).map(([id])=>id)};
 });
 for(const [path,hash] of Object.entries(sourceHashes))assert.equal(createHash('sha256').update(readFileSync(new URL(path,root),'utf8').replaceAll('\r\n','\n')).digest('hex'),hash,'source changed during verification');
-const report={scope:'Season 9 beta + official Maroon, 19 characters (17 + Raspberry + Maroon), deterministic bot simulations; no gameplay tuning',profile,level:6,transforms:false,gadgets:false,distances:profile.distances,aimErrors:profile.aimErrors,seedsPerScenario:profile.seedsPerScenario,initialCharge:0,reverseActorOrder:true,timeLimit:45,zone:'start30/end45/radius40to8 (historical synthetic zone retained)',timeoutRule:'remaining HP percentage; draws score 0.5',pairs:153,games:153*profile.distances.length*profile.aimErrors.length*profile.seedsPerScenario*2,cycle:BETA8_COUNTER_CYCLE,
+const report={scope:'Season 9 beta + official Maroon, 20 characters (17 + Raspberry + Maroon + Brown), deterministic bot simulations; no gameplay tuning',profile,level:6,transforms:false,gadgets:false,distances:profile.distances,aimErrors:profile.aimErrors,seedsPerScenario:profile.seedsPerScenario,initialCharge:0,reverseActorOrder:true,timeLimit:45,zone:'start30/end45/radius40to8 (historical synthetic zone retained)',timeoutRule:'remaining HP percentage; draws score 0.5',pairs:153,games:153*profile.distances.length*profile.aimErrors.length*profile.seedsPerScenario*2,cycle:BETA8_COUNTER_CYCLE,
  perfectEdges:audit.filter(r=>r.edgePerfect).length,cyclePerfect:audit.every(r=>r.edgePerfect),uniqueCounterPerfect:audit.every(r=>r.winAndLossPerfect&&r.perfectWins.length===1&&r.perfectLosses.length===1),audit,matrix,browserCases,sourceHashes};
 writeFileSync(new URL('specs/beta8-counter-cycle-verification.json',root),JSON.stringify(report,null,2)+'\n');
 writeCounterReport(report);

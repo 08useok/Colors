@@ -11,7 +11,7 @@ export function createSalmonCombat(h) {
     for(let r=.25;r<=h.bounds*2;r+=.25)for(let i=0;i<32;i++){const q={x:base.x+Math.cos(i*Math.PI/16)*r,z:base.z+Math.sin(i*Math.PI/16)*r};if(onFloor(q))return q;}return null;}
   function point(a,target,range){const d=dist(a,target),f=Math.min(1,range/(d||1));return{x:a.x+(target.x-a.x)*f,z:a.z+(target.z-a.z)*f};}
   function airborne(a){return !!a.salmonAirborne||!!a.leap||a.airborne===true;}
-  function canCapture(a){return a.hp>0&&!a.isSalmonDevice&&!airborne(a)&&now()>=(a.invulnerableUntil??0);}
+  function canCapture(a){return a.hp>0&&!a.isSalmonDevice&&!a.isHealStation&&!airborne(a)&&now()>=(a.invulnerableUntil??0);}
   function capture(owner,target,slow=false){
     let dx,dz;if(target.salmonLastMove&&now()-target.salmonLastMove.at<=1){dx=-target.salmonLastMove.x;dz=-target.salmonLastMove.z;}
     else {dx=target.x-owner.x;dz=target.z-owner.z;}

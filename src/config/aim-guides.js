@@ -3,6 +3,7 @@ import { beta6Ultimate } from './beta6-balance.js';
 // Coordinates are local: x sideways, z forward. Distances use combat tiles.
 export function attackGuide(id, d, { distance = Infinity, index = 0 } = {}) {
   const beam = (range, width = .35) => [{ type: 'beam', range, width }];
+  if (id === 'brown') return beam(d.attackRange, d.gearRadius * 2 + .2);
   if (id === 'maroon') return [{ type: 'ring', z: d.attackOffset, radius: d.attackRadius }];
   if(id==='black')return beam(d.attackRange,d.attackWidth);
   if(id==='white'){const range=Math.min(distance,d.attackRange);return [...beam(range),{type:'ring',z:range,radius:d.bottleRadius}];}
@@ -21,6 +22,7 @@ export function ultimateGuide(id, d, { distance = Infinity, yaw = 0 } = {}) {
   if (!u) return [];
   const beam = (range, width = .35) => ({ type: 'beam', range, width });
   const ring = (radius, z = 0, x = 0) => ({ type: 'ring', radius, z, x });
+  if (id === 'brown') { const range = Math.min(distance, u.range); return [beam(range), ring(u.radius, range)]; }
   if (id === 'maroon') return [beam(u.range)];
   if(id==='black')return [beam(u.range),ring(1,u.range)];
   if(id==='white'){const range=Math.min(distance,u.range);return [beam(range),ring(u.radius,range)];}
