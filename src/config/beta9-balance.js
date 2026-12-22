@@ -179,8 +179,8 @@ const round100 = value => Math.round(value / 100) * 100;
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate hits another 30% harder on top of the shared +20% (bottle 3400 → 4400, big bug 800 → 1000).
 const OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE = Object.freeze({ white: 1.3 });
-// White also gains 30% more basic-hit charge on top of the shared −20% (0.8 → 1.04; bottle hits to fill: 8 → 6).
-const OFFICIAL_1_2_EXTRA_CHARGE_SCALE = Object.freeze({ white: 1.3 });
+// White skips the shared −20% charge cut: the ultimate stays at exactly six bottle hits.
+const OFFICIAL_1_2_CHARGE_SCALE = Object.freeze({ white: 1 });
 const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
@@ -226,7 +226,7 @@ export function applyOfficial12Balance(characters) {
   for (const [id, c] of Object.entries(characters)) {
     if (exclude.includes(id) || c.official12ChargeApplied) continue;
     c.official12ChargeApplied = true;
-    const scale = basicChargeScale * (OFFICIAL_1_2_EXTRA_CHARGE_SCALE[id] ?? 1);
+    const scale = OFFICIAL_1_2_CHARGE_SCALE[id] ?? basicChargeScale;
     const before = c.basicUltimateChargeMultiplier ?? 1;
     c.basicUltimateChargeMultiplier = scaled(before, scale);
     if (c.ultimateChargeShare) c.ultimateChargeShare = Object.fromEntries(Object.entries(c.ultimateChargeShare).map(([k, v]) => [k, scaled(v, scale)]));

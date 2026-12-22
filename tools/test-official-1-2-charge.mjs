@@ -16,7 +16,7 @@ const before = make(), after = applyOfficial12Balance(applyOfficial12Balance(mak
 for (const id of Object.keys(after)) {
   const old = before[id].basicUltimateChargeMultiplier ?? 1, now = after[id].basicUltimateChargeMultiplier;
   if (id === 'purple' || id === 'gold') assert.equal(now ?? 1, old, `${id} excluded`);
-  else if (id === 'white') assert.equal(now, 1.04, 'white: -20%, then +30%');
+  else if (id === 'white') assert.equal(now, 1, 'white keeps full charge');
   else assert.equal(now, Math.round(old * 0.8 * 1000) / 1000, `${id} -20%`);
 }
 assert.deepEqual(after.orange.ultimateChargeShare, { bomb: 0.08, juice: 0.04 });
