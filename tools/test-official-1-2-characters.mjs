@@ -30,6 +30,9 @@ assert(bug(before).moved < .1); assert(bug(after).moved > 5);
 assert.match(after.white.basicAttack.description, /거리와 상관없이/); assert.equal(after.white.bugLimit, 6);
 // White's ultimate: +20% shared, then +30%; applying twice changes nothing more.
 assert.deepEqual([after.white.ultimate.damage, after.white.ultimate.bugDamage], [4400, 1000]); assert.match(after.white.ultimate.description, /4,400 피해/);
+// White's charge: a bottle hit gives 1.04 (0.8 × 1.3), so six bottle hits fill the ultimate (chargeRequired 6).
+assert.equal(after.white.basicUltimateChargeMultiplier, 1.04); assert.equal(Math.ceil(after.white.ultimate.chargeRequired / 1.04), 6);
+{ const w = createBeta6Combat(structuredClone(after), { bounds: 40, aimError: 0 }); const a = w.add('white', { automatic: false, team: 1, next: 0 }), b = w.add('red', { automatic: false, team: 2, x: 5, hp: 50000 }); assert(w.fire(a, b, 0)); for (let i = 0; i < 240 && !a.charge; i++) w.update(1 / 120); assert(Math.abs(a.charge - 1.04) < 1e-9, `bottle charge ${a.charge}`); }
 // Maroon
 assert.equal(after.maroon.attackDamage, 1600); assert.match(after.maroon.basicAttack.description, /타격당 1,600, 두 타격이 모두 적중하면 3,200/);
 console.log('PASS 정식 시즌 1-2 캐릭터: 퍼플 사거리 11·가시 360도, 옐로 2400/2900, 화잇 벌레 무한 추적, 마룬 1600.');
