@@ -506,7 +506,9 @@ export function createBeta6Combat(definitions, options = {}) {
     else if (id === 'yellow') {
       // Yellow 전선 연결: the next ball, on a hit, also arcs to the nearest other enemy.
       const chain = a.empoweredAttack === 'chain'; if (chain) a.empoweredAttack = null;
-      launch(d.electricSpeed, d.electricRange, d.electricDamage, { kind: 'electric', control:'shock', radius: d.electricRadius ?? .2, start: time + (d.attackWindup ? 0 : d.attackDelay), ...(chain ? { chain: true } : {}) });
+      // electricDamageRound: damage after the power bonus is rounded to this step (hit() multiplies by the power again).
+      const power = a.powerMultiplier || 1, ballDamage = d.electricDamageRound ? Math.round(d.electricDamage * power / d.electricDamageRound) * d.electricDamageRound / power : d.electricDamage;
+      launch(d.electricSpeed, d.electricRange, ballDamage, { kind: 'electric', control:'shock', radius: d.electricRadius ?? .2, start: time + (d.attackWindup ? 0 : d.attackDelay), ...(chain ? { chain: true } : {}) });
     }
     else if (id === 'cyan') for (let i = 0; i < d.spreadLineCount; i++) {
       const offset = (i - (d.spreadLineCount - 1) / 2) * (d.spreadLineSpacing ?? .75);

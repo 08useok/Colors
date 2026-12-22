@@ -47,10 +47,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=39";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=40";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=113";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=86";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=114";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=87";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
@@ -69,7 +69,7 @@ import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=6';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
-import { MAROON, MAROON_MODEL } from './config/maroon.js?v=5';
+import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=4';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";

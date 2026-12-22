@@ -3628,7 +3628,7 @@ const editions={
       "attackCooldown": 0.55,
       "reloadDuration": 1.2,
       "maxAmmo": 3,
-      "attackDamage": 1300,
+      "attackDamage": 1600,
       "attackCount": 2,
       "attackRange": 3.5,
       "description": "가드로 버티고 원투로 반격하는 근접 탱커입니다.",
@@ -3636,8 +3636,8 @@ const editions={
       "basicAttack": {
         "name": "카운터 원투",
         "nameEn": "Counter One-Two",
-        "description": "조준 방향 앞 1.5타일을 중심으로 반경 2타일 안의 적을 두 번 때립니다. 타격당 1,300, 두 타격이 모두 적중하면 2,600 피해를 줍니다.",
-        "descriptionEn": "Hits twice in a 2-tile radius centered 1.5 tiles ahead. Deals 1,300 damage per hit, or 2,600 if both land."
+        "description": "조준 방향 앞 1.5타일을 중심으로 반경 2타일 안의 적을 두 번 때립니다. 타격당 1,600, 두 타격이 모두 적중하면 3,200 피해를 줍니다.",
+        "descriptionEn": "Hits twice in a 2-tile radius centered 1.5 tiles ahead. Deals 1,600 damage per hit, or 3,200 if both land."
       },
       "ultimate": {
         "name": "챔피언의 라운드",

@@ -25,10 +25,10 @@ function setup(options = {}) {
   advance(world, .1);
   assert.equal(front.hp, 20000);
   advance(world, .08);
-  assert.equal(front.hp, 18700);
+  assert.equal(front.hp, 18400);
   advance(world, .25);
-  assert.equal(front.hp, 17400);
-  assert.equal(behind.hp, 17400);
+  assert.equal(front.hp, 16800);
+  assert.equal(behind.hp, 16800);
   assert.equal(blocked.hp, 20000);
   assert.equal(outside.hp, 20000);
   assert.equal(hero.charge, 1, 'one charge per successful combo, independent of hits and targets');
@@ -50,7 +50,7 @@ function setup(options = {}) {
   assert(hero.counterGuardArmed, 'missing the first punch keeps the counter');
   enemy.x = 2;
   advance(world, .2);
-  assert.equal(enemy.hp, 18100);
+  assert.equal(enemy.hp, 17800);
   assert.equal(hero.counterGuardArmed, false);
   nearly(hero.gadgetReadyAt, 18);
 }

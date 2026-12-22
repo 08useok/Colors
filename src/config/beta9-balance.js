@@ -172,6 +172,28 @@ const OFFICIAL_1_2_ULTIMATE_DAMAGE = Object.freeze({
   white: ['ultimate.damage', 'ultimate.bugDamage'], maroon: ['ultimate.stages.0.damage', 'ultimate.stages.1.damage', 'ultimate.stages.2.damage'],
 });
 const round100 = value => Math.round(value / 100) * 100;
+// 1-2 character changes (2026-12-22, values picked by the user):
+//  - Purple: needles 13 → 11 tiles; the ultimate's 12 thorns go out in a full 360° ring instead of the 60° fan.
+//  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
+//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too).
+//  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
+const OFFICIAL_1_2_CHARACTERS = Object.freeze({
+  purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
+  yellow: { electricDamage: 2400, electricDamageRound: 100 },
+  white: { bugRange: Infinity },
+});
+function applyOfficial12Characters(characters) {
+  for (const [id, { ultimate, ...stats }] of Object.entries(OFFICIAL_1_2_CHARACTERS)) {
+    if (!characters[id]) continue;
+    Object.assign(characters[id], stats); if (ultimate) Object.assign(characters[id].ultimate, ultimate);
+  }
+  const { purple, white } = characters;
+  if (purple) {
+    replaceText(purple.ultimate, 'description', [['바라보는 방향 60도 부채꼴로 발사합니다.', '사방 360도로 고르게 발사합니다.']]);
+    replaceText(purple.ultimate, 'descriptionEn', [['thorns forward in a 60-degree fan.', 'thorns evenly in all directions.']]);
+  }
+  if (white) replaceText(white.basicAttack, 'description', [['흰 벌레를 소환합니다.', '흰 벌레를 소환합니다. 벌레는 거리와 상관없이 가장 가까운 적을 쫓아갑니다.']]);
+}
 // Swaps a number in a part's ko/en texts, keeping the text's own style ("1,100" or "5200").
 function swapNumber(part, before, after) {
   const re = new RegExp(`(?<![\\d,.])(?:${before.toLocaleString('en-US')}|${before})(?![\\d,]*\\d)`, 'g');
@@ -195,6 +217,7 @@ function boostUltimateDamage(id, c, scale) {
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const scaled = (value, scale) => Math.round(value * scale * 1000) / 1000;
 export function applyOfficial12Balance(characters) {
+  if (!characters.purple?.official12Applied) { applyOfficial12Characters(characters); if (characters.purple) characters.purple.official12Applied = true; }
   const { basicChargeScale: scale, exclude } = OFFICIAL_1_2_BALANCE;
   for (const [id, c] of Object.entries(characters)) {
     if (exclude.includes(id) || c.official12ChargeApplied) continue;
