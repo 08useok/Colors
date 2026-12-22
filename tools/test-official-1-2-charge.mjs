@@ -31,8 +31,8 @@ const ult = (c, path) => path.split('.').reduce((o, k) => o?.[k], c);
 for (const [id, path, value] of [['lavender', 'special.damagePerSecond', 1200], ['blue', 'special.damage', 2400], ['orange', 'ultimate.damage', 2100],
   ['yellow', 'ultimate.connectionDamage', 1800], ['cyan', 'ultimate.damage', 6200], ['crimson', 'ultimate.damage', 8100], ['crimson', 'ultimateDamage', 8100],
   ['ivory', 'ultimate.damageMultiplier', 1.5], ['mint', 'special.damagePerSecond', 700], ['azure', 'ultimate.damage', 2400], ['salmon', 'ultimate.damage', 3600],
-  ['salmon', 'ultimate.landingDamage', 700], ['raspberry', 'ultimate.damage', 700], ['black', 'ultimate.damage', 1400], ['white', 'ultimate.damage', 3400],
-  ['white', 'ultimate.bugDamage', 800], ['maroon', 'ultimate.stages.0.damage', 1300], ['maroon', 'ultimate.stages.2.damage', 2200],
+  ['salmon', 'ultimate.landingDamage', 700], ['raspberry', 'ultimate.damage', 700], ['black', 'ultimate.damage', 1400], ['white', 'ultimate.damage', 4400],
+  ['white', 'ultimate.bugDamage', 1000], ['maroon', 'ultimate.stages.0.damage', 1300], ['maroon', 'ultimate.stages.2.damage', 2200],
   ['purple', 'ultimate.damage', before.purple.ultimate.damage], ['purple', 'ultimate.projectileDamage', 600], ['gold', 'ultimate.tickDamage', before.gold.ultimate.tickDamage],
   ['crystal', 'ultimate.executionFixedAmount', 28000]]) assert.equal(ult(after[id], path), value, `${id} ${path}`);
 for (const id of ['red', 'green', 'pink', 'chartreuse']) assert.deepEqual(after[id].ultimate ?? after[id].special, before[id].ultimate ?? before[id].special, `${id} ultimate untouched`);
@@ -40,7 +40,7 @@ assert.match(after.cyan.ultimate.description, /6200 피해/); assert.match(after
 assert.match(after.lavender.special.description, /매초 1200 피해/); assert.match(after.yellow.ultimate.description, /구간당 1800 피해/);
 assert.match(after.salmon.ultimate.description, /3600 피해/); assert.match(after.salmon.ultimate.description, /추가 700 피해/); assert.match(after.salmon.ultimate.description, /체력 900/);
 assert.match(after.maroon.ultimate.description, /1,300·1,300·2,200 피해/); assert.match(after.black.ultimate.description, /1,400 피해를 3회/);
-assert.match(after.white.ultimate.description, /3,400 피해/); assert.match(after.ivory.ultimate.description, /피해가 50% 증가/);
+assert.match(after.white.ultimate.description, /4,400 피해/); assert.match(after.ivory.ultimate.description, /피해가 50% 증가/);
 // Engine: Azure's wave now deals 2400.
 const wave = defs => { const w = createBeta6Combat(defs, { bounds: 40 }); const a = w.add('azure', { automatic: false, team: 1 }), b = w.add('red', { automatic: false, team: 2, x: 4, hp: 50000 }); a.charge = 99; a.next = 0; const hp = b.hp; assert(w.cast(a, b), 'azure casts'); for (let i = 0; i < 960 && b.hp === hp; i++) w.update(1 / 240); return hp - b.hp; };
 const w0 = wave(before), w1 = wave(after);

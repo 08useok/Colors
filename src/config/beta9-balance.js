@@ -177,6 +177,8 @@ const round100 = value => Math.round(value / 100) * 100;
 //  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
 //  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too).
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
+// White's ultimate hits another 30% harder on top of the shared +20% (bottle 3400 → 4400, big bug 800 → 1000).
+const OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE = Object.freeze({ white: 1.3 });
 const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
@@ -226,6 +228,7 @@ export function applyOfficial12Balance(characters) {
     c.basicUltimateChargeMultiplier = scaled(before, scale);
     if (c.ultimateChargeShare) c.ultimateChargeShare = Object.fromEntries(Object.entries(c.ultimateChargeShare).map(([k, v]) => [k, scaled(v, scale)]));
     boostUltimateDamage(id, c, OFFICIAL_1_2_BALANCE.ultimateDamageScale);
+    if (OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE[id]) boostUltimateDamage(id, c, OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE[id]);
     // "일반 공격 N회 적중으로" / "N basic hits charge" counts in the texts follow the new rate.
     const hits = n => String(Math.ceil(Number(n) / scale - 1e-9));
     for (const part of [c.basicAttack, c.ultimate, c.special]) {
