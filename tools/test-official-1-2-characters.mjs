@@ -30,6 +30,9 @@ assert(bug(before).moved < .1); assert(bug(after).moved > 5);
 assert.match(after.white.basicAttack.description, /거리와 상관없이/); assert.equal(after.white.bugLimit, 6);
 // White's ultimate: +20% shared, then +30%; applying twice changes nothing more.
 assert.deepEqual([after.white.ultimate.damage, after.white.ultimate.bugDamage], [4400, 1000]); assert.match(after.white.ultimate.description, /4,400 피해/);
+// White's HP and bottle damage.
+assert.deepEqual([before.white.maxHealth, before.white.bottleDamage], [6200, 1400]); assert.deepEqual([after.white.maxHealth, after.white.bottleDamage], [7000, 1700]);
+assert.match(after.white.basicAttack.description, /1,700 피해를 주고 흰 벌레/);
 // White's charge: exactly six bottle hits fill the ultimate.
 assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.white.ultimate.chargeRequired, 6);
 { const w = createBeta6Combat(structuredClone(after), { bounds: 40, aimError: 0 }); const a = w.add('white', { automatic: false, team: 1, next: 0 });

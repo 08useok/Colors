@@ -175,7 +175,7 @@ const round100 = value => Math.round(value / 100) * 100;
 // 1-2 character changes (2026-12-22, values picked by the user):
 //  - Purple: needles 13 → 11 tiles; the ultimate's 12 thorns go out in a full 360° ring instead of the 60° fan.
 //  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
-//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too).
+//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP 6200 → 7000, bottle 1400 → 1700.
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate hits another 30% harder on top of the shared +20% (bottle 3400 → 4400, big bug 800 → 1000).
 const OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE = Object.freeze({ white: 1.3 });
@@ -184,7 +184,7 @@ const OFFICIAL_1_2_CHARGE_SCALE = Object.freeze({ white: 1 });
 const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
-  white: { bugRange: Infinity },
+  white: { bugRange: Infinity, maxHealth: 7000, bottleDamage: 1700 },
 });
 function applyOfficial12Characters(characters) {
   for (const [id, { ultimate, ...stats }] of Object.entries(OFFICIAL_1_2_CHARACTERS)) {
@@ -196,7 +196,7 @@ function applyOfficial12Characters(characters) {
     replaceText(purple.ultimate, 'description', [['바라보는 방향 60도 부채꼴로 발사합니다.', '사방 360도로 고르게 발사합니다.']]);
     replaceText(purple.ultimate, 'descriptionEn', [['thorns forward in a 60-degree fan.', 'thorns evenly in all directions.']]);
   }
-  if (white) replaceText(white.basicAttack, 'description', [['흰 벌레를 소환합니다.', '흰 벌레를 소환합니다. 벌레는 거리와 상관없이 가장 가까운 적을 쫓아갑니다.']]);
+  if (white) replaceText(white.basicAttack, 'description', [['1,400 피해', '1,700 피해'], ['흰 벌레를 소환합니다.', '흰 벌레를 소환합니다. 벌레는 거리와 상관없이 가장 가까운 적을 쫓아갑니다.']]);
 }
 // Swaps a number in a part's ko/en texts, keeping the text's own style ("1,100" or "5200").
 function swapNumber(part, before, after) {
