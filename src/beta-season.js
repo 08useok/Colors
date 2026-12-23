@@ -19,7 +19,7 @@ import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=3";
-import { SEASON_1_1_1, SEASON_1_2, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=5";
+import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=6";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
@@ -47,10 +47,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance } from "./config/beta9-balance.js?v=44";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=45";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=120";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=88";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=121";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=89";
 import { createBetaTransform } from "./beta-transform.js?v=5";
 import { createGadgetUi } from "./gadget-ui.js?v=1";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
@@ -98,6 +98,8 @@ const OFFICIAL_THEME_1_1_1 = IS_OFFICIAL_SEASON && season111Active(OFFICIAL_THEM
 const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 // Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
 const OFFICIAL_1_2_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || Date.now() >= SEASON_1_2.start);
+// 정식 시즌 1-3 balance (Pink): on the test page now, on the public page from 2027-01-31 00:00 KST (checked at load).
+const OFFICIAL_1_3_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || Date.now() >= SEASON_1_3.start);
 const MAROON_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || maroonReleased());
 // Brown (정식 시즌 1-3, 2027-02-02): combat prototype, test page only.
 const BROWN_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
@@ -124,6 +126,7 @@ if (BETA_SEASON_ID === "beta8") {
   if (MAROON_AVAILABLE) BETA_CHARACTERS.maroon = structuredClone(MAROON);
   // 정식 시즌 1-2 balance: on the test page now, on the public page from 12.29 00:00 KST (reload picks it up).
   if (OFFICIAL_1_2_BALANCE_ACTIVE) applyOfficial12Balance(BETA_CHARACTERS);
+  if (OFFICIAL_1_3_BALANCE_ACTIVE) applyOfficial13Balance(BETA_CHARACTERS);
   // Brown's numbers are final as written (the 1-2 charge and ultimate changes do not apply to him).
   if (BROWN_AVAILABLE) BETA_CHARACTERS.brown = structuredClone(BROWN);
 }
@@ -2922,6 +2925,7 @@ function renderCharacterDetail(character) {
       ${(IS_BETA5_TEST || HAS_BETA6_CONTENT) && BETA_CHARACTERS[character.id]?.special ? `<p><strong>특수 공격 · ${BETA_CHARACTERS[character.id].special.name}</strong><br>${BETA_CHARACTERS[character.id].special.description}</p>` : ""}
 ${IS_OFFICIAL_SEASON ? "" : `<p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>`}
       ${character.id === "brown" ? `<p><strong>가젯 · ${BROWN.gadget.name}</strong><br>${BROWN.gadget.summary} 재사용 대기시간은 ${BROWN.gadget.cooldown}초입니다.</p>` : ""}
+      ${character.id === "pink" && BETA_CHARACTERS.pink.gadget ? `<p><strong>가젯 · ${BETA_CHARACTERS.pink.gadget.name}</strong><br>${BETA_CHARACTERS.pink.gadget.summary} 재사용 대기시간은 ${BETA_CHARACTERS.pink.gadget.cooldown}초입니다.</p>` : ""}
       ${character.id === "maroon" ? `<p><strong>가젯 · ${MAROON.gadget.name}</strong><br>${MAROON.gadget.summary} 재사용 대기시간은 ${MAROON.gadget.cooldown}초입니다.</p>` : ""}
       <section class="character-detail-power">${officialUi ? officialUi.powerHtml(character.id) : ""}</section>
       <section class="character-detail-skins"><h4>스킨</h4>${skinList}</section>
@@ -8375,6 +8379,7 @@ function processBeta6CombatEvent(event) {
       if (rankedMatch) { if (rankedGuest() && ["damage", "heal", "revive"].includes(event.type)) return; rankedRelayEvent(event); }
       if (event.type === "maroonPunch") drawMaroonPunch(event);
       if (event.type.startsWith("station")) drawBrownEvent(event);
+      if (event.type === "allyGuard") drawAllyGuard(event);
       if (event.type === "damage") {
         const victim = event.target === beta6PlayerActor ? goldRushState : event.target.bot;
         const attacker = event.owner === beta6PlayerActor ? goldRushState : event.owner?.bot;
@@ -9514,6 +9519,11 @@ function drawBrownEvent(event) {
   if (event.type === 'stationGuard') for (const target of event.targets) pulse(1.3, 0xffc46b, target);
 }
 
+// Pink 비상 하트: a pink ring under everyone it protects.
+function drawAllyGuard(event) {
+  for (const target of event.targets) createGroundPulse(1.3, 0xff79b8, new THREE.Vector3(target.x, groundHeightAt(target.x, target.z) + .05, target.z));
+}
+
 function clearEnginePractice() {
   enginePractice?.world.clear();
   enginePractice=null;
@@ -9531,6 +9541,7 @@ function syncEnginePractice() {
       onEvent(event) {
         if (event.type === 'maroonPunch') drawMaroonPunch(event);
         if (event.type.startsWith("station")) drawBrownEvent(event);
+        if (event.type === "allyGuard") drawAllyGuard(event);
         if (event.type === 'heal' && event.target === enginePractice?.actor) { goldRushState.health = event.target.hp; updateGoldRushCombatHud(); }
         if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
         if(event.type==='bottleImpact')createGroundPulse(event.radius,0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));

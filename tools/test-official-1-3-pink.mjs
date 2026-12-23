@@ -1,0 +1,36 @@
+// 정식 시즌 1-3 핑크: 음표 2400 → 2700, 가젯 「비상 하트」(자신·5타일 안 아군 2.5초 피해 35% 감소 + 독 무효·해독).
+import assert from 'node:assert/strict';
+import { BETA_CHARACTERS } from '../src/config/beta-characters.js';
+import { applyBeta7Balance } from '../src/config/beta7-balance.js';
+import { applyBeta8Balance } from '../src/config/beta8-balance.js';
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from '../src/config/beta9-balance.js';
+import { BETA9_PATCH_NOTES } from '../src/config/beta9-patch-notes.js';
+import { SEASON_1_2, SEASON_1_3 } from '../src/official/season-theme.js';
+import { createBeta6Combat } from '../src/combat/beta6-combat.js';
+const make = () => applyOfficial12Balance(applyOfficialBalance(applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(structuredClone(BETA_CHARACTERS))))));
+const before = make(), after = applyOfficial13Balance(applyOfficial13Balance(make()));
+assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCircleDamage, 2700); assert.equal(before.pink.gadget, undefined);
+for (const id of Object.keys(before)) if (id !== 'pink') assert.deepEqual(after[id], before[id], `${id} untouched`);
+assert.equal(SEASON_1_3.start, SEASON_1_2.end);
+const run = (w, t) => { for (let i = 0; i < Math.round(t * 120); i++) w.update(1 / 120); };
+const world = () => { const events = [], w = createBeta6Combat(structuredClone(after), { bounds: 40, gadgets: true, aimError: 0, onEvent: e => events.push(e) });
+  const still = { automatic: false, next: 0 };
+  return { w, events, pink: w.add('pink', { ...still, team: 1 }), ally: w.add('red', { ...still, team: 1, x: 3, hp: 5000 }), far: w.add('red', { ...still, team: 1, x: -9, hp: 5000 }), foe: w.add('purple', { ...still, team: 2, x: 5 }) }; };
+const needle = (w, foe, target) => { foe.ammo = 3; foe.next = 0; foe.index = 0; /* needles, not the vial */ assert(w.fire(foe, target, Math.PI)); };
+// Without the gadget the needles poison; the gadget clears it, blocks new poison for 2.5 s and then lets it through again.
+{ const { w, events, pink, ally, far, foe } = world();
+  needle(w, foe, ally); run(w, .5); assert(ally.poisonUntil > w.time, 'poisoned first');
+  far.poisonOwner = foe; far.poisonUntil = w.time + 4; far.poisonNext = w.time + 1;
+  assert(w.gadget(pink)); assert.equal(pink.gadgetReadyAt, w.time + 18);
+  assert.deepEqual(events.find(e => e.type === 'allyGuard').targets, [pink, ally]);
+  assert.equal(ally.poisonUntil, 0, 'cured'); assert(far.poisonUntil > w.time, 'out of range keeps its poison');
+  ally.hp = 5000; const hp = ally.hp; needle(w, foe, ally); run(w, .6);
+  const guarded = hp - ally.hp; assert(guarded > 0, 'needles still hurt'); assert.equal(ally.poisonUntil, 0, 'immune');
+  run(w, 2.2); ally.hp = 5000; needle(w, foe, ally); run(w, .6);
+  assert(ally.poisonUntil > w.time, 'poison works again after 2.5 s');
+  assert(Math.abs(guarded / (5000 - ally.hp) - .65) < 1e-6, `damage cut 35% (${guarded} vs ${5000 - ally.hp})`); }
+// A stronger ally guard (Brown 40%) is not weakened.
+{ const { w, pink, ally } = world(); ally.allyGuardUntil = 3; ally.allyGuardReduction = .4; assert(w.gadget(pink)); assert.equal(ally.allyGuardReduction, .4); assert.equal(pink.allyGuardReduction, .35); }
+const note = BETA9_PATCH_NOTES.updates.find(u => u.date === '2027.01.31');
+assert.equal(Date.parse(note.showFrom), SEASON_1_3.start);
+console.log('PASS 정식 시즌 1-3 핑크: 음표 2700, 비상 하트 35% 감소·해독·독 무효 2.5초');

@@ -11,6 +11,10 @@ export const SEASON_1_2 = Object.freeze({
   name: '정식 시즌 1-2', start: Date.parse('2026-12-29T00:00:00+09:00'), end: Date.parse('2027-01-31T00:00:00+09:00'),
   character: '마룬',
 });
+// 정식 시즌 1-3 (1.31 00:00 – 3.16 00:00 KST, last day 3.15): only its balance is dated so far, the theme is not decided.
+export const SEASON_1_3 = Object.freeze({
+  name: '정식 시즌 1-3', start: Date.parse('2027-01-31T00:00:00+09:00'), end: Date.parse('2027-03-16T00:00:00+09:00'),
+});
 export const SEASON_1_1_1_PUBLIC = true;
 export const SEASON_1_2_PUBLIC = true;
 const within = (s, now) => now >= s.start && now < s.end;

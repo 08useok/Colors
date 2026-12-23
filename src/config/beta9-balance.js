@@ -243,6 +243,20 @@ export function applyOfficial12Balance(characters) {
   return characters;
 }
 
+// 정식 시즌 1-3 (2027.01.31~, values picked by the user on 2026-12-23), applied after applyOfficial12Balance:
+//  - Pink: notes 2400 → 2700, and the gadget 비상 하트 (engine kind 'allyGuard') also clears poison and blocks new
+//    poison while it lasts. The gadget had never been in the shared engine, so it lives on the definition (d.gadget)
+//    and starts together with 1-3.
+export const OFFICIAL_1_3_BALANCE = Object.freeze({
+  pink: Object.freeze({ healCircleDamage: 2700,
+    gadget: Object.freeze({ name: '비상 하트', cooldown: 18, kind: 'allyGuard', radius: 5, duration: 2.5, damageReduction: .35, poisonImmune: true,
+      summary: '자신과 5타일 안 아군이 2.5초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
+});
+export function applyOfficial13Balance(characters) {
+  for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
+  return characters;
+}
+
 export function applyOfficialBalance(characters) {
   const red = characters.red;
   if (red) {

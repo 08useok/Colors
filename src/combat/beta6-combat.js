@@ -122,6 +122,14 @@ export function createBeta6Combat(definitions, options = {}) {
       const guarded = [a, ...stationAllies(a)];
       for (const b of guarded) { b.allyGuardUntil = time + g.duration; b.allyGuardReduction = g.damageReduction; }
       emit('stationGuard', { owner: a, targets: guarded, until: time + g.duration });
+    } else if (g.kind === 'allyGuard') {
+      // Pink 비상 하트: the caster plus every ally within `radius` right now. A stronger ally guard still running is kept.
+      const guarded = actors.filter(b => isFighter(b) && alive(b) && (b === a || !enemies(a, b)) && distance(a, b) <= g.radius);
+      for (const b of guarded) {
+        if (time >= (b.allyGuardUntil ?? 0) || b.allyGuardReduction <= g.damageReduction) { b.allyGuardUntil = time + g.duration; b.allyGuardReduction = g.damageReduction; }
+        if (g.poisonImmune) { b.poisonUntil = 0; b.poisonBoost = null; b.poisonImmuneUntil = time + g.duration; }
+      }
+      emit('allyGuard', { owner: a, targets: guarded, until: time + g.duration });
     } else if (g.kind === 'guard') { a.gadgetGuardUntil = time + g.duration; a.gadgetGuardReduction = g.damageReduction; }
     a.gadgetReadyAt = time + g.cooldown;
     emit('gadget', { owner: a, kind: g.kind, from: aim.from });
@@ -134,6 +142,7 @@ export function createBeta6Combat(definitions, options = {}) {
     b.angelMarkUntil = 0; b.angelMarkOwner = null;
     if (hit(by, b, b.hp, false, 0, false, true) > 0) emit('angelExecute', { owner: by, marker, target: b });
   }
+  const poisonImmune = b => time < (b.poisonImmuneUntil ?? 0);
   // Chartreuse CC round: one of every crowd control in the game, equal odds.
   // Order only decides which random roll maps to which effect; every effect keeps a 1/9 chance.
   const CC_ROUND_EFFECTS = ['slow', 'malfunction', 'freeze', 'poison', 'stun', 'root', 'airborne', 'reveal', 'knockback'];
@@ -142,7 +151,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if (effect === 'slow') { b.slowUntil = time + 2; b.slow = .35; }
     if (effect === 'malfunction') b.lockUntil = Math.max(b.lockUntil, time + 2);
     if (effect === 'freeze') { b.frozenUntil = Math.max(b.frozenUntil, time + 2); emit('freeze', { target: b }); }
-    if (effect === 'poison') { b.poisonOwner = a; b.poisonUntil = time + 4; b.poisonNext = time + 1; }
+    if (effect === 'poison' && !poisonImmune(b)) { b.poisonOwner = a; b.poisonUntil = time + 4; b.poisonNext = time + 1; }
     if (effect === 'knockback') knock(b, yaw, 3.5, a);
     if (effect === 'stun') { b.slowUntil = time + 2; b.slow = 1; b.lockUntil = Math.max(b.lockUntil, time + 2); }
     if (effect === 'root') root(b, 2, a);
@@ -947,6 +956,8 @@ export function createBeta6Combat(definitions, options = {}) {
         else if (a.g.kind === 'brake' && a.dash) gadget(a);
         else if (a.g.kind === 'autoFire' && (a.g.freeAmmo || a.ammo >= 2) && !hidden(target, a) && gap <= (a.g.detectRange ?? 10) && pathClear(a, target)) gadget(a);
         else if (a.g.kind === 'stationGuard' && gap <= reach + 2 && [a, ...stationAllies(a)].some(b => b.hp <= b.d.maxHealth * .6)) gadget(a);
+        else if (a.g.kind === 'allyGuard' && gap <= reach + 4 && actors.some(b => isFighter(b) && alive(b) && (b === a || !enemies(a, b)) && distance(a, b) <= a.g.radius
+          && (b.hp <= b.d.maxHealth * .6 || (a.g.poisonImmune && b.poisonUntil > time + 1)))) gadget(a);
         else if (a.g.kind === 'guard' && a.hp <= a.d.maxHealth * .6 && gap <= reach + 2) gadget(a);
       }
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
@@ -1138,7 +1149,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (dealt > 0) {
           p.burstChargeHits?.add(b.key);
           b.lastDamageKind = p.kind;
-          if (p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1;
+          if ((p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) && !poisonImmune(b)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1;
             // Purple 독 농축 (12.17): the boosted poison ticks ×poisonMultiplier until it would have run out; a plain needle
             // refreshing it does not cancel the boost.
             if ((p.poisonMultiplier ?? 1) > 1) b.poisonBoost = { until: b.poisonUntil, multiplier: p.poisonMultiplier }; }
