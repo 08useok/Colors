@@ -2,7 +2,7 @@
 // Pure functions over the saved `official` block so they can be tested without the page.
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeChristmas } from './christmas-event.js?v=1';
-import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=7';
+import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=8';
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
 export const POWER_MAX = 11;
