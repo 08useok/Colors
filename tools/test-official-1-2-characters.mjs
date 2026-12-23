@@ -28,11 +28,12 @@ assert.equal(after.yellow.ultimate.connectionDamage, 1800);
 const bug = defs => { const w = createBeta6Combat(defs, { bounds: 60, aimError: 0 }); const a = w.add('white', { automatic: false, team: 1, next: 0 }); const aim = w.add('red', { automatic: false, team: 2, x: 5, hp: 1 }); const far = w.add('red', { automatic: false, team: 2, x: 35, hp: 50000 }); assert(w.fire(a, aim, 0)); run(w, 1.2); const x0 = w.actors.find(b => b.isWhiteBug)?.x; run(w, 1); return { moved: w.actors.find(b => b.isWhiteBug).x - x0, far }; };
 assert(bug(before).moved < .1); assert(bug(after).moved > 5);
 assert.match(after.white.basicAttack.description, /거리와 상관없이/); assert.equal(after.white.bugLimit, 6);
-// White's ultimate: +20% shared, then +30%; applying twice changes nothing more.
-assert.deepEqual([after.white.ultimate.damage, after.white.ultimate.bugDamage], [4400, 1000]); assert.match(after.white.ultimate.description, /4,400 피해/);
+// White's ultimate: exact values; applying twice changes nothing more.
+assert.deepEqual([after.white.ultimate.damage, after.white.ultimate.bugDamage], [6400, 1300]); assert.match(after.white.ultimate.description, /6,400 피해/);
+assert.deepEqual([before.white.bugDamage, after.white.bugDamage], [300, 1000]);
 // White's HP and bottle damage.
-assert.deepEqual([before.white.maxHealth, before.white.bottleDamage], [6200, 1400]); assert.deepEqual([after.white.maxHealth, after.white.bottleDamage], [7000, 1700]);
-assert.match(after.white.basicAttack.description, /1,700 피해를 주고 흰 벌레/);
+assert.deepEqual([before.white.maxHealth, before.white.bottleDamage], [6200, 1400]); assert.deepEqual([after.white.maxHealth, after.white.bottleDamage], [7000, 2700]);
+assert.match(after.white.basicAttack.description, /2,700 피해를 주고 흰 벌레/);
 // White's charge: exactly six bottle hits fill the ultimate.
 assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.white.ultimate.chargeRequired, 6);
 { const w = createBeta6Combat(structuredClone(after), { bounds: 40, aimError: 0 }); const a = w.add('white', { automatic: false, team: 1, next: 0 });

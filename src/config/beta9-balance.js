@@ -175,16 +175,17 @@ const round100 = value => Math.round(value / 100) * 100;
 // 1-2 character changes (2026-12-22, values picked by the user):
 //  - Purple: needles 13 → 11 tiles; the ultimate's 12 thorns go out in a full 360° ring instead of the 60° fan.
 //  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
-//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP 6200 → 7000, bottle 1400 → 1700.
+//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP 6200 → 7000,
+//    bottle splash 1400 → 2700, small bug bite 300 → 1000 (2026-12-23).
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
-// White's ultimate hits another 30% harder on top of the shared +20% (bottle 3400 → 4400, big bug 800 → 1000).
-const OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE = Object.freeze({ white: 1.3 });
+// White's ultimate uses exact values instead of the shared +20% (bottle 2800 → 6400, big bug 700 → 1300).
+const OFFICIAL_1_2_ULTIMATE_VALUES = Object.freeze({ white: { damage: 6400, bugDamage: 1300 } });
 // White skips the shared −20% charge cut: the ultimate stays at exactly six bottle hits.
 const OFFICIAL_1_2_CHARGE_SCALE = Object.freeze({ white: 1 });
 const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
-  white: { bugRange: Infinity, maxHealth: 7000, bottleDamage: 1700 },
+  white: { bugRange: Infinity, maxHealth: 7000, bottleDamage: 2700, bugDamage: 1000 },
 });
 function applyOfficial12Characters(characters) {
   for (const [id, { ultimate, ...stats }] of Object.entries(OFFICIAL_1_2_CHARACTERS)) {
@@ -196,7 +197,7 @@ function applyOfficial12Characters(characters) {
     replaceText(purple.ultimate, 'description', [['바라보는 방향 60도 부채꼴로 발사합니다.', '사방 360도로 고르게 발사합니다.']]);
     replaceText(purple.ultimate, 'descriptionEn', [['thorns forward in a 60-degree fan.', 'thorns evenly in all directions.']]);
   }
-  if (white) replaceText(white.basicAttack, 'description', [['1,400 피해', '1,700 피해'], ['흰 벌레를 소환합니다.', '흰 벌레를 소환합니다. 벌레는 거리와 상관없이 가장 가까운 적을 쫓아갑니다.']]);
+  if (white) replaceText(white.basicAttack, 'description', [['1,400 피해', '2,700 피해'], ['흰 벌레를 소환합니다.', '흰 벌레를 소환합니다. 벌레는 거리와 상관없이 가장 가까운 적을 쫓아갑니다.']]);
 }
 // Swaps a number in a part's ko/en texts, keeping the text's own style ("1,100" or "5200").
 function swapNumber(part, before, after) {
@@ -230,8 +231,8 @@ export function applyOfficial12Balance(characters) {
     const before = c.basicUltimateChargeMultiplier ?? 1;
     c.basicUltimateChargeMultiplier = scaled(before, scale);
     if (c.ultimateChargeShare) c.ultimateChargeShare = Object.fromEntries(Object.entries(c.ultimateChargeShare).map(([k, v]) => [k, scaled(v, scale)]));
-    boostUltimateDamage(id, c, OFFICIAL_1_2_BALANCE.ultimateDamageScale);
-    if (OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE[id]) boostUltimateDamage(id, c, OFFICIAL_1_2_EXTRA_ULTIMATE_SCALE[id]);
+    if (OFFICIAL_1_2_ULTIMATE_VALUES[id]) for (const [key, value] of Object.entries(OFFICIAL_1_2_ULTIMATE_VALUES[id])) { swapNumber(c.ultimate, c.ultimate[key], value); c.ultimate[key] = value; }
+    else boostUltimateDamage(id, c, OFFICIAL_1_2_BALANCE.ultimateDamageScale);
     // "일반 공격 N회 적중으로" / "N basic hits charge" counts in the texts follow the new rate.
     const hits = n => String(Math.ceil(Number(n) / scale - 1e-9));
     for (const part of [c.basicAttack, c.ultimate, c.special]) {
