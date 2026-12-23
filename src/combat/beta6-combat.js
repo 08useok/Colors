@@ -526,6 +526,9 @@ export function createBeta6Combat(definitions, options = {}) {
     const greenTrick = id === 'green' && a.empoweredAttack === 'returnMark'
       ? { marks: new Map(), triggered: new Set(), ...a.g } : null;
     if(greenTrick)a.empoweredAttack=null;
+    // Green 비열한 부메랑 (1-2): the whole next throw, going out and coming back, hits harder and charges more.
+    const powerThrow = id === 'green' && a.empoweredAttack === 'powerThrow' ? { damage: 1 + a.g.damageBonus, charge: 1 + a.g.chargeBonus } : null;
+    if (powerThrow) a.empoweredAttack = null;
     // Mint 급속 냉각: the whole next volley adds its bonus ice once per enemy.
     const rapidFreeze = id === 'mint' && a.empoweredAttack === 'rapidFreeze' ? { hits: new Set(), bonus: a.g?.iceBonus ?? 0 } : null;
     if (rapidFreeze) a.empoweredAttack = null;
@@ -584,7 +587,7 @@ export function createBeta6Combat(definitions, options = {}) {
       area(a, a, d.healCircleRange, d.healCircleDamage, true);
       for (const b of actors) if (b !== a && !enemies(a, b) && alive(b) && distance(a, b) <= d.healCircleRange) { const before = b.hp; b.hp = Math.min(b.d.maxHealth, b.hp + d.healCircleHeal); emit('heal', { owner: a, target: b, amount: b.hp - before }); }
     } else if (id === 'blue') launch(d.bulletSpeed, d.bulletRange, d.bulletDamage * (homingTarget ? 1 + (a.g?.damageBonus ?? 0) : 1), homingTarget ? { homingTarget, homingTurnRate: a.g?.homingTurnRate ?? 4, ...(a.g?.noUltimateCharge ? { noCharge: true } : {}) } : {});
-    else if (id === 'green') for (const offset of d.boomerangAngles) launch(d.boomerangSpeed, d.boomerangRange, d.boomerangDamage, { kind: 'boomerang', radius: .34, spawn: 0, greenTrick }, yaw + offset);
+    else if (id === 'green') for (const offset of d.boomerangAngles) launch(d.boomerangSpeed, d.boomerangRange, d.boomerangDamage * (powerThrow?.damage ?? 1), { kind: 'boomerang', radius: .34, spawn: 0, greenTrick, chargeScale: powerThrow?.charge }, yaw + offset);
     else if (id === 'orange') launch(d.bombSpeed, d.bombRange, d.bombDamage, { kind: 'bomb' });
     else if (id === 'yellow') {
       // Yellow 전선 연결: the next ball, on a hit, also arcs to the nearest other enemy.
@@ -1171,6 +1174,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.burstChargeHits?.has(b.key) || p.noCharge) award = 0;
         // Brown's gear: one charge per throw, however many enemies it bounces to.
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
+        if (p.chargeScale) award *= p.chargeScale;
         // Fixed ultimate share per basic hit (Season 9 Orange: orange 10%, each juice 5%); hits add up.
         const share = p.ultimate ? null : d.ultimateChargeShare?.[p.kind];
         const dealt = hit(a, b, amount, !p.gadgetDamage, p.gadgetDamage ? 0 : share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null);
