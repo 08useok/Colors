@@ -40,6 +40,7 @@ export function createGadgetUi({ document, anchor, activate }) {
     button.classList.toggle("ready", ready);
     state.textContent = ready ? "E" : `${Math.ceil(left)}초`;
     button.title = `가젯 · ${g.name}\n${g.summary}\n쿨타임 ${g.cooldown}초 · ` + (ready ? "E 또는 클릭으로 사용" : `${Math.ceil(left)}초 뒤 사용 가능`);
+    if (actor.empoweredUltimate) button.title += "\n다음 궁극기 강화 대기";
     button.setAttribute("aria-label", `가젯 ${g.name}`);
   }
   return { button, updateButton };

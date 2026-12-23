@@ -179,7 +179,7 @@ ${t.summary}
         group.position.set(position.x, position.y, position.z);
         animateAura(group, world.time, actor.transformUntil - world.time);
       });
-      const empowered = show && (!!actor.empoweredAttack || !!actor.counterGuardArmed);
+      const empowered = show && (!!actor.empoweredAttack || !!actor.empoweredUltimate || !!actor.counterGuardArmed);
       sync(empowerMarks, actor.key, empowered, makeEmpowerMark, mark => {
         mark.position.set(position.x, position.y + 3.9 + Math.sin(world.time * 5) * .08, position.z);
         mark.scale.setScalar(.95 + Math.sin(world.time * 8) * .05);

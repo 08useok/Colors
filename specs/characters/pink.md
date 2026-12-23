@@ -33,4 +33,4 @@
 
 - 음표 피해: 2,400 → 2,700 (파워 11: 2,880 → 3,240).
 - 가젯 「비상 하트」: 자신과 5타일 안 아군이 2.5초 동안 받는 피해 35% 감소, 쿨타임 18초. **독 무효 추가**: 이미 걸린 독을 없애고 2.5초 동안 새 독을 막는다(퍼플 독침·가시, 샤르트뢰즈 CC탄의 독).
-- 「비상 하트」는 1-3 전까지 공용 엔진에 없었다. 정의는 `src/config/beta9-balance.js`의 `OFFICIAL_1_3_BALANCE`, 처리는 `beta6-combat.js`의 `allyGuard`.
+- 기본 「비상 하트」(독 무효 없음)는 2026-12-23에 공용 엔진에 연결했다(`src/config/gadgets.js`). 1-3 판은 `src/config/beta9-balance.js`의 `OFFICIAL_1_3_BALANCE`, 처리는 `beta6-combat.js`의 `allyGuard`.

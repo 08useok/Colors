@@ -244,9 +244,8 @@ export function applyOfficial12Balance(characters) {
 }
 
 // 정식 시즌 1-3 (2027.01.31~, values picked by the user on 2026-12-23), applied after applyOfficial12Balance:
-//  - Pink: notes 2400 → 2700, and the gadget 비상 하트 (engine kind 'allyGuard') also clears poison and blocks new
-//    poison while it lasts. The gadget had never been in the shared engine, so it lives on the definition (d.gadget)
-//    and starts together with 1-3.
+//  - Pink: notes 2400 → 2700, and the gadget 비상 하트 (gadgets.js, engine kind 'allyGuard') also clears poison and blocks new
+//    poison while it lasts. The 1-3 version sits on the definition (d.gadget), which the engine prefers over GADGETS.
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
   pink: Object.freeze({ healCircleDamage: 2700,
     gadget: Object.freeze({ name: '비상 하트', cooldown: 18, kind: 'allyGuard', radius: 5, duration: 2.5, damageReduction: .35, poisonImmune: true,

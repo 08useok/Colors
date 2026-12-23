@@ -29,8 +29,10 @@ const needle = (w, foe, target) => { foe.ammo = 3; foe.next = 0; foe.index = 0; 
   run(w, 2.2); ally.hp = 5000; needle(w, foe, ally); run(w, .6);
   assert(ally.poisonUntil > w.time, 'poison works again after 2.5 s');
   assert(Math.abs(guarded / (5000 - ally.hp) - .65) < 1e-6, `damage cut 35% (${guarded} vs ${5000 - ally.hp})`); }
-// A stronger ally guard (Brown 40%) is not weakened.
-{ const { w, pink, ally } = world(); ally.allyGuardUntil = 3; ally.allyGuardReduction = .4; assert(w.gadget(pink)); assert.equal(ally.allyGuardReduction, .4); assert.equal(pink.allyGuardReduction, .35); }
+// Gadget guards do not add up: Brown's running 40% wins over Pink's 35%.
+{ const { w, pink, ally } = world(); ally.allyGuardUntil = 3; ally.allyGuardReduction = .4; assert(w.gadget(pink)); assert(Math.abs(w.damageReductionFor(ally) - .4) < 1e-9); assert(Math.abs(w.damageReductionFor(pink) - .35) < 1e-9); }
+// Before 1-3 the base gadget guards but does not touch poison.
+{ const w = createBeta6Combat(structuredClone(before), { bounds: 40, gadgets: true }), pink = w.add('pink', { automatic: false, team: 1 }); pink.poisonUntil = 4; assert(w.gadget(pink)); assert.equal(pink.poisonUntil, 4); assert(Math.abs(w.damageReductionFor(pink) - .35) < 1e-9); }
 const note = BETA9_PATCH_NOTES.updates.find(u => u.date === '2027.01.31');
 assert.equal(Date.parse(note.showFrom), SEASON_1_3.start);
 console.log('PASS 정식 시즌 1-3 핑크: 음표 2700, 비상 하트 35% 감소·해독·독 무효 2.5초');

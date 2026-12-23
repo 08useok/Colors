@@ -47,12 +47,13 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=45";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=46";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=121";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=89";
-import { createBetaTransform } from "./beta-transform.js?v=5";
-import { createGadgetUi } from "./gadget-ui.js?v=1";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=122";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=90";
+import { createBetaTransform } from "./beta-transform.js?v=6";
+import { createGadgetUi } from "./gadget-ui.js?v=2";
+import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, maroonReleased } from "./official/progression.js?v=18";
 import { createOfficialUi } from "./official/official-ui.js?v=20";
@@ -2924,9 +2925,7 @@ function renderCharacterDetail(character) {
       ${ultimate ? `<p><strong>궁극기 · ${ultimate.name}</strong><br>${ultimate.description}</p>` : ""}
       ${(IS_BETA5_TEST || HAS_BETA6_CONTENT) && BETA_CHARACTERS[character.id]?.special ? `<p><strong>특수 공격 · ${BETA_CHARACTERS[character.id].special.name}</strong><br>${BETA_CHARACTERS[character.id].special.description}</p>` : ""}
 ${IS_OFFICIAL_SEASON ? "" : `<p>${character.id === "azure" ? "베타 시즌 6 출시 · 파도 돌격 캐릭터" : character.id === "mint" ? "빙결 컨트롤러" : character.id === "gold" ? "설치형 컨트롤러" : character.id === "crimson" ? "근접 브루저 · 3연속 펀치" : `베타 시즌 ${BETA_SEASON_ID.replace("beta", "")} 캐릭터 테스트`}</p>`}
-      ${character.id === "brown" ? `<p><strong>가젯 · ${BROWN.gadget.name}</strong><br>${BROWN.gadget.summary} 재사용 대기시간은 ${BROWN.gadget.cooldown}초입니다.</p>` : ""}
-      ${character.id === "pink" && BETA_CHARACTERS.pink.gadget ? `<p><strong>가젯 · ${BETA_CHARACTERS.pink.gadget.name}</strong><br>${BETA_CHARACTERS.pink.gadget.summary} 재사용 대기시간은 ${BETA_CHARACTERS.pink.gadget.cooldown}초입니다.</p>` : ""}
-      ${character.id === "maroon" ? `<p><strong>가젯 · ${MAROON.gadget.name}</strong><br>${MAROON.gadget.summary} 재사용 대기시간은 ${MAROON.gadget.cooldown}초입니다.</p>` : ""}
+      ${characterGadget(character.id) ? `<p><strong>가젯 · ${characterGadget(character.id).name}</strong><br>${characterGadget(character.id).summary} 재사용 대기시간은 ${characterGadget(character.id).cooldown}초입니다.</p>` : ""}
       <section class="character-detail-power">${officialUi ? officialUi.powerHtml(character.id) : ""}</section>
       <section class="character-detail-skins"><h4>스킨</h4>${skinList}</section>
     </article>`;
@@ -3926,6 +3925,11 @@ let raspberryUltimateCharge = 0;
 let raspberryAimRange = 10;
 let salmonUltimateCharge = 0;
 let salmonAimRange = 8.5;
+// 장거리 캐스팅 (Salmon's gadget) stretches only the next ultimate's throw.
+function salmonMaxAimRange(ultimate = false) {
+  const def = BETA_CHARACTERS.salmon, actor = beta6PlayerActor?.id === "salmon" ? beta6PlayerActor : null;
+  return ultimate ? def.ultimate.castRange * (actor?.empoweredUltimate === "longCast" ? (actor.g?.rangeMultiplier ?? 1) : 1) : def.attackRange;
+}
 const salmonBattleVisuals = createSalmonVisuals(scene,groundHeightAt);
 const raspberryVisuals = createRaspberryVisuals(scene, groundHeightAt);
 const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
@@ -5118,7 +5122,7 @@ function createMintIceZone(x, z) {
 }
 
 function createChartreuseStatusEffect(kind, target, durationOverride = null) {
-  const colors = { greenMark: 0x46e878, slow: 0x7fdbff, malfunction: 0xffc928, reveal: 0xff9d2e, poison: 0x75e34c, knockback: 0xff4d5a, stun: 0xfff36b, root: 0xd6336c, airborne: 0xffffff, ice: 0x98ffed };
+  const colors = { gadgetShield: 0x84d7ff, gadgetGuard: 0xffa7e7, gadgetParry: 0xffffe0, greenMark: 0x46e878, slow: 0x7fdbff, malfunction: 0xffc928, reveal: 0xff9d2e, poison: 0x75e34c, knockback: 0xff4d5a, stun: 0xfff36b, root: 0xd6336c, airborne: 0xffffff, ice: 0x98ffed };
   const durations = { slow: 1.5, malfunction: 1.2, reveal: 2.5, poison: 3, knockback: 0.8, stun: 1.5, root: 1.5, airborne: 1, ice: 1.5 };
   const color = colors[kind] || 0xffffff;
   const group = new THREE.Group();
@@ -8329,7 +8333,8 @@ function updateBeta6StatusVisuals(world) {
     if (actor.hp <= 0) continue;
     const allied = actor === beta6PlayerActor || (actor.team != null && actor.team === beta6PlayerActor?.team);
     if (!allied && world.hidden(actor, beta6PlayerActor)) continue;
-    for (const [kind, until] of [["greenMark", Math.max(0,...(actor.greenGadgetMarks?.values()??[]))], ["poison", actor.poisonUntil], ["slow", actor.slowUntil], ["malfunction", actor.analysisOwner || actor.analysisTarget ? 0 : Math.max(actor.lockUntil, actor.malfunctionUntil ?? 0)]]) {
+    for (const [kind, until] of [["gadgetShield", actor.gadgetShield > 0 ? actor.gadgetShieldUntil : 0], ["gadgetParry", actor.gadgetParryUntil ?? 0],
+      ["gadgetGuard", Math.max(actor.gadgetGuardUntil ?? 0, actor.allyGuardUntil ?? 0, ...Array.from(actor.gadgetGuards?.values() ?? [], g => g.until))], ["greenMark", Math.max(0,...(actor.greenGadgetMarks?.values()??[]))], ["poison", actor.poisonUntil], ["slow", actor.slowUntil], ["malfunction", actor.analysisOwner || actor.analysisTarget ? 0 : Math.max(actor.lockUntil, actor.malfunctionUntil ?? 0)]]) {
       if (until <= world.time) continue;
       const key = `${actor.key}:${kind}`;
       active.add(key);
@@ -8441,7 +8446,8 @@ function processBeta6CombatEvent(event) {
       }
       if (event.type === "gadget") {
         const position = beta6ActorPosition(event.owner);
-        if (position) createGroundPulse(1.2, 0x38d9c8, position);
+        // Cyan 압력 배출 · Lavender 향수 역풍: the ring shows how far the push reaches.
+        if (position) createGroundPulse(event.kind === "radialPush" ? event.owner.g?.radius ?? 1.2 : 1.2, 0x38d9c8, position);
         canvas.dataset.lastGadget = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}:${event.kind}`;
       }
       if(event.type==='bottleImpact'||event.type==='shadowTeleport') {
@@ -8645,6 +8651,10 @@ function startBeta6BotCombat(carried = null) {
 
 // 전투 투사체도 로비와 같은 모양으로 그린다. 모르는 종류는 기본 구슬을 쓴다.
 function createBeta6ProjectileMesh(projectile, color) {
+  if (projectile.kind === 'gadgetCoin') {
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .05, 12), new THREE.MeshStandardMaterial({ color: 0xffd54a, metalness: .7, roughness: .3 }));
+    coin.rotation.x = Math.PI / 2; coin.userData.beta6Spin = true; return coin;
+  }
   if (projectile.kind==='whiteBottle') return createWhiteBottle(projectile.ultimate);
   if (projectile.kind === 'gear') { const gear = createBrownGear(projectile.radius); gear.userData.beta6Spin = true; return gear; }
   const kind = projectile.kind;
@@ -8798,7 +8808,7 @@ function updateBeta6BotCombat(dt) {
       else actor.lockUntil = Math.max(actor.lockUntil, until);
     }
   }
-  const wasSalmonAirborne = Boolean(hero.salmonAirborne);
+  const wasSalmonAirborne = Boolean(hero.salmonAirborne), wasGadgetHopping = Boolean(hero.gadgetHop);
   world.update(dt);
   for (const event of beta6PendingEvents.splice(0)) {
     if (beta6Combat !== world) break;
@@ -8815,6 +8825,7 @@ function updateBeta6BotCombat(dt) {
   brownVisuals.update(world, camera, false, hero);
   const wasHeroLeaping = Boolean(hero.leap);
   player.position.x = hero.x; player.position.z = hero.z;
+  if (hero.gadgetHop || wasGadgetHopping) player.position.y = groundHeightAt(hero.x, hero.z) + .05 + (hero.gadgetHopHeight || 0);
   if (hero.salmonAirborne || wasSalmonAirborne) player.position.y = groundHeightAt(hero.x,hero.z)+.05+(hero.salmonHeight || 0);
   const heroLeapProgress = hero.leap ? THREE.MathUtils.clamp((world.time - hero.leap.startedAt) / hero.leap.duration, 0, 1) : 0;
   if (hero.leap) player.position.y = groundHeightAt(hero.x, hero.z) + .05 + Math.sin(heroLeapProgress * Math.PI) * hero.leap.jumpHeight;
@@ -8823,7 +8834,7 @@ function updateBeta6BotCombat(dt) {
     const a = bot.combatActor;
     bot.mesh.position.x = a.x; bot.mesh.position.z = a.z;
     const leapProgress = a.leap ? THREE.MathUtils.clamp((world.time - a.leap.startedAt) / a.leap.duration, 0, 1) : 0;
-    bot.mesh.position.y = groundHeightAt(a.x, a.z) + .05 + (a.salmonHeight || (a.leap ? Math.sin(leapProgress * Math.PI) * a.leap.jumpHeight : 0));
+    bot.mesh.position.y = groundHeightAt(a.x, a.z) + .05 + (a.salmonHeight || (a.leap ? Math.sin(leapProgress * Math.PI) * a.leap.jumpHeight : a.gadgetHopHeight || 0));
     bot.mesh.rotation.y = Math.PI / 2 - a.angle;
     bot.mesh.visible = !bot.dead && ((a.team && a.team===hero.team) || !world.hidden(a,hero));
     bot.ammo = a.ammo; bot.reloadTimer = a.reload;
@@ -9519,9 +9530,12 @@ function drawBrownEvent(event) {
   if (event.type === 'stationGuard') for (const target of event.targets) pulse(1.3, 0xffc46b, target);
 }
 
-// Pink 비상 하트: a pink ring under everyone it protects.
+// The gadget a character uses in this build (definition first, like the engine).
+function characterGadget(id) { return BETA_CHARACTERS[id]?.gadget ?? GADGETS[id] ?? null; }
+
+// Pink 비상 하트 · Azure 비상 부표: a ring under everyone it protects.
 function drawAllyGuard(event) {
-  for (const target of event.targets) createGroundPulse(1.3, 0xff79b8, new THREE.Vector3(target.x, groundHeightAt(target.x, target.z) + .05, target.z));
+  for (const target of event.targets) createGroundPulse(1.3, event.owner.id === "azure" ? 0x4db8ff : 0xff79b8, new THREE.Vector3(target.x, groundHeightAt(target.x, target.z) + .05, target.z));
 }
 
 function clearEnginePractice() {
@@ -10584,7 +10598,7 @@ function aimPlayerAtPointer(event, aimKind = "attack") {
   const aimX = manualAimPoint.x - player.position.x;
   const aimZ = manualAimPoint.z - player.position.z;
   const pointerRange = Math.hypot(aimX, aimZ);
-  if (betaState.selectedCharacter === "salmon") salmonAimRange = THREE.MathUtils.clamp(pointerRange, 0, 8.5);
+  if (betaState.selectedCharacter === "salmon") salmonAimRange = THREE.MathUtils.clamp(pointerRange, 0, salmonMaxAimRange(aimKind === "ultimate"));
   if (betaState.selectedCharacter === "raspberry") raspberryAimRange = THREE.MathUtils.clamp(pointerRange, 0, BETA_CHARACTERS.raspberry.ultimate.castRange);
   if (pointerRange < 0.25 && betaState.selectedCharacter !== "ivory") return false;
   if (pointerRange > 0.001) player.rotation.y = Math.atan2(aimX, aimZ);
@@ -10992,7 +11006,7 @@ function animate() {
   if (ivoryUltimateAiming || directionalUltimateAiming) {
     const u = aimDef.special || aimDef.ultimate;
     const distance = aimId === "salmon" ? salmonAimRange : aimId === "raspberry" ? raspberryAimRange : aimId === "ivory" ? ivoryUltimateAimRange : aimId === "yellow" && yellowUltimateAimPointValid ? player.position.distanceTo(yellowUltimateAimPoint) : aimId === "purple" && purpleUltimateAimPointValid ? player.position.distanceTo(purpleUltimateAimPoint) : u.castRange ?? u.range ?? Infinity;
-    betaUltimateGuide.show(ultimateGuide(aimId, aimDef, {distance, yaw:player.rotation.y}), player.position, player.rotation.y);
+    betaUltimateGuide.show(ultimateGuide(aimId, aimId === "salmon" ? { ...aimDef, ultimate: { ...u, castRange: salmonMaxAimRange(true) } } : aimDef, {distance, yaw:player.rotation.y}), player.position, player.rotation.y);
     attackAimIndicator.visible=false; ivoryUltimateAimIndicator.visible=false; mintUltimateAimIndicator.visible=false; betaCyanGuide.hide();
   } else {
     betaUltimateGuide.hide();

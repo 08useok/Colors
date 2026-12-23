@@ -36,8 +36,11 @@ export function createSalmonCombat(h) {
   }
   function slots(a,center){return Array.from({length:a.u.count},(_,i)=>{const angle=i*Math.PI*2/a.u.count;const p={x:center.x+Math.cos(angle)*a.u.radius,z:center.z+Math.sin(angle)*a.u.radius};return{...p,valid:onFloor(p,a.u.deviceRadius)};});}
   function cast(a,target){if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.z)||a.hp<=0||a.charge<a.u.chargeRequired||now()<(a.lockUntil??0)||now()<(a.frozenUntil??0)||airborne(a))return false;
-    const center=point(a,target,a.u.castRange);if(!onFloor(center)||!slots(a,center).some(p=>p.valid))return false;
-    a.charge=0;a.castCount++;flights.push({key:h.key(),owner:a,kind:'salmonRing',from:{x:a.x,z:a.z},...center,start:now()+(a.d.throwWindup??0),lands:now()+(a.d.throwWindup??0)+dist(a,center)/a.u.throwSpeed+a.u.installDelay});h.emit('ultimate',{owner:a,target});return true;
+    // Gadget 장거리 캐스팅: the next successful cast flies farther and faster; a refused cast keeps it.
+    const empowered=a.empoweredUltimate==='longCast',range=a.u.castRange*(empowered?a.g?.rangeMultiplier??1:1),speed=a.u.throwSpeed*(empowered?a.g?.speedMultiplier??1:1);
+    const center=point(a,target,range);if(!onFloor(center)||!slots(a,center).some(p=>p.valid))return false;
+    if(empowered)a.empoweredUltimate=null;
+    a.charge=0;a.castCount++;flights.push({key:h.key(),owner:a,kind:'salmonRing',from:{x:a.x,z:a.z},...center,start:now()+(a.d.throwWindup??0),lands:now()+(a.d.throwWindup??0)+dist(a,center)/speed+a.u.installDelay});h.emit('ultimate',{owner:a,target});return true;
   }
   function landing(f){const a=f.owner;if(f.kind==='salmonRing'){
       for(const p of slots(a,f).filter(p=>p.valid)){const d=h.addDevice(a,p);devices.push(d);}return;

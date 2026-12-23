@@ -1,8 +1,10 @@
-import { createSalmonCombat } from "./salmon-combat.js?v=5";
+import { createSalmonCombat } from "./salmon-combat.js?v=6";
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
-import { GADGETS } from '../config/gadgets.js?v=20261217';
+import { GADGETS } from '../config/gadgets.js?v=20261223';
+// Straight basic shots Ivory's 스푼 튕기기 can block (no arcs, waves, boomerangs or ultimate thorns).
+const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'gadgetCoin', 'gadgetReflect']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const segmentDistance = (p, a, b) => {
@@ -94,6 +96,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // Pressed straight into a wall: nothing happens and the cooldown is kept.
       if (Math.hypot(a.x - from.x, a.z - from.z) < .2) return false;
       a.angle = yaw;
+      if (g.hopHeight) a.gadgetHop = { startedAt: time, duration: g.hopDuration, height: g.hopHeight };
     } else if (g.kind === 'stunShot') {
       // Red 기절 펀치: one straight shot along the aim, no ammo and no damage; the first enemy it reaches
       // within `range` tiles (not through walls) is stunned for `stunDuration` s.
@@ -115,6 +118,14 @@ export function createBeta6Combat(definitions, options = {}) {
         emit('gadgetStun', { owner: a, target, until });
       }
     } else if (g.kind === 'empowerAttack') a.empoweredAttack = g.effect;
+    else if (g.kind === 'empowerUltimate') a.empoweredUltimate = g.effect;
+    else if (g.kind === 'absorbShield') { a.gadgetShield = g.health * (a.powerMultiplier ?? 1); a.gadgetShieldUntil = time + g.duration; }
+    else if (g.kind === 'parry') a.gadgetParryUntil = time + g.duration;
+    else if (g.kind === 'radialPush') { a.pushField = { until: time + (g.duration ?? 0), pushedAt: new Map() }; radialPush(a); }
+    else if (g.kind === 'coinFan') {
+      const yaw = aim.angle ?? a.angle, gadgetHits = new Set(); a.angle = yaw;
+      for (let i = 0; i < g.count; i++) shot(a, yaw + (i / (g.count - 1) - .5) * g.spread, g.speed, g.range, g.damage, { kind: 'gadgetCoin', gadgetDamage: true, gadgetHits, spawn: 0 });
+    }
     else if (g.kind === 'brake') a.brakeUntil = time + g.duration;
     else if (g.kind === 'autoFire') a.autoFire = { until: time + g.duration, shots: 0 };
     else if (g.kind === 'stationGuard') {
@@ -123,10 +134,11 @@ export function createBeta6Combat(definitions, options = {}) {
       for (const b of guarded) { b.allyGuardUntil = time + g.duration; b.allyGuardReduction = g.damageReduction; }
       emit('stationGuard', { owner: a, targets: guarded, until: time + g.duration });
     } else if (g.kind === 'allyGuard') {
-      // Pink 비상 하트: the caster plus every ally within `radius` right now. A stronger ally guard still running is kept.
+      // Pink 비상 하트, Azure 비상 부표: the caster plus every ally within `radius` right now. Each caster's guard runs on its
+      // own clock and only the strongest one counts, so Azure's 20% goes on after Pink's 35% ends.
       const guarded = actors.filter(b => isFighter(b) && alive(b) && (b === a || !enemies(a, b)) && distance(a, b) <= g.radius);
       for (const b of guarded) {
-        if (time >= (b.allyGuardUntil ?? 0) || b.allyGuardReduction <= g.damageReduction) { b.allyGuardUntil = time + g.duration; b.allyGuardReduction = g.damageReduction; }
+        (b.gadgetGuards ??= new Map()).set(a.key, { until: time + g.duration, reduction: g.damageReduction });
         if (g.poisonImmune) { b.poisonUntil = 0; b.poisonBoost = null; b.poisonImmuneUntil = time + g.duration; }
       }
       emit('allyGuard', { owner: a, targets: guarded, until: time + g.duration });
@@ -173,10 +185,10 @@ export function createBeta6Combat(definitions, options = {}) {
     const dash=alive(a)&&!a.salmonAirborne&&time>=a.lockUntil&&time>=a.frozenUntil&&rolling?(a.u?.damageReduction??0):0;
     // Transform shield stacks multiplicatively with guards and dashes.
     const shield=a.t&&transformed(a)?TRANSFORM_STATS.damageReduction:0;
-    // Gadget guards (Orange 껍질 보호, Blue 급제동 after stopping) stack multiplicatively too.
-    const gadgetGuard=time<(a.gadgetGuardUntil??0)?(a.gadgetGuardReduction??0):0;
-    const allyGuard=time<(a.allyGuardUntil??0)?(a.allyGuardReduction??0):0;
-    return clamp(1-(1-Math.max(guard,dash))*(1-shield)*(1-gadgetGuard)*(1-allyGuard),0,1);
+    // Gadget guards (own guard, Pink/Azure/Brown team guards) never add up: the strongest one counts.
+    let gadgetGuard=Math.max(time<(a.gadgetGuardUntil??0)?(a.gadgetGuardReduction??0):0,time<(a.allyGuardUntil??0)?(a.allyGuardReduction??0):0);
+    for(const g of a.gadgetGuards?.values()??[])if(time<g.until)gadgetGuard=Math.max(gadgetGuard,g.reduction);
+    return clamp(1-(1-Math.max(guard,dash))*(1-shield)*(1-gadgetGuard),0,1);
   }
   function mitigateDamage(actor, damage, bypassGuard = false) {
     const reduced = damage * (bypassGuard ? 1 : 1 - damageReductionFor(actor));
@@ -189,12 +201,19 @@ export function createBeta6Combat(definitions, options = {}) {
     if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !enemies(a, b)) return 0;
     if (a.t && transformed(a)) damage *= 1 + TRANSFORM_STATS.damageBonus;
     if (a.powerMultiplier) damage *= a.powerMultiplier;
-    const dealt = Math.min(b.hp, mitigateDamage(b, damage, bypassGuard));
+    let incoming = mitigateDamage(b, damage, bypassGuard);
+    // Crystal 결정 방벽 soaks up damage after guards; explicit executions ignore it.
+    if (!bypassGuard && b.gadgetShield > 0 && time < (b.gadgetShieldUntil ?? 0)) {
+      const absorbed = Math.min(b.gadgetShield, incoming); b.gadgetShield -= absorbed; incoming -= absorbed;
+      emit('gadgetShieldHit', { owner: b, target: b, amount: absorbed });
+    }
+    const dealt = Math.min(b.hp, incoming);
     b.hp -= dealt; a.combatAt = b.combatAt = time;
     b.revealedUntil = a.revealedUntil = time + 3;
     emit('damage', { owner: a, target: b, amount: dealt });
     if (basic && dealt > 0 && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
     if (dealt > 0 && b.d.ultimateChargeOnHit) charge(b, b.d.ultimateChargeOnHit);
+    if (!alive(b)) { b.pushField = null; b.gadgetShield = 0; b.gadgetParryUntil = 0; }
     // Encore: an ally who falls during the effect returns where it fell after a short delay.
     // A revive already scheduled survives the end of the 12 s effect.
     if (!alive(b) && time < b.encoreUntil) { b.encoreReviveAt = time + (b.encoreOwner.u.reviveDelay ?? 3); b.encoreReviveOwner = b.encoreOwner; b.encoreUntil = 0; }
@@ -270,6 +289,15 @@ export function createBeta6Combat(definitions, options = {}) {
     const length = distance(from, to), yaw = Math.atan2(to.z - from.z, to.x - from.x);
     for (let step = .25; step < length; step += .25) if (sightBlocked(from.x + Math.cos(yaw) * step, from.z + Math.sin(yaw) * step, .1)) return false;
     return true;
+  }
+  // Cyan 압력 배출, Lavender 향수 역풍: pushes every enemy inside the circle out (each at most once per 0.5 s), stopping at walls.
+  function radialPush(a) {
+    const g = a.g, field = a.pushField; if (!g || !field) return;
+    for (const b of actors) if (alive(b) && !b.isSalmonDevice && !b.isHealStation && enemies(a, b) && time >= b.invulnerableUntil && distance(a, b) <= g.radius && time >= (field.pushedAt.get(b.key) ?? -Infinity) + .5) {
+      field.pushedAt.set(b.key, time);
+      const yaw = Math.atan2(b.z - a.z, b.x - a.x), amount = g.knockback * (1 - clamp(b.d.knockbackResistance ?? 0, 0, 1));
+      travel(b, b.x + Math.cos(yaw) * amount, b.z + Math.sin(yaw) * amount); control(b, a);
+    }
   }
   function knock(a, yaw, amount, by, stopAtWalls = false) {
     control(a, by);
@@ -498,6 +526,9 @@ export function createBeta6Combat(definitions, options = {}) {
     const greenTrick = id === 'green' && a.empoweredAttack === 'returnMark'
       ? { marks: new Map(), triggered: new Set(), ...a.g } : null;
     if(greenTrick)a.empoweredAttack=null;
+    // Mint 급속 냉각: the whole next volley adds its bonus ice once per enemy.
+    const rapidFreeze = id === 'mint' && a.empoweredAttack === 'rapidFreeze' ? { hits: new Set(), bonus: a.g?.iceBonus ?? 0 } : null;
+    if (rapidFreeze) a.empoweredAttack = null;
     emit('attack', { owner: a, target, kind: id });
     const resolveAttack = () => {
     if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return;
@@ -582,7 +613,7 @@ export function createBeta6Combat(definitions, options = {}) {
       a.rounds.push(rollRound(time < a.focusUntil, d));
       if (kind !== 'blank') launch(d.chartreuseSpeed, d.chartreuseRange, (kind === 'enhanced' ? d.chartreuseEnhancedDamage : d.chartreuseDamage) * (time < a.focusUntil ? a.u.damageMultiplier ?? 1 : 1), { kind, control:kind==='cc'?'crowdControl':kind==='plague'?'execute':undefined });
     } else if (id === 'mint') for (let i = 0; i < d.burstCount; i++) after(i * d.burstIntervalMs / 1000, a, () => {
-      if (time >= a.frozenUntil && time >= a.lockUntil) launch(d.iceBulletSpeed, d.iceBulletRange, d.iceBulletDamage, { kind: 'mint', control: 'ice' }, yaw + (i - (d.burstCount - 1) / 2) * (d.burstSpreadAngle ?? 0));
+      if (time >= a.frozenUntil && time >= a.lockUntil) launch(d.iceBulletSpeed, d.iceBulletRange, d.iceBulletDamage, { kind: 'mint', control: 'ice', rapidFreeze }, yaw + (i - (d.burstCount - 1) / 2) * (d.burstSpreadAngle ?? 0));
     });
     else if (id === 'azure') wave(a, yaw, false);
     else if (id === 'crystal') launch(d.crystalSpeed, d.crystalRange, d.crystalDamage, { kind: 'crystal', stage: 1, token: { hits: new Set() }, homingTarget: target });
@@ -895,6 +926,10 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.transformBonusHp && time >= a.transformUntil) { a.transformBonusHp = 0; a.hp = Math.min(a.hp, a.d.maxHealth); }
       if (a.salmonAirborne && time < (a.angelMarkUntil ?? 0)) control(a, a.salmonAirborne.owner);
       if (!alive(a) || a.isSalmonDevice) continue;
+      if (a.pushField) { if (time >= a.pushField.until) a.pushField = null; else radialPush(a); }
+      if (a.gadgetShield && time >= a.gadgetShieldUntil) a.gadgetShield = 0;
+      for (const [key, guard] of a.gadgetGuards ?? []) if (time >= guard.until) a.gadgetGuards.delete(key);
+      if (a.gadgetHop) { const t = clamp((time - a.gadgetHop.startedAt) / a.gadgetHop.duration, 0, 1); a.gadgetHopHeight = Math.sin(t * Math.PI) * a.gadgetHop.height; if (t >= 1) { a.gadgetHop = null; a.gadgetHopHeight = 0; } }
       // Poison keeps ticking while lifted or leaping (airborne invulnerability lets running poison through).
       if (time < a.poisonUntil && time >= a.poisonNext) { const boost = time < (a.poisonBoost?.until ?? 0) ? a.poisonBoost.multiplier : 1; hit(a.poisonOwner, a, (a.poisonOwner.d.poisonDPS ?? definitions.purple.poisonDPS) * boost, false, 1, false, false, true); a.poisonNext = time + 1; }
       if (!alive(a) || a.salmonAirborne) continue;
@@ -953,6 +988,11 @@ export function createBeta6Combat(definitions, options = {}) {
           else if (!low && gap > reach + 1 && gap < reach + a.g.distance + 1) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'empowerAttack' && gap <= reach && !a.empoweredAttack) gadget(a);
+        else if (a.g.kind === 'empowerUltimate' && a.u && a.charge >= a.u.chargeRequired && !a.empoweredUltimate) gadget(a);
+        else if (a.g.kind === 'absorbShield' && gap <= reach + 2 && (a.hp < a.d.maxHealth * .7 || (a.u && a.charge >= a.u.chargeRequired))) gadget(a);
+        else if (a.g.kind === 'radialPush' && gap <= a.g.radius) gadget(a);
+        else if (a.g.kind === 'coinFan' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
+        else if (a.g.kind === 'parry' && projectiles.some(p => enemies(a, p.owner) && distance(a, p) < 4 && PARRY_KINDS.has(p.kind))) gadget(a);
         else if (a.g.kind === 'brake' && a.dash) gadget(a);
         else if (a.g.kind === 'autoFire' && (a.g.freeAmmo || a.ammo >= 2) && !hidden(target, a) && gap <= (a.g.detectRange ?? 10) && pathClear(a, target)) gadget(a);
         else if (a.g.kind === 'stationGuard' && gap <= reach + 2 && [a, ...stationAllies(a)].some(b => b.hp <= b.d.maxHealth * .6)) gadget(a);
@@ -1100,13 +1140,19 @@ export function createBeta6Combat(definitions, options = {}) {
         projectiles.splice(i, 1); continue;
       }
       if (!air && !hitWall) for (const b of actors) {
-        if (!alive(b) || !enemies(a, b) || p.hits.has(b.key)) continue;
+        if (!alive(b) || !enemies(a, b) || p.hits.has(b.key) || p.gadgetHits?.has(b.key)) continue;
         // goldSplitsSkipHitTargets: split ore passes through targets an earlier stage of the same attack already hit.
         if (p.kind === 'gold' && p.stage > 1 && d.goldSplitsSkipHitTargets && [1, 2].some(s => s < p.stage && p.token.hits.has(`${b.key}:${s}`))) continue;
         const touches = p.kind === 'wave' ? segmentDistance(b, before, p) <= .2 && Math.abs(-(b.x - p.x) * Math.sin(p.yaw) + (b.z - p.z) * Math.cos(p.yaw)) <= p.width / 2 : segmentDistance(b, before, p) <= .55 + p.radius;
         // A wave is a moving line segment, not a circular bullet.
         const waveTouches = p.kind === 'wave' && Math.abs((b.x - p.x) * Math.cos(p.yaw) + (b.z - p.z) * Math.sin(p.yaw)) <= advance + .15 && Math.abs(-(b.x - p.x) * Math.sin(p.yaw) + (b.z - p.z) * Math.cos(p.yaw)) <= p.width / 2;
         if (!touches && !waveTouches) continue;
+        // Ivory 스푼 튕기기: the first straight shot is blocked (it does not split or burst) and answered with a plain one.
+        if (time < (b.gadgetParryUntil ?? 0) && PARRY_KINDS.has(p.kind)) {
+          b.gadgetParryUntil = 0;
+          shot(b, Math.atan2(a.z - b.z, a.x - b.x), b.g.speed, b.g.range, b.g.damage, { kind: 'gadgetReflect', gadgetDamage: true, spawn: 0 });
+          emit('gadgetParry', { owner: b, target: a }); p.parried = true; ended = true; break;
+        }
         p.hits.add(b.key);
         // Plague executes; with chartreusePlagueExecuteRatio < 1 it only executes at or below that health share.
         const executes = p.kind === 'plague' && ((d.chartreusePlagueExecuteRatio ?? 1) >= 1 || b.hp <= b.d.maxHealth * d.chartreusePlagueExecuteRatio);
@@ -1127,7 +1173,8 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
         // Fixed ultimate share per basic hit (Season 9 Orange: orange 10%, each juice 5%); hits add up.
         const share = p.ultimate ? null : d.ultimateChargeShare?.[p.kind];
-        const dealt = hit(a, b, amount, true, share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null);
+        const dealt = hit(a, b, amount, !p.gadgetDamage, p.gadgetDamage ? 0 : share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null);
+        if (dealt > 0) p.gadgetHits?.add(b.key);
         const trick=p.greenTrick;
         if(trick && alive(b) && time>=b.invulnerableUntil && !trick.triggered.has(b.key)) {
           if(!p.returning && dealt>0) {
@@ -1159,7 +1206,10 @@ export function createBeta6Combat(definitions, options = {}) {
             if (next) shot(a, Math.atan2(next.z - b.z, next.x - b.x), d.gearSpeed, d.gearBounceRange + 2, p.damage,
               { x: b.x, z: b.z, kind: 'gear', radius: d.gearRadius, hits: new Set(p.hits), bounce: p.bounce + 1, token: p.token, homingTarget: next, homingTurnRate: 12 });
           }
-          if (p.kind === 'mint') ice(b, d.icePerHit, a);
+          if (p.kind === 'mint') {
+            ice(b, d.icePerHit, a);
+            if (p.rapidFreeze && !p.rapidFreeze.hits.has(b.key)) { p.rapidFreeze.hits.add(b.key); ice(b, p.rapidFreeze.bonus, a); }
+          }
           if (p.kind === 'vine') root(b, d.vineBindDuration + (d.vineTraitBindBonus ?? 0), a);
           if (a.id === 'blue' && !p.ultimate && d.bulletKnockback) knock(b, p.yaw, d.bulletKnockback, a);
           if (p.kind === 'electric') { b.slowUntil = time + d.shockDuration; b.slow = d.shockSlowPercent; control(b, a); }
@@ -1185,7 +1235,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (!p.returning && ended) { p.pausedUntil = time + a.u.pauseDuration; p.speed = 0; ended = false; }
         else if (p.returning) { p.speed = a.u.speed; ended = !alive(a) || distance(p, a) < .7; }
       }
-      if (ended) { finish(p); projectiles.splice(i, 1); }
+      if (ended) { if (!p.parried) finish(p); projectiles.splice(i, 1); }
     }
     const ivoryHits = new Map();
     for (let i = zones.length - 1; i >= 0; i--) {
