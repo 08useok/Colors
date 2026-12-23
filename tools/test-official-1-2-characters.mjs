@@ -38,6 +38,10 @@ assert.match(after.white.basicAttack.description, /2,700 피해를 주고 흰 �
 assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.white.ultimate.chargeRequired, 6);
 { const w = createBeta6Combat(structuredClone(after), { bounds: 40, aimError: 0 }); const a = w.add('white', { automatic: false, team: 1, next: 0 });
   for (let n = 1; n <= 6; n++) { const b = w.add('red', { automatic: false, team: 2, x: 5, hp: 50000 }); a.ammo = 3; a.next = 0; assert(w.fire(a, b, 0)); for (let i = 0; i < 240 && a.charge < n; i++) w.update(1 / 120); assert.equal(a.charge, n, 'bottle ' + n); b.hp = 0; run(w, 1); } }
+// Green: only the gadget's bonus damage changes (1500 → 2300); everything else matches the shared gadget.
+{ const { GADGETS } = await import('../src/config/gadgets.js'); const { summary, ...now } = after.green.gadget, { summary: old, ...base } = GADGETS.green;
+  assert.equal(before.green.gadget, undefined); assert.deepEqual(now, { ...base, bonusDamage: 2300 }); assert.equal(summary, old.replace('1500', '2300'));
+  const w = createBeta6Combat(structuredClone(after), { bounds: 40, gadgets: true }); assert.equal(w.add('green', { automatic: false }).g.bonusDamage, 2300); }
 // Maroon
 assert.equal(after.maroon.attackDamage, 1600); assert.match(after.maroon.basicAttack.description, /타격당 1,600, 두 타격이 모두 적중하면 3,200/);
 console.log('PASS 정식 시즌 1-2 캐릭터: 퍼플 사거리 11·가시 360도, 옐로 2400/2900, 화잇 벌레 무한 추적, 마룬 1600.');

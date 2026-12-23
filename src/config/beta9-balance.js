@@ -177,6 +177,8 @@ const round100 = value => Math.round(value / 100) * 100;
 //  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
 //  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP 6200 → 7000,
 //    bottle splash 1400 → 2700, small bug bite 300 → 1000 (2026-12-23).
+//  - Green: only the gadget 비열한 부메랑, bonus damage +50% (1500 → 2300, rounded to 100). It sits on the definition
+//    (d.gadget), which the engine prefers over GADGETS.
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate uses exact values instead of the shared +20% (bottle 2800 → 6400, big bug 700 → 1300).
 const OFFICIAL_1_2_ULTIMATE_VALUES = Object.freeze({ white: { damage: 6400, bugDamage: 1300 } });
@@ -186,6 +188,8 @@ const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
   white: { bugRange: Infinity, maxHealth: 7000, bottleDamage: 2700, bugDamage: 1000 },
+  green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 12, kind: 'empowerAttack', effect: 'returnMark', markDuration: 3, bonusDamage: 2300, slowPercent: .4, slowDuration: 2,
+    summary: '다음 일반 공격의 나가는 부메랑이 적중하면 3초 표식을 남깁니다. 돌아오는 부메랑으로 다시 맞히면 추가 피해 2300과 2초간 이동속도 40% 감소를 줍니다. 공격당 적 한 명에게 추가 효과 1회.' }) },
 });
 function applyOfficial12Characters(characters) {
   for (const [id, { ultimate, ...stats }] of Object.entries(OFFICIAL_1_2_CHARACTERS)) {
