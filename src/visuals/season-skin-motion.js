@@ -85,9 +85,10 @@ export function createSeasonSkinMotion(model, clips, options = {}) {
     mixer,
     hasAttack: Boolean(actions.Attack),
     get current() { return current; },
-    cue(ultimate) {
+    cue(ultimate, { restart = true } = {}) {
       const name = ultimate ? 'Ultimate' : 'Attack';
       if (!actions[name]) return false;
+      if (!restart && current === name && castRemaining > 0) return true;
       play(name);
       castProfile = options.attackProfile?.(ultimate) ?? null;
       castElapsed = 0;

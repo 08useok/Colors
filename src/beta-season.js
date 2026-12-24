@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=130";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=131";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -73,10 +73,10 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_MODEL } from './config/brown.js?v=3';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
-import { TAN, TAN_STAND_IN } from './config/tan.js?v=1';
+import { TAN, TAN_MODEL } from './config/tan.js?v=2';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
-import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=4';
+import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
@@ -2113,14 +2113,11 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
-    : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL : null;
+    : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
+      : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL : null;
   if (baseModel) {
     const path = "./assets/3d/" + baseModel + (characterId === "brown" ? "?v=3" : "?v=1");
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
-  }
-  if (TAN_AVAILABLE && characterId === "tan") {
-    const path = "./assets/3d/" + TAN_STAND_IN.model + "?v=1";
-    return { authoredSkin: true, tint: TAN_STAND_IN.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
@@ -2163,27 +2160,17 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
   return { customModelSkin, usesFbxMotion, paths, motionLoader };
 }
 
-// Recolour private material copies for the stand-in model.
-function tintStandIn(model, tint) {
-  if (tint != null) model.traverse(part => {
-    if (!part.isMesh) return;
-    const paint = material => { const copy = material.clone(); copy.color?.setHex(tint); return copy; };
-    part.material = Array.isArray(part.material) ? part.material.map(paint) : paint(part.material);
-  });
-  return model;
-}
-
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
   if (skinSource.authoredSkin) {
     skinSource.motionLoader.loadAsync(skinSource.paths.loop).then(asset => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
-      const model = tintStandIn(prepareSeasonSkin(asset.scene), skinSource.tint);
+      const model = prepareSeasonSkin(asset.scene);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
       player.add(model);
       activeCharacterModel = model;
       activeCharacterMotion = { characterId, skinMotion, scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
-      canvas.dataset.characterModel = ["brown", "maroon"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
+      canvas.dataset.characterModel = ["brown", "maroon", "tan"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
     }).catch(error => {
       if (token !== characterLoadToken) return;
       body.visible = true;
@@ -2380,7 +2367,10 @@ const MODEL_ATTACK_POSES = {
 let modelHeldPoseId = null;
 
 function startModelAttackMotion(characterId = betaState.selectedCharacter) {
-  activeCharacterMotion?.skinMotion?.cue(String(characterId).endsWith('Ultimate'));
+  const ultimate = String(characterId).endsWith('Ultimate');
+  // Let Tan's current firing motion finish during a rapid-fire burst.
+  const restart = characterId !== 'tan' || !tanActor()?.d.stream;
+  activeCharacterMotion?.skinMotion?.cue(ultimate, { restart });
   if (lobbyTransformed()) transformModels.cue(lobbyTransformActor, String(characterId).endsWith("Ultimate") ? "Ultimate" : "Attack", clock.elapsedTime);
   if (!MODEL_ATTACK_POSES[characterId] && !RIG_ATTACK_PROFILES[characterId]) return;
   modelAttackMotionTime = 0;
@@ -2940,7 +2930,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : `출시 전 시험용${character.id === "tan" ? "(모델은 임시)" : ""}`}</p>` : ""}
+      ${["brown", "tan"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : "출시 전 시험용"}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -3057,7 +3047,7 @@ function mountCharacterPose(characterId) {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
-    const model = source.authoredSkin ? tintStandIn(prepareSeasonSkin(raw), source.tint) : prepareCharacterScene(raw, characterId, skinId);
+    const model = source.authoredSkin ? prepareSeasonSkin(raw) : prepareCharacterScene(raw, characterId, skinId);
     model.traverse((part) => { if (part.isMesh) { part.castShadow = true; part.frustumCulled = false; } });
     const clean = (clip) => {
       const result = crystalWalkInPlace(clip)?.clone();
@@ -8131,7 +8121,7 @@ function clearGoldRushBots() {
 // Parsed motion assets stay shared; every bot owns its skeleton and materials.
 const betaBotAssetCache = new Map();
 function loadBetaBotModel(bot) {
-  const { paths, motionLoader, usesFbxMotion, authoredSkin, tint } = getCharacterMotionSource(bot.characterId, "");
+  const { paths, motionLoader, usesFbxMotion, authoredSkin } = getCharacterMotionSource(bot.characterId, "");
   const path = paths.loop;
   if (!betaBotAssetCache.has(path)) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
@@ -8149,8 +8139,7 @@ function loadBetaBotModel(bot) {
       part.material = Array.isArray(part.material) ? part.material.map(material => material.clone()) : part.material.clone();
       for (const material of Array.isArray(part.material) ? part.material : [part.material]) initialMaterials.add(material);
     });
-    const model = tintStandIn(prepareCharacterScene(avatar, bot.characterId, ""), tint);
-    if (tint != null) model.traverse(part => { if (part.isMesh) for (const material of [part.material].flat()) initialMaterials.add(material); });
+    const model = prepareCharacterScene(avatar, bot.characterId, "");
     if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
     if (!authoredSkin && bot.characterId === "salmon") bot.salmonMotion = createSalmonMotion(model,asset.animations);
     const clip = bot.skinMotion || bot.salmonMotion ? null : crystalWalkInPlace(asset.animations[0]?.clone());
@@ -8444,7 +8433,7 @@ function processBeta6CombatEvent(event) {
       }
       if (event.type === "attack") {
         const a = event.owner;
-        a.bot?.skinMotion?.cue(false);
+        a.bot?.skinMotion?.cue(false, { restart: a.id !== 'tan' || !a.d.stream });
         if(a.id==='black')createBlackStrikeArea(new THREE.Vector3(a.x,groundHeightAt(a.x,a.z)+.05,a.z),Math.PI/2-a.angle,a.d);
         transformModels.cue(a, 'Attack', event.time);
         if (a.bot) { a.bot.modelAttackTime = 0; a.bot.modelUltimateMotion = false; if (a.bot.model) a.bot.model.userData.betaAttackVariant = a.index % 2; }

@@ -1,6 +1,5 @@
 // Tan (정식 시즌 1-3, release 2027-02-23; test page only until then). See specs/characters/tan.md.
-// No Tan model yet: White's rig tinted tan stands in until his own model is made.
-export const TAN_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0xc9a06a };
+export const TAN_MODEL = 'tan/normal/model-motions-60k.glb';
 
 // Five guns, pistol to minigun. The ultimate moves up one step; the engine copies the current gun onto the fighter's
 // own definition (a.d). damage is per bullet; maxHealthShare adds that share of the target's max health per bullet.

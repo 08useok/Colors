@@ -1,6 +1,6 @@
 # 탄 (Tan)
 
-**상태: 전투 시제품 (2026-12-24, 정식 테스트판 전용).** 출시 예정 2027-02-23(정식 시즌 1-3, 하시엔다와 함께). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 3D 모델과 총 모델은 아직 없어 화잇 모델을 황갈색으로 칠해 대신 쓴다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
+**상태: 전투 시제품 (2026-12-24, 정식 테스트판 전용).** 출시 예정 2027-02-23(정식 시즌 1-3, 하시엔다와 함께). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 정식 테스트판은 [탄 전용 59,999면 모델](../../assets/3d/tan/normal/model-motions-60k.glb)의 대기·걷기·일반 공격 모션을 사용한다. 총 모델은 제작 전이다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
 
 ## 사용자 결정
 
