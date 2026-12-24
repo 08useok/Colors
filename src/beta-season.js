@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=132";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=133";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -2117,7 +2117,8 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL : null;
   if (baseModel) {
-    const path = "./assets/3d/" + baseModel + (baseModel === BROWN_MODEL ? "?v=3" : "?v=1");
+    const version = baseModel === BROWN_TEST_MODEL ? 2 : baseModel === BROWN_MODEL ? 3 : 1;
+    const path = "./assets/3d/" + baseModel + "?v=" + version;
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";

@@ -1,6 +1,6 @@
 # 브라운 (Brown)
 
-**상태: 전투 시제품 (2026-12-22, 정식 테스트판 전용).** 출시 예정 2027-02-02(정식 시즌 1-3). 수치는 `src/config/brown.js`, 그림은 `src/visuals/brown-visuals.js`. 정식 테스트판은 팔꿈치와 무릎의 곡면을 보존한 [60,000면 브라운 GLB](../../assets/3d/brown/normal/model-motions-60k.glb)를 사용하며, 대기, 걷기 시작·반복·정지, 일반 공격(0.5초, 톱니 던지기), 궁극기(0.9초, 두 손으로 장치 내려 박기) 모션을 포함한다. 공격·궁극기 모션은 `tools/author-brown-motions.mjs`로 만들며, 판정 시점은 바꾸지 않는다. 공개판에는 [30,000면 브라운 GLB](../../assets/3d/brown/normal/model-motions.glb)가 연결돼 있다(줄이기 전 원본은 커밋 `92510b9`). 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
+**상태: 전투 시제품 (2026-12-22, 정식 테스트판 전용).** 출시 예정 2027-02-02(정식 시즌 1-3). 수치는 `src/config/brown.js`, 그림은 `src/visuals/brown-visuals.js`. 정식 테스트판은 손끝과 고글 테두리를 다듬은 [67,999면 브라운 GLB](../../assets/3d/brown/normal/model-motions-60k.glb)를 사용하며, 대기, 걷기 시작·반복·정지, 일반 공격(0.5초, 톱니 던지기), 궁극기(0.9초, 두 손으로 장치 내려 박기) 모션을 포함한다. 공격·궁극기 모션은 `tools/author-brown-motions.mjs`로 만들며, 판정 시점은 바꾸지 않는다. 공개판에는 [30,000면 브라운 GLB](../../assets/3d/brown/normal/model-motions.glb)가 연결돼 있다(줄이기 전 원본은 커밋 `92510b9`). 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
 
 ## 역할
 
