@@ -3,6 +3,7 @@ import { beta6Ultimate } from './beta6-balance.js';
 // Coordinates are local: x sideways, z forward. Distances use combat tiles.
 export function attackGuide(id, d, { distance = Infinity, index = 0 } = {}) {
   const beam = (range, width = .35) => [{ type: 'beam', range, width }];
+  if (id === 'tan') return d.spread ? [{ type: 'fan', range: d.attackRange, angle: d.spread }] : beam(d.attackRange);
   if (id === 'brown') return beam(d.attackRange, d.gearRadius * 2 + .2);
   if (id === 'maroon') return [{ type: 'ring', z: d.attackOffset, radius: d.attackRadius }];
   if(id==='black')return beam(d.attackRange,d.attackWidth);

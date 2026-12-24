@@ -25,7 +25,7 @@ import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
-import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=6";
+import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=7";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
 import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=5";
 import { canyonKnockoutMap } from './config/beta-canyon-map.js?v=1';
@@ -50,7 +50,7 @@ import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
 import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=126";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=91";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=92";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -73,6 +73,8 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_STAND_IN } from './config/brown.js?v=1';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
+import { TAN, TAN_STAND_IN } from './config/tan.js?v=1';
+import { createTanBullet } from './visuals/tan-visuals.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=4';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
@@ -104,7 +106,9 @@ const OFFICIAL_1_3_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || D
 const MAROON_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || maroonReleased());
 // Brown (정식 시즌 1-3, 2027-02-02): combat prototype, test page only.
 const BROWN_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
-const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : [])]);
+// Tan (정식 시즌 1-3, 2027-02-23): combat prototype, test page only.
+const TAN_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
 const BETA_SEASON_ID = ["beta5", "beta6", "beta7", "beta8"].includes(requestedBetaSeason) ? requestedBetaSeason : "beta8";
 const HAS_BETA6_CONTENT = ["beta6", "beta7", "beta8"].includes(BETA_SEASON_ID);
@@ -130,6 +134,7 @@ if (BETA_SEASON_ID === "beta8") {
   if (OFFICIAL_1_3_BALANCE_ACTIVE) applyOfficial13Balance(BETA_CHARACTERS);
   // Brown's numbers are final as written (the 1-2 charge and ultimate changes do not apply to him).
   if (BROWN_AVAILABLE) BETA_CHARACTERS.brown = structuredClone(BROWN);
+  if (TAN_AVAILABLE) BETA_CHARACTERS.tan = structuredClone(TAN);
 }
 // Salmon's throw clip releases at 0.36 s; play it faster when the balance shortens throwWindup so the bobber leaves the hand on time.
 const attackMotionTimeScale = id => id === "salmon" ? SALMON_THROW.release / (BETA_CHARACTERS.salmon?.throwWindup || SALMON_THROW.release) : 1;
@@ -468,6 +473,7 @@ const CHARACTERS = [
   // noBots: the public page keeps Maroon out of bot rosters until its bot AI is ready (the test page keeps it).
   ...(MAROON_AVAILABLE ? [{ id: "maroon", name: "마룬", rarity: "hero", price: 0, color: 0x800000, noBots: !IS_OFFICIAL_TEST }] : []),
   ...(BROWN_AVAILABLE ? [{ id: "brown", name: "브라운", rarity: "hero", price: 0, color: 0x653700 }] : []),
+  ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "hero", price: 0, color: 0xc9a06a }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -738,6 +744,9 @@ function loadBetaState() {
     // 브라운: 출시 전이라 테스트판에서만 무료로 쓴다. 저장 키가 같은 공개판에서는 뺀다.
     if (BROWN_AVAILABLE) { if (!state.ownedCharacters.includes('brown')) state.ownedCharacters.push('brown'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'brown');
+    // 탄: 브라운과 같은 규칙.
+    if (TAN_AVAILABLE) { if (!state.ownedCharacters.includes('tan')) state.ownedCharacters.push('tan'); }
+    else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'tan');
     if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
   }
   else {
@@ -882,7 +891,7 @@ const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMulti
 function officialActorData(player = false, id = betaState.selectedCharacter) {
   if (!IS_OFFICIAL_SEASON) return {};
   const level = officialPowerLevel(), data = { powerMultiplier: powerMultiplier(level) };
-  if (IS_OFFICIAL_TEST && ["maroon", "brown"].includes(id)) return data;
+  if (IS_OFFICIAL_TEST && ["maroon", "brown", "tan"].includes(id)) return data;
   if ((level < GADGET_POWER && !gadgetEarly(id)) || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, id))
     || (!goldRushState.ranked && !gadgetReleased(id, Date.now(), IS_OFFICIAL_TEST))) data.g = null;
   if (level < TRANSFORM_POWER) data.t = null;
@@ -913,7 +922,7 @@ if (rankedQueueBox) {
   rankedQueueBox.querySelector('button').addEventListener('click', () => rankedSession.cancel());
   document.body.append(rankedQueueBox);
 }
-const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => !["maroon", "brown"].includes(c.id) && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
+const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => !["maroon", "brown", "tan"].includes(c.id) && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
   status(text) { rankedQueueBox.hidden = !text; rankedQueueBox.querySelector('span').textContent = text ?? ''; canvas.dataset.rankedQueue = text ? 'waiting' : ''; },
   startOffline(mode, note) { if (note) showToast(note); startGoldRush(mode, false, true); },
   startMatch(match) {
@@ -2096,9 +2105,10 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
     const path = "./assets/3d/" + MAROON_MODEL + "?v=1";
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  if (BROWN_AVAILABLE && characterId === "brown") {
-    const path = "./assets/3d/" + BROWN_STAND_IN.model + "?v=1";
-    return { authoredSkin: true, tint: BROWN_STAND_IN.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
+  const standIn = BROWN_AVAILABLE && characterId === "brown" ? BROWN_STAND_IN : TAN_AVAILABLE && characterId === "tan" ? TAN_STAND_IN : null;
+  if (standIn) {
+    const path = "./assets/3d/" + standIn.model + "?v=1";
+    return { authoredSkin: true, tint: standIn.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
@@ -2141,7 +2151,7 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
   return { customModelSkin, usesFbxMotion, paths, motionLoader };
 }
 
-// Stand-in models (Brown until his own model exists): recolour private material copies.
+// Stand-in models (Brown and Tan until their own models exist): recolour private material copies.
 function tintStandIn(model, tint) {
   if (tint != null) model.traverse(part => {
     if (!part.isMesh) return;
@@ -2918,7 +2928,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${character.id === "brown" ? `<p>파워 1 기준 · 체력 ${BROWN.maxHealth.toLocaleString("ko-KR")} · 출시 전 시험용(모델은 임시)</p>` : ""}
+      ${["brown", "tan"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · 출시 전 시험용(모델은 임시)</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -4786,6 +4796,7 @@ function getBetaAttackHalfAngle(id, def) {
   if (id === "purple") return def.needleSpreadAngle / 2;
   if (id === "green") return Math.max(...def.boomerangAngles.map((angle) => Math.abs(angle)));
   if (id === "lavender") return def.sprayAngle / 2;
+  if (id === "tan") return (def.spread ?? 0) / 2;
   return 0;
 }
 
@@ -4867,13 +4878,13 @@ function getRedAimEndpoint(maxRange, sideSign, attackWidth) {
 }
 
 function updateAttackAimIndicator() {
-  const definition = BETA_CHARACTERS[betaState.selectedCharacter];
+  const definition = tanActor()?.d ?? BETA_CHARACTERS[betaState.selectedCharacter];
   const fullRange = Math.max(0.5, getBetaAttackRange(betaState.selectedCharacter, definition));
   const isRed = betaState.selectedCharacter === "red";
   const range = isRed ? getAimDistanceToWall(fullRange) : fullRange;
   const isPurpleVial = betaState.selectedCharacter === "purple" && purpleAttackIndex % 2 === 1;
   const isWhiteBottle = betaState.selectedCharacter === 'white';
-  const isFan = FAN_AIM_CHARACTERS.has(betaState.selectedCharacter) && !isPurpleVial;
+  const isFan = (FAN_AIM_CHARACTERS.has(betaState.selectedCharacter) && !isPurpleVial) || (betaState.selectedCharacter === "tan" && !!definition.spread);
   const isArea = AREA_AIM_CHARACTERS.has(betaState.selectedCharacter);
   attackAimBeam.visible = !isFan && !isArea && !isRed;
   attackAimRing.visible = isArea || isPurpleVial || isWhiteBottle;
@@ -5942,7 +5953,10 @@ function createCrimsonSlash(hitIndex, { position = player.position, yaw = player
   }
 }
 
-crimsonAttackButton.addEventListener("click", performCharacterAttack);
+let tanButtonBurst = false;
+crimsonAttackButton.addEventListener("pointerdown", event => { if (event.button === 0) { tanButtonBurst = false; pressTanTrigger(true); } });
+for (const type of ["pointerup", "pointerleave", "pointercancel"]) crimsonAttackButton.addEventListener(type, () => { if (tanTrigger.button) tanButtonBurst = releaseTanTrigger() || tanButtonBurst; });
+crimsonAttackButton.addEventListener("click", () => { if (tanButtonBurst) { tanButtonBurst = false; return; } performCharacterAttack(); });
 
 let crimsonUltimateCharge = 0;
 let cyanUltimateCharge = 0;
@@ -6165,7 +6179,7 @@ function updateCrimsonUltimateGauge() {
   }
   if (id === "raspberry") configs.raspberry = { charge: beta6PlayerActor?.id === "raspberry" ? beta6PlayerActor.charge : raspberryUltimateCharge, required: BETA_CHARACTERS.raspberry.ultimate.chargeRequired, name: "덩굴 감옥", color: "#d6336c" };
   if (id === "salmon") configs.salmon = {charge:beta6PlayerActor?.id === "salmon" ? beta6PlayerActor.charge : salmonUltimateCharge,required:20,name:"월척이다!",color:"#fe7974"};
-  if (ENGINE_PRACTICE_CHARACTERS.has(id)) configs[id] = {charge:beta6PlayerActor?.id===id?beta6PlayerActor.charge:enginePractice?.actor.id===id?enginePractice.actor.charge:0,required:BETA_CHARACTERS[id].ultimate.chargeRequired,name:BETA_CHARACTERS[id].ultimate.name,color:id==='brown'?'#b8732e':id==='maroon'?'#a62642':id==='black'?'#888888':'#eeeeee'};
+  if (ENGINE_PRACTICE_CHARACTERS.has(id)) configs[id] = {charge:beta6PlayerActor?.id===id?beta6PlayerActor.charge:enginePractice?.actor.id===id?enginePractice.actor.charge:0,required:BETA_CHARACTERS[id].ultimate.chargeRequired,name:BETA_CHARACTERS[id].ultimate.name,color:id==='tan'?'#c9a06a':id==='brown'?'#b8732e':id==='maroon'?'#a62642':id==='black'?'#888888':'#eeeeee'};
   const config = configs[id] || configs.crimson;
   const { charge, required } = config;
   const fieldActive = betaUltimateFieldActive();
@@ -8267,6 +8281,7 @@ function syncBeta6PlayerHud() {
   const actor = beta6PlayerActor;
   if (!actor) return;
   goldRushState.ammo = actor.ammo; goldRushState.reloadTimer = actor.reload;
+  syncTanHud();
   const charge = actor.charge;
   switch (actor.id) {
     case "red": redUltimateCharge = charge; break;
@@ -8315,7 +8330,7 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
       ...(ultimate && actor.id === "maroon" ? { seq: ++rankedMaroonSeq } : {}) });
     if (actor.id !== "salmon" || ultimate || actor.attackCount > attackCountBefore) startModelAttackMotion(IS_BETA8_TEST && ultimate ? actor.id + "Ultimate" : actor.id);
     player.rotation.y = Math.PI / 2 - actor.angle;
-    attackComboState.textContent = ultimate ? actor.u.name : actor.d.basicAttack.name;
+    attackComboState.textContent = ultimate ? actor.u.name : actor.d.gunName ?? actor.d.basicAttack.name;
   }
   syncBeta6PlayerHud();
 }
@@ -8384,6 +8399,7 @@ function processBeta6CombatEvent(event) {
       if (rankedMatch) { if (rankedGuest() && ["damage", "heal", "revive"].includes(event.type)) return; rankedRelayEvent(event); }
       if (event.type === "maroonPunch") drawMaroonPunch(event);
       if (event.type.startsWith("station")) drawBrownEvent(event);
+      if (event.type === "gunChange") drawTanEvent(event);
       if (event.type === "allyGuard") drawAllyGuard(event);
       if (event.type === "damage") {
         const victim = event.target === beta6PlayerActor ? goldRushState : event.target.bot;
@@ -8583,9 +8599,50 @@ function activateBeta6Transform() {
   betaTransformUi().updateButton(actor, world.time, actor.id);
 }
 
+// Tan (test page): his current gun lives on the engine fighter.
+function tanActor() {
+  if (betaState.selectedCharacter !== "tan") return null;
+  const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
+  return actor?.id === "tan" ? actor : null;
+}
+// A fallen Tan comes back one gun lower; a surviving one keeps his gun for the next Knockout round.
+const tanStageAfter = (actor, fallen) => actor?.id === "tan" ? { gunStage: Math.max(0, actor.gunStage - (fallen ? 1 : 0)) } : {};
+const carriedGun = gauges => gauges?.gunStage === undefined ? {} : { gunStage: gauges.gunStage };
+let tanHudStage = null;
+function syncTanHud() {
+  const actor = tanActor();
+  if (!actor) { tanHudStage = null; return; }
+  Object.assign(goldRushState, { ammo: actor.ammo, maxAmmo: actor.d.maxAmmo, reloadTimer: actor.reload, reloadDuration: actor.d.reloadDuration });
+  if (tanHudStage === actor.gunStage) return;
+  tanHudStage = actor.gunStage;
+  renderGoldRushAmmoFan(goldRushState.maxAmmo);
+  updateAttackAimIndicator();
+  attackComboState.textContent = `${actor.gunStage + 1}단계 · ${actor.d.gunName}`;
+}
+function drawTanEvent(event) {
+  createGroundPulse(1.4, event.overdrive ? 0xff6a2a : 0xffd27a, new THREE.Vector3(event.owner.x, groundHeightAt(event.owner.x, event.owner.z) + .05, event.owner.z));
+  if (event.owner === tanActor()) showToast(event.overdrive ? "미니건 과열 · 5초 동안 게이지가 줄지 않습니다." : `${event.stage + 1}단계 · ${event.owner.d.gunName}`);
+}
+// The minigun fires for as long as the attack is held (mouse, touch or the attack button) and stops on release.
+const tanTrigger = { held: false, fired: false, button: false };
+function pressTanTrigger(button = false) { Object.assign(tanTrigger, { held: !!tanActor()?.d.stream, fired: false, button }); }
+// True when the release belongs to a burst that already fired, so it must not count as another attack.
+function releaseTanTrigger() { const used = tanTrigger.held && tanTrigger.fired; tanTrigger.held = false; return used; }
+function updateTanTrigger() {
+  if (!tanTrigger.held) return;
+  const actor = tanActor();
+  if (!actor?.d.stream || !modal.classList.contains("hidden")) { tanTrigger.held = false; return; }
+  if (goldRushState.mode === "soccer" && goldRushState.active && soccerState.holder?.type === "player") return;
+  if (actor.ammo < 1) return;
+  const count = actor.attackCount;
+  performCharacterAttack({ manualAim: !tanTrigger.button && (holdAiming || manualAimActive) });
+  if (actor.attackCount > count) tanTrigger.fired = true;
+}
+addEventListener("blur", releaseTanTrigger);
+
 // Knockout keeps the ultimate charge and the transform gauge from round to round.
 function beta6TransformGauges() {
-  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0 });
+  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0, ...tanStageAfter(actor, !(actor?.hp > 0)) });
   return beta6Combat ? new Map([[null, gauges(beta6PlayerActor)], ...goldRushBots.map(bot => [bot, gauges(bot.combatActor)])]) : null;
 }
 
@@ -8643,8 +8700,8 @@ function startBeta6BotCombat(carried = null) {
     bushAt: (x,z)=>activeEventLayout?.bushes.some(r=>insideMapRect(x,z,r)) ?? false,
     onEvent(event) { beta6PendingEvents.push(event); }
   });
-  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...officialActorData(true) });
-  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
+  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);
 }
@@ -8656,6 +8713,7 @@ function createBeta6ProjectileMesh(projectile, color) {
     coin.rotation.x = Math.PI / 2; coin.userData.beta6Spin = true; return coin;
   }
   if (projectile.kind==='whiteBottle') return createWhiteBottle(projectile.ultimate);
+  if (projectile.kind === 'tanBullet') { const bullet = createTanBullet(projectile.gun); bullet.userData.beta6Oriented = true; return bullet; }
   if (projectile.kind === 'gear') { const gear = createBrownGear(projectile.radius); gear.userData.beta6Spin = true; return gear; }
   const kind = projectile.kind;
   const ownerId = projectile.owner?.id;
@@ -8771,9 +8829,9 @@ function updateBeta6BotCombat(dt) {
   const world = beta6Combat;
   if (beta6PlayerActor.hp <= 0 && !goldRushState.dead && goldRushState.health > 0) {
     // Every character keeps its ultimate charge through death and respawn.
-    const { charge, transformCharge } = beta6PlayerActor;
+    const { charge, transformCharge } = beta6PlayerActor, gun = tanStageAfter(beta6PlayerActor, true);
     world.remove(beta6PlayerActor);
-    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, ...officialActorData(true) });
+    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, ...gun, ...officialActorData(true) });
   }
   const hero = beta6PlayerActor;
   const deadline = nativeTime => world.time + Math.max(0, (nativeTime || 0) - clock.elapsedTime);
@@ -8789,9 +8847,9 @@ function updateBeta6BotCombat(dt) {
   for (const bot of goldRushBots) {
     let actor = bot.combatActor;
     if (bot.dead && !["showdown", "knockout"].includes(goldRushState.mode) && clock.elapsedTime >= bot.respawnAt) {
-      const { charge, transformCharge } = actor;
+      const { charge, transformCharge } = actor, gun = tanStageAfter(actor, true);
       world.remove(actor);
-      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, ...gun, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
       if (rankedHost() && bot.netSeat != null) { bot.netLife++; rankedInputs.delete(bot.netSeat); }
       bot.dead = false; bot.health = bot.maxHealth; bot.mesh.position.copy(bot.spawn); bot.mesh.visible = true;
       bot.mesh.userData.health = bot.health; grantBetaRespawnProtection(bot, bot.mesh);
@@ -9237,7 +9295,9 @@ function updateGoldRushBots(dt) {
   canvas.dataset.goldRushDeadBots = String(goldRushBots.filter((bot) => bot.dead).length);
 }
 
+const TAN_GAUGE_SEGMENTS = 12; // the minigun's one gauge, drawn as a fine fan instead of 48 bullets
 function renderGoldRushAmmoFan(count) {
+  if (tanActor()?.d.stream) count = TAN_GAUGE_SEGMENTS;
   goldRushAmmoFan.replaceChildren();
   const spread = 50;
   const step = count > 1 ? spread / (count - 1) : 0;
@@ -9269,8 +9329,14 @@ function updateGoldRushCombatHud() {
   goldRushReloadState.textContent = goldRushState.ammo >= goldRushState.maxAmmo
     ? "탄약 가득"
     : `다음 탄약 ${(goldRushState.reloadDuration - goldRushState.reloadTimer).toFixed(1)}초`;
+  const tanStream = !!tanActor()?.d.stream, filled = tanStream ? Math.ceil(goldRushState.ammo / goldRushState.maxAmmo * TAN_GAUGE_SEGMENTS) : goldRushState.ammo;
+  if (tanStream) {
+    const gauge = goldRushState.ammo / goldRushState.maxAmmo;
+    goldRushReloadBar.style.width = `${gauge * 100}%`;
+    goldRushReloadState.textContent = `미니건 게이지 ${Math.round(gauge * 100)}%`;
+  }
   [...goldRushAmmoFan.children].forEach((segment, index) => {
-    segment.classList.toggle("filled", index < goldRushState.ammo);
+    segment.classList.toggle("filled", index < filled);
   });
   canvas.dataset.goldRushAmmo = `${goldRushState.ammo}/${goldRushState.maxAmmo}`;
   canvas.dataset.playerHealth = `${Math.ceil(goldRushState.health)}/${goldRushState.maxHealth}`;
@@ -9555,17 +9621,18 @@ function syncEnginePractice() {
       onEvent(event) {
         if (event.type === 'maroonPunch') drawMaroonPunch(event);
         if (event.type.startsWith("station")) drawBrownEvent(event);
+        if (event.type === "gunChange") drawTanEvent(event);
         if (event.type === "allyGuard") drawAllyGuard(event);
         if (event.type === 'heal' && event.target === enginePractice?.actor) { goldRushState.health = event.target.hp; updateGoldRushCombatHud(); }
         if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
         if(event.type==='bottleImpact')createGroundPulse(event.radius,0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));
       },
     });
-    const actor=world.add(id,{automatic:false,team:'player',next:0,d:{...BETA_CHARACTERS[id],noAutomaticReload:true}});
+    const actor=world.add(id,{automatic:false,team:'player',next:0,d:{...BETA_CHARACTERS[id],noAutomaticReload:id!=='tan'}}); // Tan's guns reload in the engine
     enginePractice={world,actor,targets:new Map()};
   }
   const {world,actor,targets}=enginePractice;
-  actor.x=player.position.x;actor.z=player.position.z;actor.hp=goldRushState.health;actor.ammo=goldRushState.ammo;
+  actor.x=player.position.x;actor.z=player.position.z;actor.hp=goldRushState.health;if(id!=='tan')actor.ammo=goldRushState.ammo;
   for(const mesh of testTargets)if(mesh.visible&&!mesh.userData.isAlly&&mesh.userData.health>0&&!targets.has(mesh))targets.set(mesh,world.add('red',{automatic:false,team:'enemy',practiceMesh:mesh}));
   for(const [mesh,target]of targets) {
     if(!mesh.visible||!testTargets.includes(mesh)||mesh.userData.health<=0){world.remove(target);targets.delete(mesh);continue;}
@@ -9783,6 +9850,7 @@ function resetTestCombatHud() {
 
 function updateTestCombatHud(dt) {
   if (goldRushState.active && !goldRushState.ended) return;
+  if (tanActor()) { syncTanHud(); updateGoldRushCombatHud(); return; }
   if (!BETA_CHARACTERS[betaState.selectedCharacter]?.noAutomaticReload && goldRushState.ammo < goldRushState.maxAmmo) {
     goldRushState.reloadTimer += dt;
     while (goldRushState.reloadTimer >= goldRushState.reloadDuration && goldRushState.ammo < goldRushState.maxAmmo) {
@@ -10719,12 +10787,14 @@ canvas.addEventListener("pointerdown", (event) => {
   canvas.setPointerCapture(event.pointerId);
   if (event.button !== 0 || !modal.classList.contains("hidden")) return;
   attackPointerType = event.pointerType || "mouse";
+  pressTanTrigger();
 });
 canvas.addEventListener("pointerup", (event) => {
   dragging = false;
   const wasAiming = holdAiming;
   stopHoldAim();
   if (event.button !== 0 || !modal.classList.contains("hidden")) return;
+  if (releaseTanTrigger()) return;
   if (wasAiming) {
     // 수동 에임 유지 후 놓으면 조준한 방향으로 공격
     canvas.dataset.lastAttackInput = "hold-aim";
@@ -10736,7 +10806,7 @@ canvas.addEventListener("pointerup", (event) => {
     manualAim: manualAimActive ? aimPlayerAtPointer(event) : false,
   });
 });
-canvas.addEventListener("pointercancel", stopHoldAim);
+canvas.addEventListener("pointercancel", () => { stopHoldAim(); releaseTanTrigger(); });
 canvas.addEventListener("pointermove", (event) => {
   if (!dragging || overview) return;
   const dx = event.clientX - lastPointerX;
@@ -11725,6 +11795,7 @@ function animate() {
   const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
   const input = new THREE.Vector2(strafe, forward);
   let isMoving = false;
+  updateTanTrigger();
   const blueDashing = updateBlueDash(dt);
   updateBlueShieldVisual();
   const azureDashing = updateAzureWave(dt);
@@ -11737,7 +11808,8 @@ function animate() {
     isMoving = true;
     const beta6Speed = HAS_BETA6_CONTENT ? (BETA_CHARACTERS[betaState.selectedCharacter]?.moveSpeedMultiplier ?? 1) : 1;
     const beta6Slow = beta6Combat && beta6PlayerActor ? (beta6Combat.time < beta6PlayerActor.frozenUntil ? 0 : beta6Combat.time < beta6PlayerActor.slowUntil ? 1 - beta6PlayerActor.slow : 1) : 1;
-    input.normalize().multiplyScalar(8 * beta6Speed * beta6Slow * dt);
+    const gunSpeed = tanActor() ? (beta6Combat ?? enginePractice.world).gunSpeed(tanActor()) : 1;
+    input.normalize().multiplyScalar(8 * beta6Speed * beta6Slow * gunSpeed * dt);
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const moveX = input.y * sin - input.x * cos;

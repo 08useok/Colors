@@ -4,7 +4,7 @@ import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
 // Straight basic shots Ivory's 스푼 튕기기 can block (no arcs, waves, boomerangs or ultimate thorns).
-const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'gadgetCoin', 'gadgetReflect']);
+const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'tanBullet', 'gadgetCoin', 'gadgetReflect']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const segmentDistance = (p, a, b) => {
@@ -63,8 +63,48 @@ export function createBeta6Combat(definitions, options = {}) {
     // Official Season power (data.powerMultiplier, e.g. 1.2 at power 11): this fighter's own health copy;
     // its outgoing damage is scaled in hit(). Off unless the page passes it.
     if (a.powerMultiplier && a.powerMultiplier !== 1) { a.d = { ...d, maxHealth: d.maxHealth * a.powerMultiplier }; if (!('hp' in data)) a.hp = a.d.maxHealth; }
+    if (d.guns) equipGun(a, data.gunStage ?? 0, 'ammo' in data ? data.ammo : null);
     a.rounds = Array.from({ length: a.ammo }, () => rollRound(false, a.d));
     actors.push(a); return a;
+  }
+  // Tan: the current gun's numbers sit on this fighter's own definition, so range, ammo and reload rules read them as usual.
+  function equipGun(a, stage, ammo = null) {
+    a.gunStage = clamp(stage, 0, a.d.guns.length - 1);
+    const { perk, name, ...gun } = a.d.guns[a.gunStage];
+    const base = { ...a.d };
+    for (const old of a.d.guns) for (const key of Object.keys(old)) delete base[key]; // nothing of the previous gun stays behind
+    a.d = { ...base, ...gun, gunName: name }; a.ammo = ammo ?? gun.maxAmmo; a.reload = 0;
+  }
+  const gunOf = a => a.d.guns?.[a.gunStage] ?? null;
+  const firingStream = a => !!gunOf(a)?.stream && time < (a.streamUntil ?? 0);
+  // Tan's own movement changes: faster after a pistol hit, slower while the minigun fires (not during its overdrive).
+  function gunSpeed(a) {
+    const gun = gunOf(a); if (!gun) return 1;
+    return (time < (a.hasteUntil ?? 0) ? 1 + a.hasteSpeed : 1) * (firingStream(a) && time >= (a.overdriveUntil ?? 0) ? 1 - gun.firingSlow : 1);
+  }
+  function fireGun(a, yaw, d) {
+    const testFire = a.empoweredAttack === 'testFire', top = a.d.guns.length - 1;
+    let gun = gunOf(a);
+    if (testFire) {
+      a.empoweredAttack = null;
+      if (a.gunStage < top) gun = a.d.guns[a.gunStage + 1]; else a.boostedBullets = a.g?.topBullets ?? 12;
+    }
+    const token = { hits: 0, charged: false, pushes: new Map() }, held = gunOf(a).stream;
+    const bullet = offset => {
+      const boosted = held && a.boostedBullets > 0; if (boosted) a.boostedBullets--;
+      shot(a, yaw + offset, gun.bulletSpeed, gun.attackRange, gun.damage * (boosted ? 1 + (a.g?.topDamageBonus ?? 0) : 1), { kind: 'tanBullet', gun, token, radius: d.bulletRadius, pierceLeft: gun.pierce ?? 0 });
+    };
+    // Trying the minigun with the rifle in hand: one second of fire from a single trigger pull.
+    const count = gun.stream && !held ? gun.hitsPerCharge : gun.count, interval = gun.stream && !held ? gun.attackCooldown : gun.interval ?? 0;
+    for (let i = 0; i < count; i++) {
+      const offset = gun.spread ? (i / (count - 1) - .5) * gun.spread : 0;
+      if (!interval || !i) bullet(offset);
+      else after(i * interval, a, () => { if (time >= a.lockUntil && time >= a.frozenUntil && time >= (a.malfunctionUntil ?? 0) && !a.salmonAirborne) bullet(offset); });
+    }
+    // Held fire keeps its rate between frames: the next bullet is due from when this one was, not from when the frame came.
+    if (held) a.next = (time - (a.streamDue ?? -1) < d.attackCooldown / 2 ? a.streamDue : time) + d.attackCooldown;
+    if (held) a.streamDue = a.next;
+    if (held) { a.streamUntil = time + d.attackCooldown + .06; if (time < (a.overdriveUntil ?? 0)) a.ammo = Math.min(d.maxAmmo, a.ammo + 1); }
   }
   // Plague odds are tunable per definition; the defaults reproduce the original 45/45/5/5 and 1/3 focus rolls.
   function rollRound(focus, d = {}) { const r = random(); if (focus) { const p = d.chartreuseFocusPlagueChance ?? 1 / 3; return r < (1 - p) / 2 ? 'enhanced' : r < 1 - p ? 'cc' : 'plague'; } return r < .45 ? 'enhanced' : r < .9 ? 'cc' : r < .9 + (d.chartreusePlagueChance ?? .05) ? 'plague' : 'blank'; }
@@ -190,8 +230,9 @@ export function createBeta6Combat(definitions, options = {}) {
     for(const g of a.gadgetGuards?.values()??[])if(time<g.until)gadgetGuard=Math.max(gadgetGuard,g.reduction);
     return clamp(1-(1-Math.max(guard,dash))*(1-shield)*(1-gadgetGuard),0,1);
   }
+  // bypassGuard: true ignores guards; a number (Tan's minigun, .5) ignores that share of them.
   function mitigateDamage(actor, damage, bypassGuard = false) {
-    const reduced = damage * (bypassGuard ? 1 : 1 - damageReductionFor(actor));
+    const reduced = damage * (bypassGuard === true ? 1 : 1 - damageReductionFor(actor) * (1 - (bypassGuard || 0)));
     if (reduced > 0 && actor.g?.counterDamage && time < (actor.gadgetGuardUntil ?? 0)) actor.counterGuardArmed = true;
     return reduced;
   }
@@ -203,7 +244,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if (a.powerMultiplier) damage *= a.powerMultiplier;
     let incoming = mitigateDamage(b, damage, bypassGuard);
     // Crystal 결정 방벽 soaks up damage after guards; explicit executions ignore it.
-    if (!bypassGuard && b.gadgetShield > 0 && time < (b.gadgetShieldUntil ?? 0)) {
+    if (bypassGuard !== true && b.gadgetShield > 0 && time < (b.gadgetShieldUntil ?? 0)) {
       const absorbed = Math.min(b.gadgetShield, incoming); b.gadgetShield -= absorbed; incoming -= absorbed;
       emit('gadgetShieldHit', { owner: b, target: b, amount: absorbed });
     }
@@ -225,6 +266,7 @@ export function createBeta6Combat(definitions, options = {}) {
     a.invulnerableUntil = time + owner.u.invulnerabilityDuration;
     // Salmon's floats vanish when it falls and it never reloads on its own; a revive refills ammo like a respawn.
     if (a.id === 'salmon' && !a.isSalmonDevice) a.ammo = a.d.maxAmmo;
+    if (a.d.guns) equipGun(a, a.gunStage - 1);
     emit('revive', { owner, target: a });
   }
   function ice(a, amount, by) {
@@ -541,7 +583,8 @@ export function createBeta6Combat(definitions, options = {}) {
       a.angle=yaw;
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
-    if (id === 'maroon') {
+    if (id === 'tan') fireGun(a, yaw, d);
+    else if (id === 'maroon') {
       let charged = false;
       for (const delay of d.attackImpactTimes) after(delay, a, () => {
         if (a.dash || !maroonPunch(a, yaw, d.attackDamage) || charged) return;
@@ -672,6 +715,15 @@ export function createBeta6Combat(definitions, options = {}) {
       return beginUltimate(a, target, () => {
         a.guardUntil = time + u.duration;
         a.dash = { yaw: a.angle, until: a.guardUntil, startedAt: time, stage: 0, elapsed: 0, blocked: false };
+      });
+    }
+    if (a.id === 'tan') {
+      const top = a.gunStage >= a.d.guns.length - 1;
+      // Bots change guns at once, but keep the minigun's overdrive for a target in reach.
+      if (a.automatic && top && (!target || distance(a, target) > range(a))) return false;
+      return beginUltimate(a, target ?? a, () => {
+        if (top) { a.overdriveUntil = time + u.overdriveDuration; a.ammo = a.d.maxAmmo; } else equipGun(a, a.gunStage + 1);
+        emit('gunChange', { owner: a, stage: a.gunStage, overdrive: top });
       });
     }
     if (a.id === 'brown') {
@@ -1006,7 +1058,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
       if (a.automatic && target) cast(a, target);
       if (a.leap) continue;
-      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next) { a.reload += dt; if (a.reload >= a.d.reloadDuration) { a.ammo++; a.reload -= a.d.reloadDuration; } }
+      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next + (a.d.reloadDelay ?? 0)) { a.reload += dt; if (a.reload >= a.d.reloadDuration) { a.ammo++; a.reload -= a.d.reloadDuration; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;
       if (!a.automatic) continue;
       if (!target) {
@@ -1072,7 +1124,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // strafing around it made idle Gem Grab bots circle on the spot.
       const strafe = destination !== target && dist < 1 ? 0 : Math.sin(time * 2.4 + a.phase) * .4;
       const dodging = time < a.dodgeUntil;
-      let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil ? 0 : 1);
+      let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil ? 0 : 1) * gunSpeed(a);
       const landingSpeed=speed*(a.d.botLandingDodgeSpeedMultiplier??1);
       const landing=landingEvasion(a,landingSpeed);
       const evasion=landing??burstEvasion(a,speed)??(dodging?null:ultimateEvasion(a));
@@ -1174,10 +1226,15 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.burstChargeHits?.has(b.key) || p.noCharge) award = 0;
         // Brown's gear: one charge per throw, however many enemies it bounces to.
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
+        if (p.kind === 'tanBullet' && isFighter(b)) {
+          // One charge per trigger pull (12 minigun bullets count as one). Minigun bullets also take a share of the target's max health.
+          if (p.gun.stream) award = 1 / p.gun.hitsPerCharge; else if (p.token.charged) award = 0; else p.token.charged = true;
+          if (p.gun.maxHealthShare) amount += b.d.maxHealth * p.gun.maxHealthShare / (a.powerMultiplier || 1);
+        }
         if (p.chargeScale) award *= p.chargeScale;
         // Fixed ultimate share per basic hit (Season 9 Orange: orange 10%, each juice 5%); hits add up.
         const share = p.ultimate ? null : d.ultimateChargeShare?.[p.kind];
-        const dealt = hit(a, b, amount, !p.gadgetDamage, p.gadgetDamage ? 0 : share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null);
+        const dealt = hit(a, b, amount, !p.gadgetDamage, p.gadgetDamage ? 0 : share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null, p.gun?.guardPierce ?? false);
         if (dealt > 0) p.gadgetHits?.add(b.key);
         const trick=p.greenTrick;
         if(trick && alive(b) && time>=b.invulnerableUntil && !trick.triggered.has(b.key)) {
@@ -1204,6 +1261,10 @@ export function createBeta6Combat(definitions, options = {}) {
             // Purple 독 농축 (12.17): the boosted poison ticks ×poisonMultiplier until it would have run out; a plain needle
             // refreshing it does not cancel the boost.
             if ((p.poisonMultiplier ?? 1) > 1) b.poisonBoost = { until: b.poisonUntil, multiplier: p.poisonMultiplier }; }
+          if (p.kind === 'tanBullet') {
+            if (p.gun.hasteDuration) { a.hasteUntil = time + p.gun.hasteDuration; a.hasteSpeed = p.gun.hasteSpeed; }
+            if (p.gun.pushHits) { const hits = (p.token.pushes.get(b.key) ?? 0) + 1; p.token.pushes.set(b.key, hits); if (hits === p.gun.pushHits) after(.08, a, () => { if (b.hp > 0) knock(b, Math.atan2(b.z - a.z, b.x - a.x), p.gun.pushDistance, a, true); }); } // once the whole fan has landed
+          }
           if (p.kind === 'gear' && p.bounce < d.gearMaxHits) {
             const next = actors.filter(c => alive(c) && enemies(a, c) && !p.hits.has(c.key) && !hidden(c, a) && distance(b, c) <= d.gearBounceRange && pathClear(b, c))
               .sort((c, e) => distance(b, c) - distance(b, e))[0];
@@ -1229,6 +1290,7 @@ export function createBeta6Combat(definitions, options = {}) {
           // A direct hit also eats the juices: each one charges like a juice hit.
           if (p.kind === 'bomb') { const juice = d.ultimateChargeShare?.juice; hit(a, b, d.bombSplashDamage * d.bombDirectHitJuiceCount, juice != null, (juice ?? 0) * d.bombDirectHitJuiceCount * (a.u?.chargeRequired ?? 0), true); }
         }
+        if (p.pierceLeft > 0) { p.pierceLeft--; continue; }
         if (!['wave', 'gale', 'boomerang', 'orangePeel'].includes(p.kind)) { ended = true; break; }
       }
       if (p.kind === 'boomerang') {
@@ -1324,7 +1386,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
-  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, get time() { return time; },
+  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, equipGun, gunSpeed, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
       for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&actors[i].owner===actor)actors.splice(i,1);

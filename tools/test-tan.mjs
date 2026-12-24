@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { TAN, TAN_GUNS } from '../src/config/tan.js';
+import { createBeta6Combat } from '../src/combat/beta6-combat.js';
+import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
+import { attackGuide } from '../src/config/aim-guides.js';
+const defs = season9CycleConfig(), [PISTOL, SMG, SHOTGUN, RIFLE, MINIGUN] = TAN_GUNS;
+const make = (options = {}) => {
+  const events = [], world = createBeta6Combat(defs, { seed: 7, gadgets: true, onEvent: e => events.push(e), ...options });
+  const still = (id, data) => world.add(id, { automatic: false, next: 0, ...data });
+  const run = seconds => { for (let i = 0; i < Math.round(seconds * 60); i++) world.update(1 / 60); };
+  return { world, events, still, run };
+};
+{ // Pistol: one bullet, one charge, 20% faster for 1.5 s after a hit. Three hits fill the ultimate, which moves one gun up.
+  const { world, events, still, run } = make(), a = still('tan', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp;
+  assert.equal(a.ammo, 3); assert(world.fire(a, foe, 0)); run(.3);
+  assert.equal(hp - foe.hp, PISTOL.damage); assert.equal(a.charge, 1); assert.equal(+world.gunSpeed(a).toFixed(2), 1.2); run(1.6); assert.equal(world.gunSpeed(a), 1);
+  for (const [i, gun] of TAN_GUNS.slice(1).entries()) {
+    a.charge = TAN.ultimate.chargeRequired; a.lockUntil = 0; assert(world.cast(a, foe)); run(.2);
+    assert.equal(a.gunStage, i + 1); assert.equal(a.d.gunName, gun.name); assert.equal(a.ammo, gun.maxAmmo); assert.equal(a.charge, 0); assert.equal(a.d.maxHealth, TAN.maxHealth);
+  }
+  assert.equal(events.filter(e => e.type === 'gunChange').length, 4);
+  // Back down one step: nothing of the minigun stays on the rifle.
+  world.equipGun(a, a.gunStage - 1); assert.equal(a.d.gunName, RIFLE.name); assert.equal(a.d.stream, undefined); assert.equal(a.d.reloadDelay, undefined);
+}
+{ // SMG, shotgun and rifle: every bullet hurts, one trigger pull charges once, the shotgun pushes 1.5 tiles.
+  for (const [stage, gun] of [[1, SMG], [2, SHOTGUN], [3, RIFLE]]) {
+    const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: stage }), foe = still('crimson', { team: 'b', x: 2 }), hp = foe.hp;
+    world.fire(a, foe, 0); run(.8);
+    assert.equal(hp - foe.hp, gun.damage * gun.count, gun.name); assert.equal(a.charge, 1, gun.name);
+    assert(Math.abs(foe.x - (stage === 2 ? 2 + gun.pushDistance : 2)) < .05, gun.name + ' push');
+  }
+}
+{ // The rifle passes one enemy and stops in the second.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 3 }), foes = [4, 6, 8].map(x => still('crimson', { team: 'b', x })), hp = foes[0].hp;
+  world.fire(a, foes[0], 0); run(1);
+  assert.deepEqual(foes.map(f => hp - f.hp), [RIFLE.damage * 4, RIFLE.damage * 4, 0]); assert.equal(a.charge, 1);
+}
+{ // Minigun: 600 + 1% of max health a bullet, 12 hits = one charge, half of a guard ignored, 48 bullets, refill after a pause.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 4 }), foe = still('crimson', { team: 'b', x: 4 }), hp = foe.hp;
+  assert.equal(a.ammo, 48); world.fire(a, foe, 0); assert.equal(+world.gunSpeed(a).toFixed(2), .8); run(.3);
+  assert.equal(Math.round(hp - foe.hp), 600 + foe.d.maxHealth * .01); assert.equal(+a.charge.toFixed(4), +(1 / 12).toFixed(4)); assert.equal(world.gunSpeed(a), 1);
+  assert.equal(Math.round(world.mitigateDamage({ ...foe, id: 'maroon' }, 100, .5)), 100);
+  a.ammo = 0; a.reload = 0; a.next = world.time; run(.45); assert.equal(a.ammo, 0); run(3.1); assert.equal(a.ammo, 48);
+  let shots = 0; for (let i = 0; i < 60 * 6; i++) { if (world.fire(a, { x: 0, z: 9, vx: 0, vz: 0, hp: 1 }, Math.PI / 2)) shots++; world.update(1 / 60); if (a.ammo < 1) break; }
+  assert.equal(shots, 48);
+  // Overdrive: no slow and the gauge holds for 5 s.
+  a.ammo = 10; a.charge = 3; a.lockUntil = 0; assert(world.cast(a, foe)); run(.1); assert.equal(a.gunStage, 4);
+  for (let i = 0; i < 60; i++) { world.fire(a, foe, 0); world.update(1 / 60); } assert.equal(a.ammo, 48); assert.equal(world.gunSpeed(a), 1);
+}
+{ // 시험 사격: the next attack uses the gun one step up, once.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 1 }), foe = still('crimson', { team: 'b', x: 2 }), hp = foe.hp;
+  assert(world.gadget(a)); assert.equal(a.empoweredAttack, 'testFire'); world.fire(a, foe, 0); run(.6);
+  assert.equal(hp - foe.hp, SHOTGUN.damage * 5); assert.equal(a.gunStage, 1); assert.equal(a.empoweredAttack, null);
+}
+assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.equal(attackGuide('tan', TAN)[0].range, PISTOL.attackRange);
+console.log('PASS Tan: five guns, gun change, minigun gauge and overdrive, 시험 사격, aim guide');
