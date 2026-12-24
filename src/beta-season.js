@@ -18,7 +18,7 @@ import { createSalmonPreview } from "./visuals/salmon-preview.js?v=4";
 import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
-import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=3";
+import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=4";
 import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=6";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=1";
@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=134";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=135";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -64,7 +64,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } from "./official/ranked-net.js?v=5";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=2";
+import { createTransformModels } from "./visuals/transform-models.js?v=3";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
@@ -81,10 +81,12 @@ import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=2";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=2";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=3";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=3";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=2";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=3";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=1";
+import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
 
 const canvas = document.getElementById("beta-canvas");
@@ -143,11 +145,16 @@ if (BETA_SEASON_ID === "beta8") {
 const attackMotionTimeScale = id => id === "salmon" ? SALMON_THROW.release / (BETA_CHARACTERS.salmon?.throwWindup || SALMON_THROW.release) : 1;
 // 시즌별 로비 음악. 기본 베타(시즌 9 챔피언스)는 The Final Ascent를 쓴다. 지난 시즌 곡은 assets/unused/에 보관한다.
 const GAME_SETTINGS_KEY = "colorsOfficialSettings";
+// lightModels: 가벼운 모델(assets/3d-lite)을 쓴다. mobile은 여기에 눈 입자·계단 현상 보정을 줄이고 화면 조작을 켠다.
 const GRAPHICS_QUALITY = {
-  low: { pixelRatioScale: .75, maxPixelRatio: 1, shadowSize: 0 },
+  mobile: { pixelRatioScale: 1, maxPixelRatio: 1.5, shadowSize: 0, lightModels: true, antialias: false, snowDensity: .35 },
+  low: { pixelRatioScale: .75, maxPixelRatio: 1, shadowSize: 0, lightModels: true },
   medium: { pixelRatioScale: 1, maxPixelRatio: 1.5, shadowSize: 1024 },
   high: { pixelRatioScale: 1, maxPixelRatio: 2, shadowSize: 2048 },
 };
+
+// 손가락으로 조작하는 기기. 설정을 저장한 적이 없으면 모바일 품질로 시작한다.
+const TOUCH_DEVICE = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function loadGameSettings() {
   let saved;
@@ -160,11 +167,12 @@ function loadGameSettings() {
   return {
     music: volume(saved?.music),
     effects: volume(saved?.effects),
-    quality: typeof saved?.quality === "string" && Object.hasOwn(GRAPHICS_QUALITY, saved.quality) ? saved.quality : "high",
+    quality: typeof saved?.quality === "string" && Object.hasOwn(GRAPHICS_QUALITY, saved.quality) ? saved.quality : TOUCH_DEVICE ? "mobile" : "high",
   };
 }
 
 const gameSettings = loadGameSettings();
+setLightModels(GRAPHICS_QUALITY[gameSettings.quality].lightModels);
 
 function saveGameSettings() {
   try {
@@ -1128,7 +1136,7 @@ function applyGraphicsQuality(targetRenderer, light, maxShadowSize = 2048) {
   light.shadow.map = null;
   if (size > 0) light.shadow.mapSize.set(size, size);
 }
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: GRAPHICS_QUALITY[gameSettings.quality].antialias ?? true });
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -1348,7 +1356,7 @@ function createBeta7AncientRuinDecor() {
 
 createBeta7AncientRuinDecor();
 // Official Season 1 is Christmas themed: trees, candy canes, presents and snow in the lobby spots.
-const seasonLobbyDecor = IS_OFFICIAL_SEASON ? (OFFICIAL_THEME_1_2 ? createChampionRingLobby(scene, map) : createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_1_1 })) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
+const seasonLobbyDecor = IS_OFFICIAL_SEASON ? (OFFICIAL_THEME_1_2 ? createChampionRingLobby(scene, map) : createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_1_1, snowDensity: GRAPHICS_QUALITY[gameSettings.quality].snowDensity })) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
 const beta8LobbyRooms = IS_BETA8_TEST ? createBeta8LobbyRooms(map, solids) : null;
 const salmonPreview = IS_BETA8_TEST ? createSalmonPreview(map, solids, modelLoading.manager, canvas) : null;
 
@@ -1694,7 +1702,7 @@ const skinAccessory = new THREE.Group();
 player.add(skinAccessory);
 const characterLoader = new GLTFLoader(modelLoading.manager);
 const transformModels = createTransformModels({ THREE, loader: new GLTFLoader(), clone: skeletonClone });
-const staticCharacterLoader = new FBXLoader(modelLoading.manager);
+const staticCharacterLoader = lightFbxLoader(new FBXLoader(modelLoading.manager), characterLoader);
 let activeCharacterModel = null;
 let activeCharacterMixer = null;
 let activeCharacterAction = null;
@@ -2105,7 +2113,12 @@ const SEASON7_MODEL_SKINS = {
   blue: { skinId: "beta7_blue_scarab", folder: "blue/skins/scarab-blue" },
 };
 
-function getCharacterMotionSource(characterId, selectedSkinId = betaState.selectedSkins[characterId] || "") {
+function getCharacterMotionSource(characterId, selectedSkinId) {
+  const source = characterMotionSource(characterId, selectedSkinId);
+  return { ...source, paths: Object.fromEntries(Object.entries(source.paths).map(([key, path]) => [key, modelUrl(path)])) };
+}
+
+function characterMotionSource(characterId, selectedSkinId = betaState.selectedSkins[characterId] || "") {
   const skin = seasonSkinModel(characterId, selectedSkinId);
   if (skin && seasonModelSkinAvailable(skin)) {
     const path = "./assets/3d/" + skin.folder + "/" + skin.file + "?v=" + skin.version;
@@ -10653,9 +10666,18 @@ function updateGoldRush(dt) {
   updateGoldRushHud();
 }
 
+const TOUCH_AIM_SCALE = 2.4, touchAimStarts = new Map(), touchAimOrigin = new THREE.Vector3();
+addEventListener("pointerdown", event => { if (event.pointerType === "touch") touchAimStarts.set(event.pointerId, { x: event.clientX, y: event.clientY }); }, true);
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, event => { setTimeout(() => touchAimStarts.delete(event.pointerId), 0); }, true);
 function groundPointAtPointer(event) {
-  const rect = canvas.getBoundingClientRect();
-  manualAimPointer.set(
+  const rect = canvas.getBoundingClientRect(), start = touchAimStarts.get(event.pointerId);
+  if (start) {
+    // Touch: the drag from where the finger landed sets the aim from the character, so it works from any corner.
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    if (Math.hypot(dx, dy) < TOUCH_AIM_DRAG_THRESHOLD) return null;
+    touchAimOrigin.copy(player.position).project(camera);
+    manualAimPointer.set(touchAimOrigin.x + dx * TOUCH_AIM_SCALE * 2 / rect.width, touchAimOrigin.y - dy * TOUCH_AIM_SCALE * 2 / rect.height);
+  } else manualAimPointer.set(
     ((event.clientX - rect.left) / rect.width) * 2 - 1,
     -((event.clientY - rect.top) / rect.height) * 2 + 1,
   );
@@ -10692,10 +10714,19 @@ aimModeButton.addEventListener("click", () => {
   manualAimActive = !manualAimActive;
   aimModeButton.classList.toggle("active", manualAimActive);
   aimModeButton.setAttribute("aria-pressed", String(manualAimActive));
-  aimModeButton.textContent = manualAimActive ? "수동 에임 고정" : "좌클릭 공격 · 드래그해 조준";
+  updateAimModeLabel();
   canvas.dataset.aimMode = manualAimActive ? "manual" : "auto";
 });
-aimModeButton.textContent = "좌클릭 공격 · 드래그해 조준";
+const touchControls = createTouchControls({ document, buttons: document.getElementById("crimson-controls"), ultimateButton });
+function updateAimModeLabel() {
+  aimModeButton.textContent = manualAimActive ? "수동 에임 고정" : document.body.classList.contains("touch-controls") ? "화면 탭 공격 · 밀어서 조준" : "좌클릭 공격 · 드래그해 조준";
+}
+function applyMobileMode() {
+  document.body.classList.toggle("quality-mobile", gameSettings.quality === "mobile");
+  touchControls.setActive(TOUCH_DEVICE || gameSettings.quality === "mobile");
+  updateAimModeLabel();
+}
+applyMobileMode();
 
 let ivoryUltimateKeyboardAiming = false;
 let directionalUltimateKeyboardAiming = false;
@@ -11794,8 +11825,8 @@ function animate() {
   }
   canvas.dataset.greenConcealed = String(playerConcealed);
   if (betaAccount.isOpen) keys.clear();
-  const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
-  const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+  const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS")) + touchControls.move.y;
+  const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA")) + touchControls.move.x;
   const input = new THREE.Vector2(strafe, forward);
   let isMoving = false;
   updateTanTrigger();
@@ -12002,8 +12033,16 @@ function bindGameSettings() {
   const quality = document.getElementById("beta-graphics-quality");
   quality.value = gameSettings.quality;
   quality.addEventListener("change", () => {
+    const { lightModels } = GRAPHICS_QUALITY[gameSettings.quality], next = GRAPHICS_QUALITY[quality.value];
     gameSettings.quality = quality.value;
     applyGraphicsQuality(renderer, sun);
+    applyMobileMode();
+    if (Boolean(lightModels) !== Boolean(next.lightModels)) {
+      setLightModels(next.lightModels);
+      // Bots and other characters load at the new quality from now on; walls and stairs already in the scene stay.
+      if (currentArenaMode === "lobby" && !goldRushState.active) setPlayerModel(betaState.selectedCharacter);
+      showToast("벽과 계단까지 모두 바꾸려면 새로고침해 주세요.");
+    }
     if (assetShowroomViewer) applyGraphicsQuality(assetShowroomViewer.renderer, assetShowroomViewer.keyLight, 512);
     saveGameSettings();
   });

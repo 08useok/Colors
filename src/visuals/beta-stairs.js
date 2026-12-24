@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelUrl } from './model-quality.js?v=1';
 import { BETA_STAIRS_PROFILE } from '../config/beta-stairs-profile.js';
 let stairsPromise;
 function loadStairs(){
-  return stairsPromise ??= new GLTFLoader().loadAsync(new URL('../../assets/3d/environment/beta-stairs/stairs.glb?v=1',import.meta.url).href).then(({scene})=>{
+  return stairsPromise ??= new GLTFLoader().loadAsync(modelUrl(new URL('../../assets/3d/environment/beta-stairs/stairs.glb?v=1',import.meta.url).href)).then(({scene})=>{
     scene.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(scene),size=bounds.getSize(new THREE.Vector3());
     if(Math.min(size.x,size.y,size.z)<=0)throw new Error('Empty beta stairs bounds');

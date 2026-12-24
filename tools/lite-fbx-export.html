@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>FBX → GLB (가벼운 모델 만들기 1단계)</title>
+<!-- tools/build-lite-models.mjs의 준비 단계. 게임과 같은 FBXLoader로 읽어 뼈대·모션을 그대로 GLB로 내보낸다. -->
+<script type="importmap">{
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+    }
+  }</script><pre id="log"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+// Returns the GLB bytes of one FBX file, with its textures loaded first.
+window.exportFbx = async url => {
+  const manager = new THREE.LoadingManager(); let done; const loaded = new Promise(r => { done = r; }); manager.onLoad = done;
+  const root = await new FBXLoader(manager).loadAsync(url); await loaded;
+  const strays = []; root.traverse(p => { if (/^icosphere/i.test(p.name) || p.isLight || p.isCamera) strays.push(p); }); strays.forEach(p => p.removeFromParent());
+  root.traverse(p => { if (p.isMesh) for (const key of Object.keys(p.geometry.attributes)) if (/^uv[1-9]|^color/.test(key)) p.geometry.deleteAttribute(key); });
+  return new GLTFExporter().parseAsync(root, { binary: true, animations: root.animations, onlyVisible: false, maxTextureSize: 1024 });
+};
+</script>

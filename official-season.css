@@ -162,3 +162,39 @@ body.official-season-1-2 .lobby-mode-option { background: #4a0f0f; }
 .character-pose-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 4px 10px 8px; }
 .character-pose-bar small { color: #93aab4; font-size: 11px; }
 .beta-card .character-pose-bar button { margin: 0 0 0 6px; padding: 6px 10px; }
+
+/* Touch controls (src/touch-controls.js): on touch devices and at 모바일 graphics quality. */
+.touch-stick, .touch-menu-btn { display: none; }
+body.touch-controls .touch-stick { position: fixed; z-index: 3; left: max(22px, env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 132px; height: 132px; border: 2px solid rgba(255,255,255,.4); border-radius: 50%; background: rgba(7,19,28,.42); touch-action: none; user-select: none; -webkit-user-select: none; }
+.touch-stick i { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.72); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
+.touch-stick.active i { background: var(--xmas-gold, #f2c14e); }
+body.touch-controls .crimson-controls { touch-action: none; user-select: none; -webkit-user-select: none; }
+body.touch-controls .attack-btn small { display: none; }
+body.touch-controls .ultimate-btn { width: 92px; height: 92px; }
+body.touch-controls .beta-emote-btn { min-width: 40px; min-height: 40px; }
+body.touch-controls.beta-in-match .touch-menu-btn { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top)); right: 10px; display: block; padding: 9px 13px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(7,19,28,.72); color: #fff; font-weight: 800; }
+body.touch-controls.beta-in-match::after { display: none; }
+body.daily-reveal-active .touch-stick { display: none !important; }
+/* 모바일 quality: no blurred panels. */
+body.quality-mobile, body.quality-mobile * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Touch layout: stick bottom left with a slim health and ammo panel above it, action buttons side by side bottom right. */
+body.touch-controls.beta-season-8-theme .crimson-controls { right: max(12px, env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: 196px; }
+body.touch-controls .crimson-controls.hidden { display: none !important; }
+body.touch-controls #aim-mode-btn { margin: 0; padding: 6px 8px; font-size: 11px; }
+body.touch-controls .crimson-controls .ultimate-connector { display: none; }
+body.touch-controls.beta-season-8-theme .gold-rush-player-panel { left: max(16px, env(safe-area-inset-left)); bottom: calc(166px + env(safe-area-inset-bottom)); width: 150px; padding: 8px 10px 4px; }
+body.touch-controls .gold-rush-player-panel .gold-rush-stat-label, body.touch-controls .gold-rush-player-panel .gold-rush-stat-row { display: none; }
+body.touch-controls.beta-in-match:not(.beta-ui-peek) .gold-rush-hud { top: 52px; }
+body.touch-controls.beta-in-match:not(.beta-ui-peek) .chop-wood-hud { top: 117px; }
+@media (max-width: 700px) {
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .touch-stick { bottom: calc(112px + env(safe-area-inset-bottom)); }
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: calc(112px + env(safe-area-inset-bottom)); }
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .gold-rush-player-panel { bottom: calc(254px + env(safe-area-inset-bottom)); }
+}
+/* Emotes go on their own row under the ultimate, gadget and transform buttons. */
+body.touch-controls .crimson-controls::after { content: ""; order: 1; flex-basis: 100%; }
+body.touch-controls .crimson-controls .beta-emote-btn { order: 2; }
+@media (max-height: 500px) {
+  body.touch-controls.beta-in-match:not(.beta-ui-peek) .gold-rush-hud { top: 8px; padding-block: 6px; }
+  body.touch-controls.beta-in-match:not(.beta-ui-peek) .chop-wood-hud { top: 70px; }
+}

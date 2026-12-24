@@ -8,7 +8,7 @@ const BAUBLES = [0xd62839, 0xf2c14e, 0x4fa3ff, 0xf7fbff, 0xb06bff];
 
 // eve: 정식 시즌 1-1-1 Christmas Eve night (official/season-theme.js) — brighter, faster twinkling lights, more snow and a
 // starry sky behind the grand tree. Scene lighting is left alone so matches look the same.
-export function createChristmasLobby(scene, map, { eve = false } = {}) {
+export function createChristmasLobby(scene, map, { eve = false, snowDensity = 1 } = {}) {
   const root = new THREE.Group(); root.name = 'official-christmas'; map.add(root);
   const backdrop = new THREE.Group(); backdrop.name = 'official-christmas-backdrop'; scene.add(backdrop);
   const standard = (color, metalness = .05, roughness = .75) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
@@ -55,7 +55,7 @@ export function createChristmasLobby(scene, map, { eve = false } = {}) {
   stars.push(tree(giant, 9));
 
   // Snow over the play area: points recycled from the top as they fall below the ground.
-  const COUNT = eve ? 2400 : 1400, AREA = 70, HEIGHT = 36;
+  const COUNT = Math.round((eve ? 2400 : 1400) * snowDensity), AREA = 70, HEIGHT = 36;
   const positions = new Float32Array(COUNT * 3), seeds = new Float32Array(COUNT);
   for (let i = 0; i < COUNT; i++) {
     positions[i * 3] = (Math.random() * 2 - 1) * AREA; positions[i * 3 + 2] = (Math.random() * 2 - 1) * AREA;

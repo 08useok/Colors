@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelUrl } from './model-quality.js?v=1';
 
 let obeliskPromise;
 function loadObelisk() {
   return obeliskPromise ??= new GLTFLoader().loadAsync(
-    new URL('../../assets/3d/environment/beta-obelisk/obelisk.glb?v=1', import.meta.url).href,
+    modelUrl(new URL('../../assets/3d/environment/beta-obelisk/obelisk.glb?v=1', import.meta.url).href),
   ).then(({ scene }) => {
     scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(scene);

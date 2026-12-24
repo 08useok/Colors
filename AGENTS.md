@@ -39,7 +39,7 @@ The user deploys (`npm run deploy`) — just say when Worker code changed.
 
 ## Working Rules
 - Cache busting: when a module changes, bump the `?v=` on every import of it
-  (and the `<script>` tag in the HTML that loads the entry file).
+  (and the `<script>` tag in the HTML that loads the entry file). After changing a model in `assets/3d`, run `tools/build-lite-models.mjs` (낮음·모바일 copies).
 - The working tree usually holds the user's uncommitted edits. Never commit
   them: build changes from `git show HEAD:path`, then stage with
   `git hash-object -w` + `git update-index --cacheinfo`.
