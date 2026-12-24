@@ -33,7 +33,7 @@ export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadge
 // Crimson (Champions reward), Black and White are open from the start. New characters launch with their gadget:
 // add each one (e.g. Maroon) to GADGET_OPEN_FROM_START. Characters on neither list count as open.
 // The test page (official.html) opens everything (`allOpen`). Opening is computed from the clock, not stored.
-export const GADGET_OPEN_FROM_START = Object.freeze(['crimson', 'black', 'white', 'maroon']);
+export const GADGET_OPEN_FROM_START = Object.freeze(['crimson', 'black', 'white', 'maroon', 'brown']);
 export const GADGET_ROLLOUT = Object.freeze([
   ['1-1', '2026-12-01', ['pink', 'azure', 'red']],
   ['1-2', '2026-12-15', ['salmon', 'green', 'yellow']],
@@ -174,21 +174,24 @@ export function buyBlackWhite(state, id, now = Date.now()) {
   return { ok: true, cost: BLACK_WHITE_PRICE };
 }
 
-// ── Maroon (정식 시즌 1-2, 12.10 decision) ────────────────────────────────────
-// Out on 2026-12-29 00:00 KST: from then the public page sells it for 900 credits (no challenge); its gadget opens
-// with it (GADGET_OPEN_FROM_START). The test page (official.html) has it free.
-export const MAROON_RELEASE_AT = Date.parse('2026-12-29T00:00:00+09:00');
-export const MAROON_PRICE = 900;
-export const maroonReleased = (now = Date.now()) => now >= MAROON_RELEASE_AT;
+// ── New characters sold on the Character Road page (Maroon 12.10, Brown 12.24) ──
+// Each opens on the public page at its release time (00:00 KST) for credits, without a challenge; its gadget opens
+// with it (GADGET_OPEN_FROM_START). The test page (official.html) has them free. Add the next character here.
+export const NEW_CHARACTERS = Object.freeze({
+  maroon: Object.freeze({ at: Date.parse('2026-12-29T00:00:00+09:00'), price: 900, day: '12월 29일' }),
+  brown: Object.freeze({ at: Date.parse('2027-02-02T00:00:00+09:00'), price: 900, day: '2월 2일' }),
+});
+export const newCharacterReleased = (id, now = Date.now()) => now >= (NEW_CHARACTERS[id]?.at ?? Infinity);
 // Returns { ok, cost?, reason? } with reason 'owned' | 'locked' | 'credits'.
-export function buyMaroon(state, now = Date.now()) {
-  if (state.ownedCharacters.includes('maroon')) return { ok: false, reason: 'owned' };
-  if (!maroonReleased(now)) return { ok: false, reason: 'locked' };
-  if ((state.credits || 0) < MAROON_PRICE) return { ok: false, reason: 'credits', cost: MAROON_PRICE };
-  state.credits -= MAROON_PRICE;
-  if (!state.official.charactersBought.includes('maroon')) state.official.charactersBought.push('maroon');
-  state.ownedCharacters.push('maroon');
-  return { ok: true, cost: MAROON_PRICE };
+export function buyNewCharacter(state, id, now = Date.now()) {
+  if (state.ownedCharacters.includes(id)) return { ok: false, reason: 'owned' };
+  if (!newCharacterReleased(id, now)) return { ok: false, reason: 'locked' };
+  const { price } = NEW_CHARACTERS[id];
+  if ((state.credits || 0) < price) return { ok: false, reason: 'credits', cost: price };
+  state.credits -= price;
+  if (!state.official.charactersBought.includes(id)) state.official.charactersBought.push(id);
+  state.ownedCharacters.push(id);
+  return { ok: true, cost: price };
 }
 
 // ── Gems ────────────────────────────────────────────────────────────────────
@@ -350,7 +353,7 @@ export function normalizeOfficial(saved = {}) {
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
     blackWhite: normalizeBlackWhite(saved.blackWhite),
-    // Characters bought outside the Character Road (Maroon from 12/29).
+    // Characters bought outside the Character Road (NEW_CHARACTERS).
     charactersBought: [...new Set((Array.isArray(saved.charactersBought) ? saved.charactersBought : []).filter(id => typeof id === 'string'))],
     // Main account ids already carried into this save (official/main-carryover.js), so each is carried once.
     mainCarryover: Array.isArray(saved.mainCarryover) ? [...new Set(saved.mainCarryover.filter(id => typeof id === 'string'))] : [],

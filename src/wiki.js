@@ -1,8 +1,8 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=maroon-1600';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=brown-release';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261211';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
-const defaultEdition=/\/wiki\/characters\/maroon(?:\/index\.html|\/)?$/.test(location.pathname)?'official':'main';
+const defaultEdition=/\/wiki\/characters\/(?:maroon|brown)(?:\/index\.html|\/)?$/.test(location.pathname)?'official':'main';
 const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:defaultEdition;
 const LIVE_CHARACTERS=wikiCharacters(edition);
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
@@ -62,6 +62,7 @@ const copy = {
 
 const characterMeta = {
   maroon: { role: ["근접 탱커", "Melee Tank"] },
+  brown: { role: ["중거리 지원형", "Mid-range Support"] },
   red: {
     role: ["근접 탱커", "Melee Tank"], attack: ["잽 잽", "Jab Jab"],
     desc: ["TV에 나오는 복싱 선수입니다. 빠른 발로 거리를 좁혀 2연타를 꽂고, 레드 가드로 버티며 싸우는 근접 파이터입니다.", "A TV boxer who closes distance with fast footwork, lands a two-hit combo, and outlasts fights with Red Guard."],
@@ -149,6 +150,12 @@ const characterMeta = {
 };
 
 const characterDetails = {
+  brown: {
+    setting: [
+      "정식 시즌 1-3 수치입니다. 2027년 2월 2일 00:00(KST)부터 캐릭터 로드에서 900크레딧으로 해금할 수 있습니다. 긴급 보호는 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-3. Unlock Brown on the Character Road for 900 credits from February 2, 2027 at 00:00 KST. Emergency Cover costs 1,000 coins from Power 7.",
+    ],
+  },
   maroon: {
     setting: [
       "정식 시즌 1-2 수치입니다. 2026년 12월 29일 00:00(KST)부터 캐릭터 로드에서 900크레딧으로 해금할 수 있습니다. 카운터 가드는 파워 7부터 1,000코인에 구매할 수 있습니다.",
@@ -297,7 +304,7 @@ for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
     attack:[attack.description??'',attack.descriptionEn??'The Korean description follows the current game configuration.'],
     strong:['최신 실전 상성 미확인','Current live matchup unconfirmed'],weak:['최신 실전 상성 미확인','Current live matchup unconfirmed'],
     matchup:['이전 시즌 시뮬레이션을 현재 버전 승률로 표시하지 않습니다.','Historical simulations are not presented as current-version win rates.'],
-    history:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch']]:[...(old?.history??[]),[WIKI_UPDATED,`${scope} 설정 연동`,WIKI_UPDATED,`${edition} configuration synchronized`]],
+    history:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch']]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch']]:[...(old?.history??[]),[WIKI_UPDATED,`${scope} 설정 연동`,WIKI_UPDATED,`${edition} configuration synchronized`]],
     other:[ultimate?`${ultimate.name} · ${ultimate.description??''} · 필요 충전 ${ultimate.chargeRequired??d.ultimateChargeRequired??'미확인'}`:'궁극기 정보 미확인',ultimate?`${ultimate.nameEn??ultimate.name} · ${ultimate.descriptionEn??'See the Korean ability description.'} · Charge ${ultimate.chargeRequired??d.ultimateChargeRequired??'unconfirmed'}`:'Ultimate information unconfirmed']};
 }
 

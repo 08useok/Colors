@@ -1,4 +1,4 @@
-// Brown (정식 시즌 1-3, release 2027-02-02; test page only until then). See specs/characters/brown.md.
+// Brown (정식 시즌 1-3, public release 2027-02-02 00:00 KST; test page before that). See specs/characters/brown.md.
 export const BROWN_MODEL = 'brown/normal/model-motions.glb';
 
 export const BROWN = {

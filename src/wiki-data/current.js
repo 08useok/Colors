@@ -43,6 +43,10 @@ export const WIKI_NAMES={
   "maroon": [
     "마룬",
     "Maroon"
+  ],
+  "brown": [
+    "브라운",
+    "Brown"
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
@@ -3621,6 +3625,38 @@ const editions={
     }
   },
   "official": {
+    "brown": {
+      "color": 6633216,
+      "maxHealth": 8000,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.6,
+      "reloadDuration": 1.4,
+      "maxAmmo": 3,
+      "attackDamage": 1800,
+      "attackRange": 11,
+      "description": "튕기는 톱니로 견제하고 회복 장치로 자리를 지키는 중거리 지원형입니다.",
+      "descriptionEn": "A mid-range supporter who harasses with bouncing gears and holds ground with a healing station.",
+      "basicAttack": {
+        "name": "튕기는 톱니",
+        "description": "11타일까지 톱니를 던져 1,800 피해를 줍니다. 톱니는 맞은 적에게서 5타일 안의 가장 가까운 다른 적에게 튕기며, 최대 3명까지 맞힙니다. 벽을 통과하지 않습니다.",
+        "nameEn": "Bouncing Gear",
+        "descriptionEn": "Throws a gear up to 11 tiles for 1,800 damage. It bounces to the nearest other enemy within 5 tiles, hitting up to three enemies. Walls stop it."
+      },
+      "ultimate": {
+        "name": "회복 장치",
+        "nameEn": "Healing Station",
+        "chargeRequired": 5,
+        "description": "6타일 안에 체력 5,000인 회복 장치를 설치합니다. 반경 4.5타일 안의 아군과 브라운을 초당 1,000 회복하고 부서질 때까지 남습니다. 한 번에 1개만 둘 수 있습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
+        "descriptionEn": "Places a healing station with 5,000 HP within 6 tiles. It heals Brown and allies within 4.5 tiles for 1,000 HP per second until destroyed. Only one can stand at a time. Five basic attacks that hit an enemy fill the gauge."
+      },
+      "gadget": {
+        "name": "긴급 보호",
+        "nameEn": "Emergency Cover",
+        "cooldown": 15,
+        "summary": "3초 동안 브라운과 회복 장치 범위 안의 아군이 받는 피해가 40% 감소합니다. 장치가 없어도 브라운은 보호받습니다.",
+        "summaryEn": "For 3 seconds, Brown and allies inside the healing station's range take 40% less damage. Brown is protected even without a station."
+      }
+    },
     "maroon": {
       "color": 8388608,
       "maxHealth": 11000,

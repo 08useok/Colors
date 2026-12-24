@@ -17,11 +17,12 @@ export function rankedServerUrl(loc = globalThis.location) {
 // ── Snapshot (host frame) → what one player sees ──────────────────────────
 // Snapshot: { t, f: [[seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge]], g: [[x, z]],
 //   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
-//   bw?: [[x, z]] } — bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
+//   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
 const r2 = v => Math.round(v * 100) / 100;
 export function packFighter({ seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge }) {
   return [seat, r2(x), r2(z), r2(angle), Math.round(hp), Math.round(maxHp), dead ? 1 : 0, life | 0, gems | 0, r2(charge || 0), r2(transformCharge || 0)];
 }
+export const packStation = (seat, s) => [seat, r2(s.x), r2(s.z), Math.round(s.hp), Math.round(s.d.maxHealth)];
 export function unpackFighter(f) {
   return { seat: f[0], x: f[1], z: f[2], angle: f[3], hp: f[4], maxHp: f[5], dead: f[6] === 1, life: f[7], gems: f[8], charge: f[9], transformCharge: f[10] };
 }
@@ -32,6 +33,7 @@ export function viewSnapshot(snap, flipped) {
     fighters: snap.f.map(unpackFighter).map(f => ({ ...f, ...point(f.x, f.z), angle: viewAngle(f.angle, flipped) })),
     gems: (snap.g || []).map(([x, z]) => point(x, z)),
   };
+  if (snap.st) out.stations = snap.st.map(([seat, x, z, hp, maxHp]) => ({ seat, ...point(x, z), hp, maxHp }));
   if (snap.bw) out.brokenWalls = snap.bw.map(([x, z]) => point(x, z));
   if (snap.gem) out.gem = { escape: viewScore({ a: snap.gem.ea, b: snap.gem.eb }, flipped), spawned: snap.gem.sp, nextIn: snap.gem.nx };
   if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner]) => ({ ...point(x, z), owner: viewTeam(owner, flipped) })) };

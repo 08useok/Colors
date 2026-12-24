@@ -303,9 +303,18 @@ export function createBeta6Combat(definitions, options = {}) {
     for (let i = actors.length - 1; i >= 0; i--) if (actors[i].isHealStation && actors[i].owner === a) actors.splice(i, 1);
     const hp = u.deviceHealth * (a.powerMultiplier || 1);
     const station = add(a.id, { owner: a, team: a.team, isHealStation: true, automatic: false, x, z, home: { x, z }, hp, ammo: 0, u: null, t: null, g: null,
-      d: { maxHealth: hp, maxAmmo: 0, noAutomaticReload: true, moveSpeedMultiplier: 0 }, healNext: time + u.healInterval, next: Infinity });
+      d: { maxHealth: hp, maxAmmo: 0, noAutomaticReload: true, moveSpeedMultiplier: 0 }, healNext: time + u.healInterval, placedAt: time, next: Infinity });
     emit('stationPlaced', { owner: a, x, z, radius: u.radius });
     return station;
+  }
+  // Ranked guest: make this copy's station match the host's ({ x, z, hp, maxHp }, or null when the host has none).
+  // One placed here less than a second ago is kept, because the host may not have received that ultimate yet.
+  function syncStation(a, state) {
+    let s = stationOf(a);
+    if (s && time - s.placedAt < 1 && (!state || Math.hypot(state.x - s.x, state.z - s.z) > .6)) return;
+    if (!state) { if (s) { actors.splice(actors.indexOf(s), 1); emit('stationDestroyed', { owner: a, x: s.x, z: s.z }); } return; }
+    s ??= placeStation(a, state);
+    s.x = s.home.x = state.x; s.z = s.home.z = state.z; s.hp = state.hp; s.d.maxHealth = state.maxHp;
   }
   function updateStation(s) {
     if (!actors.includes(s.owner)) s.hp = 0;
@@ -1386,7 +1395,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
-  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, equipGun, gunSpeed, get time() { return time; },
+  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, gunSpeed, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
       for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&actors[i].owner===actor)actors.splice(i,1);

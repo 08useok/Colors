@@ -6,6 +6,18 @@ import { attackGuide, ultimateGuide } from '../src/config/aim-guides.js';
 const defs = season9CycleConfig(), U = BROWN.ultimate;
 const make = (options = {}) => { const events = []; const world = createBeta6Combat(defs, { seed: 7, gadgets: true, onEvent: e => events.push(e), ...options }); const still = (id, data) => world.add(id, { automatic: false, next: 0, ...data }); return { world, events, still, run(s) { for (let t = 0; t < s; t += 1 / 60) world.update(1 / 60); } }; };
 
+{ // Ranked guest: the copy follows the host's station, seen from the other side, and keeps a just-placed one for a second.
+  const { packStation, viewSnapshot } = await import('../src/official/ranked-net.js');
+  const host = make(), guest = make(), h = host.still('brown', { team: 'a', charge: U.chargeRequired }), g = guest.still('brown', { team: 'a' });
+  assert(host.world.cast(h, h, { point: { x: 4, z: 2 } })); host.run(.05);
+  const hs = host.world.stationOf(h); host.world.hit(host.still('red', { team: 'b' }), hs, 1200, true);
+  const send = () => { const s = host.world.stationOf(h); return viewSnapshot({ t: 0, f: [], st: s ? [packStation(0, s)] : [] }, true).stations.find(s => s.seat === 0) ?? null; };
+  guest.world.syncStation(g, send()); const gs = guest.world.stationOf(g);
+  assert.deepEqual([gs.x, gs.z].map(v => Math.round(v * 100)), [-hs.x, -hs.z].map(v => Math.round(v * 100))); assert.equal(gs.hp, U.deviceHealth - 1200); assert.equal(gs.d.maxHealth, U.deviceHealth);
+  guest.world.syncStation(g, null); assert(guest.world.stationOf(g), 'kept right after it was placed');
+  guest.run(1.1); host.world.hit(host.still('red', { team: 'b' }), hs, 99999, true); host.run(.05);
+  guest.world.syncStation(g, send()); assert.equal(guest.world.stationOf(g), null); assert(guest.events.some(e => e.type === 'stationDestroyed'));
+}
 { // The gear bounces to the nearest other enemy, three targets at most, each once, and charges once per throw.
   const { world, still, run } = make(), a = still('brown', { team: 'a' });
   const foes = [[6, 0], [6, 3], [6, 6], [6, 9]].map(([x, z]) => still('red', { team: 'b', x, z })), hp = foes.map(f => f.hp);

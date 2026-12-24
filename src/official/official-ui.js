@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=18';
+import * as P from './progression.js?v=19';
 import * as X from './christmas-event.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -13,7 +13,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   const official = () => state.official;
   // Korean display names for the official screens (several characters still carry English names in CHARACTERS).
   const KO_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
-    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬' };
+    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬', brown: '브라운' };
   const name = id => KO_NAMES[id] ?? characters.find(c => c.id === id)?.name ?? id;
   let current = null, rankedPick = null;
   const rerender = () => { onChange(); current?.(); };
@@ -56,17 +56,19 @@ export function createOfficialUi({ state, save, title, content, toast, character
   // Black · White on the public page: 30-win challenge (pick one) and credit sale from 12/8. The test page gives both free.
   const testBuild = !!content.ownerDocument?.documentElement?.hasAttribute('data-official-test');
   const blackWhiteRules = () => !testBuild && P.BLACK_WHITE.every(id => characters.some(c => c.id === id));
-  // Maroon on the public page: locked until 12/29 00:00 KST, then 900 credits. The test page has it free.
-  function maroonHtml() {
+  // New characters on the public page: locked until their release (00:00 KST), then sold for credits. Free on the test page.
+  function newCharactersHtml() {
     if (testBuild) return '';
-    const owned = state.ownedCharacters.includes('maroon'), open = P.maroonReleased(now());
-    const action = owned ? '✓ 보유' : open ? `<button data-official-maroon-buy>크레딧 ${num(P.MAROON_PRICE)}로 해금</button>` : `🔒 12월 29일 00:00 출시 · 크레딧 ${num(P.MAROON_PRICE)}`;
-    return `<h3>신규 캐릭터 · ${name('maroon')}</h3><p>${action}</p>`;
+    return Object.entries(P.NEW_CHARACTERS).map(([id, { price, day }]) => {
+      const owned = state.ownedCharacters.includes(id), open = P.newCharacterReleased(id, now());
+      const action = owned ? '✓ 보유' : open ? `<button data-official-new-buy="${id}">크레딧 ${num(price)}로 해금</button>` : `🔒 ${day} 00:00 출시 · 크레딧 ${num(price)}`;
+      return `<h3>신규 캐릭터 · ${name(id)}</h3><p>${action}</p>`;
+    }).join('');
   }
-  function buyMaroon() {
-    const result = P.buyMaroon(state, now());
-    if (!result.ok) return toast({ credits: `크레딧이 부족합니다 (필요 ${num(result.cost)}).`, locked: '12월 29일 00:00부터 살 수 있습니다.', owned: '이미 보유한 캐릭터입니다.' }[result.reason]);
-    save(); toast(characters.some(c => c.id === 'maroon') ? '마룬 해금!' : '마룬 해금! 새로고침하면 선택할 수 있습니다.'); rerender();
+  function buyNewCharacter(id) {
+    const result = P.buyNewCharacter(state, id, now());
+    if (!result.ok) return toast({ credits: `크레딧이 부족합니다 (필요 ${num(result.cost)}).`, locked: `${P.NEW_CHARACTERS[id]?.day} 00:00부터 살 수 있습니다.`, owned: '이미 보유한 캐릭터입니다.' }[result.reason]);
+    save(); toast(characters.some(c => c.id === id) ? `${name(id)} 해금!` : `${name(id)} 해금! 새로고침하면 선택할 수 있습니다.`); rerender();
   }
   function blackWhiteHtml() {
     if (!blackWhiteRules()) return '';
@@ -101,7 +103,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
         const owned = state.ownedCharacters.includes(step.id), isNext = next?.id === step.id;
         const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
         return `<li class="${owned ? 'owned' : isNext ? 'next' : 'locked'}"><strong>${i + 1}. ${name(step.id)}</strong><span>${action}</span></li>`;
-      }).join('')}</ol>${blackWhiteHtml()}${maroonHtml()}</section>`;
+      }).join('')}</ol>${blackWhiteHtml()}${newCharactersHtml()}</section>`;
   }
   function buyRoad(id) {
     const result = P.buyRoadCharacter(state, id);
@@ -196,7 +198,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   function renderRanked(selected = state.selectedCharacter) {
     current = () => renderRanked(selected); rankedPick = selected;
     const r = official().ranked, rank = P.rankOf(r.points), next = P.RANKS[P.RANKS.indexOf(rank) + 1];
-    const eligible = state.ownedCharacters.filter(id => P.rankedEligible(state, id) && !characters.find(c => c.id === id)?.testOnly);
+    const eligible = state.ownedCharacters.filter(id => P.rankedEligible(state, id) && !characters.find(c => c.id === id)?.rankedLocked);
     const ok = eligible.includes(selected);
     title.textContent = '🏅 경쟁전 · 시즌 ' + P.RANKED_SEASON;
     content.innerHTML = `<section><p><strong>${rank.name}</strong> · ${num(r.points)}점${next ? ` (다음 ${next.name}까지 ${num(next.min - r.points)}점)` : ''} · 최고 ${num(r.best)}점</p>
@@ -215,7 +217,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.dataset.officialRoad) buyRoad(b.dataset.officialRoad);
     else if (b.dataset.officialBwClaim) claimBlackWhite();
     else if (b.dataset.officialBwBuy) buyBlackWhite(b.dataset.officialBwBuy);
-    else if (b.hasAttribute('data-official-maroon-buy')) buyMaroon();
+    else if (b.dataset.officialNewBuy) buyNewCharacter(b.dataset.officialNewBuy);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();
