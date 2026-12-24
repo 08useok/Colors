@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=127";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=128";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=92";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -71,7 +71,7 @@ import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
-import { BROWN, BROWN_STAND_IN } from './config/brown.js?v=1';
+import { BROWN, BROWN_MODEL } from './config/brown.js?v=2';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_STAND_IN } from './config/tan.js?v=1';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
@@ -2101,14 +2101,15 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  if (MAROON_AVAILABLE && characterId === "maroon") {
-    const path = "./assets/3d/" + MAROON_MODEL + "?v=1";
+  const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
+    : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL : null;
+  if (baseModel) {
+    const path = "./assets/3d/" + baseModel + "?v=1";
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  const standIn = BROWN_AVAILABLE && characterId === "brown" ? BROWN_STAND_IN : TAN_AVAILABLE && characterId === "tan" ? TAN_STAND_IN : null;
-  if (standIn) {
-    const path = "./assets/3d/" + standIn.model + "?v=1";
-    return { authoredSkin: true, tint: standIn.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
+  if (TAN_AVAILABLE && characterId === "tan") {
+    const path = "./assets/3d/" + TAN_STAND_IN.model + "?v=1";
+    return { authoredSkin: true, tint: TAN_STAND_IN.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
@@ -2151,7 +2152,7 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
   return { customModelSkin, usesFbxMotion, paths, motionLoader };
 }
 
-// Stand-in models (Brown and Tan until their own models exist): recolour private material copies.
+// Recolour private material copies for the stand-in model.
 function tintStandIn(model, tint) {
   if (tint != null) model.traverse(part => {
     if (!part.isMesh) return;
@@ -2171,7 +2172,7 @@ function loadCharacterMotionSet(characterId, token) {
       player.add(model);
       activeCharacterModel = model;
       activeCharacterMotion = { characterId, skinMotion, scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
-      canvas.dataset.characterModel = characterId === "maroon" && !skinSource.customModelSkin ? "maroon" : `${characterId}:${betaState.selectedSkins[characterId]}`;
+      canvas.dataset.characterModel = ["brown", "maroon"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
     }).catch(error => {
       if (token !== characterLoadToken) return;
       body.visible = true;
@@ -2928,7 +2929,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · 출시 전 시험용(모델은 임시)</p>` : ""}
+      ${["brown", "tan"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · 출시 전 시험용${character.id === "tan" ? "(모델은 임시)" : ""}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}

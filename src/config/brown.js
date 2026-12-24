@@ -1,6 +1,5 @@
 // Brown (정식 시즌 1-3, release 2027-02-02; test page only until then). See specs/characters/brown.md.
-// No Brown model yet: White's rig tinted brown stands in until his own model is made.
-export const BROWN_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0x9a5a22 };
+export const BROWN_MODEL = 'brown/normal/model-motions.glb';
 
 export const BROWN = {
   maxHealth: 8000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.4, attackCooldown: .6,

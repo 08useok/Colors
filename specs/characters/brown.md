@@ -1,6 +1,6 @@
 # 브라운 (Brown)
 
-**상태: 전투 시제품 (2026-12-22, 정식 테스트판 전용).** 출시 예정 2027-02-02(정식 시즌 1-3). 수치는 `src/config/brown.js`, 그림은 `src/visuals/brown-visuals.js`. 3D 모델은 아직 없어 화잇 모델을 갈색으로 칠해 대신 쓴다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
+**상태: 전투 시제품 (2026-12-22, 정식 테스트판 전용).** 출시 예정 2027-02-02(정식 시즌 1-3). 수치는 `src/config/brown.js`, 그림은 `src/visuals/brown-visuals.js`. 정식 테스트판의 기본 모델은 [브라운 GLB](../../assets/3d/brown/normal/model-motions.glb)이며, 대기와 걷기 시작·반복·정지 모션을 포함한다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
 
 ## 역할
 
