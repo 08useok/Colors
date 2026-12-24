@@ -2104,7 +2104,7 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
   const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL : null;
   if (baseModel) {
-    const path = "./assets/3d/" + baseModel + "?v=1";
+    const path = "./assets/3d/" + baseModel + (characterId === "brown" ? "?v=2" : "?v=1");
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   if (TAN_AVAILABLE && characterId === "tan") {
