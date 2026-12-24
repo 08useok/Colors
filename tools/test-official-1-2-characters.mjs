@@ -1,4 +1,4 @@
-// 정식 시즌 1-2 캐릭터 조정: 퍼플 독침 11타일·가시 360도, 옐로 전기구슬 -10%(파워별 100 단위 반올림), 화잇 벌레 추적 무한, 마룬 1600.
+// 정식 시즌 1-2 캐릭터 조정: 퍼플 체력 6000·독침 11타일·가시 360도, 옐로 전기구슬 -10%(파워별 100 단위 반올림), 화잇 벌레 추적 무한, 마룬 1600.
 import assert from 'node:assert/strict';
 import { BETA_CHARACTERS } from '../src/config/beta-characters.js';
 import { BLACK_WHITE_CHARACTERS } from '../src/config/black-white.js';
@@ -13,7 +13,8 @@ const before = make(), after = applyOfficial12Balance(applyOfficial12Balance(mak
 const run = (w, t) => { for (let i = 0; i < Math.round(t * 120); i++) w.update(1 / 120); };
 // Purple
 assert.equal(before.purple.needleRange, 13); assert.equal(after.purple.needleRange, 11);
-assert.deepEqual([after.purple.maxHealth, after.purple.ultimate.damage, after.purple.ultimate.projectileCount], [5000, 5000, 12]);
+assert.equal(before.purple.maxHealth, 5000);
+assert.deepEqual([after.purple.maxHealth, after.purple.ultimate.damage, after.purple.ultimate.projectileCount], [6000, 5000, 12]);
 assert.match(after.purple.ultimate.description, /가시 12발을 사방 360도로 고르게 발사합니다/); assert.match(after.purple.ultimate.descriptionEn, /12 thorns evenly in all directions/);
 const thornYaws = defs => { defs.purple.ultimate.motionWindup = 0; const w = createBeta6Combat(defs, { bounds: 60 }); const a = w.add('purple', { automatic: false, team: 1, charge: 8 }), b = w.add('red', { automatic: false, team: 2, x: 40, hp: 50000 }); assert(w.cast(a, b, { point: { x: .1, z: 0 }, angle: 0 })); for (let i = 0; i < 60 && !w.projectiles.some(p => p.kind === 'purpleThorn'); i++) w.update(1 / 120); return w.projectiles.filter(p => p.kind === 'purpleThorn').slice(0, 12).map(p => (p.yaw + Math.PI * 4) % (Math.PI * 2)).sort((x, y) => x - y); };
 const ring = thornYaws(structuredClone(after)); assert.equal(ring.length, 12);
@@ -30,9 +31,9 @@ assert(bug(before).moved < .1); assert(bug(after).moved > 5);
 assert.match(after.white.basicAttack.description, /거리와 상관없이/); assert.equal(after.white.bugLimit, 6);
 // White's ultimate: exact values; applying twice changes nothing more.
 assert.deepEqual([after.white.ultimate.damage, after.white.ultimate.bugDamage], [6400, 1300]); assert.match(after.white.ultimate.description, /6,400 피해/);
-assert.deepEqual([before.white.bugDamage, after.white.bugDamage], [300, 1000]);
+assert.deepEqual([before.white.bugDamage, after.white.bugDamage], [300, 300]);
 // White's HP and bottle damage.
-assert.deepEqual([before.white.maxHealth, before.white.bottleDamage], [6200, 1400]); assert.deepEqual([after.white.maxHealth, after.white.bottleDamage], [7000, 2700]);
+assert.deepEqual([before.white.maxHealth, before.white.bottleDamage], [6200, 1400]); assert.deepEqual([after.white.maxHealth, after.white.bottleDamage], [6200, 2700]);
 assert.match(after.white.basicAttack.description, /2,700 피해를 주고 흰 벌레/);
 // White's charge: exactly six bottle hits fill the ultimate.
 assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.white.ultimate.chargeRequired, 6);

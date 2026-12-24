@@ -173,10 +173,10 @@ const OFFICIAL_1_2_ULTIMATE_DAMAGE = Object.freeze({
 });
 const round100 = value => Math.round(value / 100) * 100;
 // 1-2 character changes (2026-12-22, values picked by the user):
-//  - Purple: needles 13 → 11 tiles; the ultimate's 12 thorns go out in a full 360° ring instead of the 60° fan.
+//  - Purple: health back to 6000 (the 12.15 cut undone, 2026-12-24); needles 13 → 11 tiles; the ultimate's 12 thorns go out in a full 360° ring instead of the 60° fan.
 //  - Yellow: electric ball −10%, rounded to 100 at every power (2700 → 2400, power 11: 3240 → 2900; electricDamageRound).
-//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP 6200 → 7000,
-//    bottle splash 1400 → 2700, small bug bite 300 → 1000 (2026-12-23).
+//  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP stays 6200 and the small bug bite
+//    stays 300 (both raises dropped on 2026-12-24); bottle splash 1400 → 2700 (2026-12-23).
 //  - Green: only the gadget 비열한 부메랑 changes: no mark, bonus hit or slow any more; the next basic attack (out and
 //    back) deals +100% damage and charges the ultimate 50% more. It sits on the definition (d.gadget), which the engine
 //    prefers over GADGETS.
@@ -186,9 +186,9 @@ const OFFICIAL_1_2_ULTIMATE_VALUES = Object.freeze({ white: { damage: 6400, bugD
 // White skips the shared −20% charge cut: the ultimate stays at exactly six bottle hits.
 const OFFICIAL_1_2_CHARGE_SCALE = Object.freeze({ white: 1 });
 const OFFICIAL_1_2_CHARACTERS = Object.freeze({
-  purple: { needleRange: 11, ultimate: { projectileSpread: 0 } },
+  purple: { maxHealth: 6000, needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
-  white: { bugRange: Infinity, maxHealth: 7000, bottleDamage: 2700, bugDamage: 1000 },
+  white: { bugRange: Infinity, bottleDamage: 2700 },
   green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 12, kind: 'empowerAttack', effect: 'powerThrow', damageBonus: 1, chargeBonus: .5,
     summary: '다음 일반 공격의 피해가 100%, 적중으로 얻는 궁극기 충전량이 50% 늘어납니다. 강화된 공격을 쓸 때까지 머리 위에 표시가 뜹니다.' }) },
 });
