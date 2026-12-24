@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=131";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=132";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -71,7 +71,7 @@ import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
-import { BROWN, BROWN_MODEL } from './config/brown.js?v=3';
+import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=4';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_MODEL } from './config/tan.js?v=2';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
@@ -2112,11 +2112,12 @@ function getCharacterMotionSource(characterId, selectedSkinId = betaState.select
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
+  const brownModel = IS_OFFICIAL_TEST ? BROWN_TEST_MODEL : BROWN_MODEL;
+  const baseModel = BROWN_AVAILABLE && characterId === "brown" ? brownModel
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL : null;
   if (baseModel) {
-    const path = "./assets/3d/" + baseModel + (characterId === "brown" ? "?v=3" : "?v=1");
+    const path = "./assets/3d/" + baseModel + (baseModel === BROWN_MODEL ? "?v=3" : "?v=1");
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
