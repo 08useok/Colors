@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=49";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=126";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=127";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=92";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -473,7 +473,7 @@ const CHARACTERS = [
   // noBots: the public page keeps Maroon out of bot rosters until its bot AI is ready (the test page keeps it).
   ...(MAROON_AVAILABLE ? [{ id: "maroon", name: "마룬", rarity: "hero", price: 0, color: 0x800000, noBots: !IS_OFFICIAL_TEST }] : []),
   ...(BROWN_AVAILABLE ? [{ id: "brown", name: "브라운", rarity: "hero", price: 0, color: 0x653700 }] : []),
-  ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "hero", price: 0, color: 0xc9a06a }] : []),
+  ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -1097,7 +1097,7 @@ function rankedMatchEnded() {
 }
 document.querySelector('[data-panel="records"]').hidden = !IS_BETA8_TEST;
 function updateWallet() { creditValue.textContent = betaState.credits.toLocaleString("ko-KR"); }
-function rarityName(rarity) { return ({ common: "일반", rare: "희귀", epic: "초희귀", hero: "영웅", legendary: "영웅" })[rarity]; }
+function rarityName(rarity) { return ({ common: "일반", rare: "희귀", epic: "초희귀", hero: "영웅", legendary: "영웅", mythic: "신화" })[rarity]; }
 function getSkinName(skin) {
   const lang = localStorage.getItem("skullCreekLang") === "en" ? "en" : "ko";
   return (lang === "en" ? skin.nameEn : null) || LANGS[lang]?.[skin.nameKey] || skin.name;
