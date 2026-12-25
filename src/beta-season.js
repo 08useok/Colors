@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=142";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=143";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -75,7 +75,7 @@ import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=2';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=5';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=6';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
@@ -2993,6 +2993,7 @@ function renderCharacterPoseBar(pose) {
   if (!actions) return;
   actions.innerHTML = pose.heldGun
     ? TAN_GUNS.map((gun, stage) => `<button type="button" data-character-pose-play="gun-${stage}">${gun.name}</button>`).join("")
+      + '<button type="button" data-character-pose-play="upgrade">총기 개조</button>'
     : Object.keys(pose.clips).filter((key) => key !== "idle")
       .map((key) => `<button type="button" data-character-pose-play="${key}">${key === "attack" ? "공격" : "궁극기"}</button>`).join("");
 }
@@ -3134,6 +3135,13 @@ function mountCharacterPose(characterId) {
 
 function playCharacterPose(key) {
   const pose = characterPose;
+  if (pose?.heldGun && key === "upgrade") {
+    const fighter = pose.previewFighter ??= { gunStage: 0 };
+    const overdrive = fighter.gunStage === TAN_GUNS.length - 1;
+    if (!overdrive) fighter.gunStage++;
+    pose.heldGun.changeGun(fighter, overdrive);
+    return;
+  }
   if (pose?.heldGun && key.startsWith("gun-")) {
     pose.previewFighter = { gunStage: Number(key.slice(4)) };
     pose.heldGun.fire(pose.previewFighter, { preview: true });
@@ -8645,12 +8653,13 @@ function tanActor() {
   return actor?.id === "tan" ? actor : null;
 }
 
-function cueTanFire(event) {
-  if (event.type !== 'attack' || event.kind !== 'tan') return;
+function cueTanMotion(event) {
+  if (event.type !== "gunChange" && (event.type !== "attack" || event.kind !== "tan")) return;
   const actor = event.owner;
   const gun = actor.bot ? actor.bot.heldGun : activeCharacterMotion?.heldGun;
-  // The engine emits this before it consumes 시험 사격.
-  gun?.fire(actor);
+  if (event.type === "gunChange") gun?.changeGun(actor, event.overdrive);
+  // Handle attacks before the engine consumes 시험 사격.
+  else gun?.fire(actor);
 }
 // A fallen Tan comes back one gun lower; a surviving one keeps his gun for the next Knockout round.
 const tanStageAfter = (actor, fallen) => actor?.id === "tan" ? { gunStage: Math.max(0, actor.gunStage - (fallen ? 1 : 0)) } : {};
@@ -8746,7 +8755,7 @@ function startBeta6BotCombat(carried = null) {
     },
     bushAt: (x,z)=>activeEventLayout?.bushes.some(r=>insideMapRect(x,z,r)) ?? false,
     onEvent(event) {
-      cueTanFire(event);
+      cueTanMotion(event);
       beta6PendingEvents.push(event);
     }
   });
@@ -9669,7 +9678,7 @@ function syncEnginePractice() {
       breakWallsAt: MAROON_AVAILABLE ? breakMaroonWallsAt : undefined,
       blocked:(x,z,r=.1)=>groundHeightAt(x,z)<-5||getArenaSolids().some(s=>s.top>groundHeightAt(x,z)+.5&&Math.abs(x-s.x)<s.halfW+r&&Math.abs(z-s.z)<s.halfD+r),
       onEvent(event) {
-        cueTanFire(event);
+        cueTanMotion(event);
         if (event.type === 'maroonPunch') drawMaroonPunch(event);
         if (event.type.startsWith("station")) drawBrownEvent(event);
         if (event.type === "gunChange") drawTanEvent(event);
