@@ -266,3 +266,24 @@ footer > a:last-child { color:#fff; font-weight:800; }
 .wiki-edition label { font-weight: 700; }
 .wiki-edition select { max-width: 100%; padding: .55rem .75rem; border: 1px solid #c8cdd5; border-radius: .5rem; background: #fff; color: #192235; font: inherit; }
 .wiki-edition p { margin-bottom: 0; }
+
+.note-lang { margin:0 0 16px; color:var(--muted); font-size:11px; }
+.note-card .note-items { list-style:none; padding:0; display:grid; gap:12px; }
+.note-card .note-items b { color:#171c25; font-size:12px; }
+.note-card .note-items p { margin:3px 0 0; line-height:1.7; }
+.note-card .note-items ul { margin-top:4px; }
+.note-dir { margin-left:4px; font-size:10px; font-weight:800; color:#7a5b12; }
+.note-dir.buff { color:#1d7a46; }
+.note-dir.nerf { color:#b8322f; }
+.history-era { margin:0 0 34px; }
+.history-era > h2 { margin:0 0 16px; font:400 20px/1.2 "Black Han Sans", sans-serif; }
+.history-list { list-style:none; margin:0 0 0 6px; padding:0; border-left:2px solid var(--line); }
+.history-list li { position:relative; padding:0 0 22px 24px; }
+.history-list li::before { content:""; position:absolute; left:-6px; top:5px; width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid var(--muted); box-sizing:border-box; }
+.history-list li.major::before { left:-8px; top:3px; width:14px; height:14px; background:var(--red); border-color:var(--red); }
+.history-list time { color:var(--red); font-size:11px; font-weight:800; }
+.history-list h3 { margin:3px 0 4px; font-size:15px; }
+.history-list p { margin:0; color:#4f5762; font-size:12px; line-height:1.7; }
+.history-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.history-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:11px; font-weight:700; cursor:pointer; }
+.history-chip::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--char); border:1px solid rgba(0,0,0,.25); }

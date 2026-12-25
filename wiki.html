@@ -6,7 +6,7 @@
   <meta name="description" content="COLORS 공식 게임 위키 — 캐릭터, 전투, 맵, 상점, 시즌 정보를 한곳에서 확인하세요.">
   <title>COLORS 위키</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./wiki.css?v=20261128">
+  <link rel="stylesheet" href="./wiki.css?v=20261225">
 </head>
 <body>
   <a class="skip-link" href="#wiki-main">본문으로 건너뛰기</a>
@@ -21,6 +21,7 @@
       <button class="nav-link" data-route="systems" data-t="systems">게임 가이드</button>
       <button class="nav-link" data-route="shop" data-t="shop">상점</button>
           <button class="nav-link" data-route="patches" data-t="patches">패치노트</button>
+      <button class="nav-link" data-route="history" data-t="history">역사</button>
     </nav>
     <div class="header-actions">
       <button id="lang-button" class="icon-button" type="button" aria-label="언어 변경">EN</button>
@@ -44,11 +45,11 @@
         </form>
         <div id="search-results" class="search-results hidden" aria-live="polite"></div>
         <div class="quick-links">
-          <button data-open="char:red">Red</button>
-          <button data-open="char:crimson">Crimson</button>
-          <button data-open="char:azure">Azure</button>
+          <button data-open="char:red">레드</button>
+          <button data-open="char:crimson">크림슨</button>
+          <button data-open="char:azure">애저</button>
           <button data-route="systems" data-t="battleRules">전투 규칙</button>
-          <button data-route="patches">2026.11.12</button>
+          <button data-route="patches" data-t="latestPatch">최근 업데이트</button>
         </div>
       </div>
     </section>
@@ -61,6 +62,7 @@
         <button class="rail-link" data-route="systems"><span>◎</span><span data-t="systems">게임 가이드</span><b>14</b></button>
         <button class="rail-link" data-route="shop"><span>◈</span><span data-t="shop">상점</span><b>7</b></button>
         <button class="rail-link" data-route="patches"><span>▤</span><span data-t="patches">패치노트</span></button>
+        <button class="rail-link" data-route="history"><span>◷</span><span data-t="history">역사</span></button>
         <div class="source-note">
           <span class="live-dot"></span>
           <strong data-t="liveData">게임 데이터 연동</strong>
@@ -83,6 +85,6 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script type="module" src="./src/wiki.js?v=brown-gear"></script>
+  <script type="module" src="./src/wiki.js?v=history-1"></script>
 </body>
 </html>

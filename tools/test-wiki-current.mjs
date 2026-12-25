@@ -24,7 +24,7 @@ for(const edition of Object.keys(WIKI_EDITIONS)) {
 assert.equal(JSON.stringify(BETA_CHARACTERS),before,'wiki must not mutate game definitions');
 let source=fs.readFileSync(new URL('../src/wiki.js',import.meta.url),'utf8');
 source=source.replace(/from (["'])(\.\/[^"']+)\1/g,(_,quote,path)=>'from '+quote+new URL('../src/'+path.slice(2),import.meta.url).href+quote);
-source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,openCharacter,openGuide,search,routeFromPath};';
+source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,renderHistory,openCharacter,openGuide,search,routeFromPath};';
 for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en']) {
  const elements=new Map();
  function element(selector){
@@ -41,7 +41,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  }
  globalThis.history={pushState(a,b,path){assert(path.startsWith('/Colors/wiki/'));if(edition!=='main')assert(path.includes('edition='+edition),'edition preserved in deep links');}};
  const wiki=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+edition+' '+language).toString('base64'));
- for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches']) {
+ for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches','renderHistory']) {
   const html=wiki[name]();assert(!/NaN|undefined/.test(html),edition+' '+language+' '+name);
  }
  const initialPath=location.pathname;
@@ -63,6 +63,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
   const links=[...chain.matchAll(/data-open="char:([a-z]+)"/g)].slice(0,2).map(m=>m[1]);
   assert.deepEqual(links,[before,after],edition+' '+id+' counter neighbours from counter cycle');
  }
+ if(edition==='official'){wiki.openCharacter('purple',false);assert(element('#dialog-content').innerHTML.includes('독침'));assert(element('#dialog-content').innerHTML.includes('2026.12.15'),'patch notes feed the fighter history');}
  for(const guide of ['combat','maps','modes','account','champions','transform','models']) {
   wiki.openGuide(guide,false);assert(element('#dialog-content').innerHTML.length>100);
  }
@@ -70,7 +71,30 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
 }
 for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
- assert(html.includes('../../boot.js?v=brown-gear'),'new character deep link cache version');
+ assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=brown-gear'));
-console.log('PASS: main/beta/official data isolation; 17/18/22 fighters; both languages; five routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=history-1'));
+// 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
+const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
+const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
+const at=day=>Date.parse(day+'T00:00:00+09:00');
+const official=now=>officialCharacters(wikiCharacters('official'),now);
+const s11=official(at('2026-12-29')-1),s12=official(at('2026-12-29')),s13=official(at('2027-01-31'));
+assert.deepEqual([s11.purple.maxHealth,s11.yellow.electricDamage,s11.white.bottleDamage],[5000,2700,1400]);
+assert.deepEqual([s12.purple.maxHealth,s12.yellow.electricDamage,s12.white.bottleDamage,s12.white.ultimate.damage],[6000,2400,2700,6400]);
+assert.match(s12.white.basicAttack.description,/2,700 피해/);
+assert.deepEqual([s12.pink.healCircleDamage,s13.pink.healCircleDamage],[2400,2700]);
+assert.deepEqual(s11.maroon,s12.maroon,'maroon page shows release numbers before the release');
+assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutate game definitions');
+const newest=now=>officialNotes(now)[0].date;
+assert.equal(newest(at('2026-12-29')-1),'2026.12.24');assert.equal(newest(at('2026-12-29')),'2026.12.29');
+assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('자아분열'),'test-page notes stay out of the wiki');
+const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));
+assert(!seen(at('2026-12-28')).includes('maroon'));
+assert.deepEqual(seen(Infinity).sort(),Object.keys(wikiCharacters('official')).sort(),'every fighter debuts once');
+const dates=HISTORY.flatMap(g=>g.events.map(e=>e.date));assert.deepEqual(dates,[...dates].sort());
+// 게임 파일의 ?v=를 올리면 위키도 같은 번호로 불러야 옛 파일이 남지 않는다.
+const game=fs.readFileSync(new URL('../src/beta-season.js',import.meta.url),'utf8');
+for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js',import.meta.url),'utf8').matchAll(/from '\.\.\/([\w/.-]+)\?v=([^']+)'/g))
+ assert(game.includes('./'+name+'?v='+v),'wiki uses the game version of '+name);
+console.log('PASS: main/beta/official data isolation; 17/18/22 fighters; both languages; six routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');

@@ -11,11 +11,25 @@ export const WIKI_EDITIONS={
     "Beta · Season 9 Champions"
   ],
   "official": [
-    "정식 시즌 1 · 테스트판",
-    "Official Season 1 · Test"
+    "정식 시즌 1",
+    "Official Season 1"
   ]
 };
 export const WIKI_NAMES={
+  "red": ["레드", "Red"],
+  "green": ["그린", "Green"],
+  "blue": ["블루", "Blue"],
+  "orange": ["오렌지", "Orange"],
+  "yellow": ["옐로", "Yellow"],
+  "cyan": ["시안", "Cyan"],
+  "purple": ["퍼플", "Purple"],
+  "pink": ["핑크", "Pink"],
+  "crimson": ["크림슨", "Crimson"],
+  "gold": ["골드", "Gold"],
+  "ivory": ["아이보리", "Ivory"],
+  "chartreuse": ["샤르트뢰즈", "Chartreuse"],
+  "mint": ["민트", "Mint"],
+  "azure": ["애저", "Azure"],
   "crystal": [
     "크리스탈",
     "Crystal"

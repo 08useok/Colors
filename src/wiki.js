@@ -1,10 +1,15 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=brown-gear';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-1';
+import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
+import {historyVisible} from './wiki-data/history.js?v=history-1';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261211';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
 const defaultEdition=/\/wiki\/characters\/(?:maroon|brown)(?:\/index\.html|\/)?$/.test(location.pathname)?'official':'main';
 const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:defaultEdition;
-const LIVE_CHARACTERS=wikiCharacters(edition);
+const LIVE_CHARACTERS=edition==='official'?officialCharacters(wikiCharacters(edition)):wikiCharacters(edition);
+// 게임 안 패치 노트 중 지금 공개된 것(최신순)
+const LIVE_NOTES=officialNotes();
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
 const editionPath=path=>edition==='main'?path:`${path}?edition=${edition}`;
 
@@ -24,39 +29,39 @@ function wikiPath() {
 const copy = {
   ko: {
     wiki: "게임 위키", home: "홈", characters: "캐릭터", systems: "게임 가이드", shop: "상점",
-    patches: "패치노트", play: "게임 플레이", official: "OFFICIAL GAME WIKI",
+    patches: "패치노트", history: "역사", historyDesc: "첫 버전부터 지금까지 COLORS가 걸어온 길입니다.", play: "게임 플레이", official: "OFFICIAL GAME WIKI",
     heroTitle: "전장에 들어가기 전,<br><em>모든 색을 알아보세요.</em>",
     heroDesc: "캐릭터 능력치부터 전투 규칙, 맵과 시즌 업데이트까지 COLORS의 모든 정보를 한곳에서 확인하세요.",
     searchPlaceholder: "캐릭터, 스킬, 맵을 검색하세요", battleRules: "전투 규칙", categories: "카테고리",
-    liveData: "베타 데이터 연동", liveDataDesc: "능력치와 일반 공격은 베타 설정 기준입니다.",
+    liveData: "게임 데이터 연동", liveDataDesc: "능력치는 선택한 버전의 파워 1 기준입니다.",
     footer: "이 위키의 수치 정보는 게임 설정을 기준으로 자동 표시됩니다.", backGame: "게임으로 돌아가기 →",
-    allCharacters: "전체 캐릭터", charDesc: "서로 다른 색과 전투 방식을 가진 14명의 파이터를 만나보세요.",
+    allCharacters: "전체 캐릭터", charDesc: "서로 다른 색과 전투 방식을 가진 파이터들을 만나보세요.",
     viewAll: "모두 보기", beginnerGuides: "초보자 가이드", guideDesc: "처음 전장에 들어가기 전에 알아둘 핵심 정보",
-    latestPatch: "최근 업데이트", seasonDesc: "v1.6.0까지의 최신 변경 사항", hp: "체력", damage: "공격", range: "사거리",
+    latestPatch: "최근 업데이트", seasonDesc: "게임에 가장 최근 적용된 변경 사항", hp: "체력", damage: "공격", range: "사거리",
     speed: "이동 속도", cooldown: "공격 간격", reload: "장전", role: "역할", basicAttack: "일반 공격",
     strategy: "초보자 운영 팁", related: "관련 문서", open: "문서 보기", allGuides: "게임 가이드",
     guidePageDesc: "전투 규칙부터 계정 성장까지, 플레이에 필요한 시스템을 익혀보세요.",
     shopTitle: "상점과 수집품", shopDesc: "재화, 캐릭터 성장, 스킨과 꾸미기 아이템 정보를 확인하세요.",
     patchTitle: "패치노트", patchDesc: "COLORS의 시즌별 주요 변경 내역입니다.", free: "무료",
-    matchupNote: "수치는 베타 시즌 6 상성표(궁극기 포함 1대1 시뮬레이션)의 승률이며 실전 승률이 아닙니다. 지형·팀 효과는 제외됩니다.", noResult: "검색 결과가 없습니다.", dataNote: "베타 시즌 게임 코드 기준", guideNote: "공략은 초보자용 추천이며 절대적인 정답은 아닙니다.",
+    matchupNote: "수치는 베타 시즌 6 상성표(궁극기 포함 1대1 시뮬레이션)의 승률이며 실전 승률이 아닙니다. 지형·팀 효과는 제외됩니다.", noResult: "검색 결과가 없습니다.", dataNote: "게임 설정 기준", guideNote: "공략은 초보자용 추천이며 절대적인 정답은 아닙니다.",
   },
   en: {
     wiki: "Game Wiki", home: "Home", characters: "Characters", systems: "Game Guide", shop: "Shop",
-    patches: "Patch Notes", play: "Play Game", official: "OFFICIAL GAME WIKI",
+    patches: "Patch Notes", history: "History", historyDesc: "How COLORS grew from its first version to today.", play: "Play Game", official: "OFFICIAL GAME WIKI",
     heroTitle: "Before entering battle,<br><em>learn every color.</em>",
     heroDesc: "Explore character stats, combat rules, maps, seasons, and everything else in COLORS.",
     searchPlaceholder: "Search characters, skills, and maps", battleRules: "Combat Rules", categories: "Categories",
-    liveData: "Beta game data", liveDataDesc: "Stats and basic attacks use the Beta config.",
+    liveData: "Live game data", liveDataDesc: "Stats are shown at Power 1 for the selected edition.",
     footer: "Numerical information is loaded from the current game configuration.", backGame: "Back to game →",
-    allCharacters: "All Characters", charDesc: "Meet fourteen fighters with distinct colors and combat styles.",
+    allCharacters: "All Characters", charDesc: "Meet fighters with distinct colors and combat styles.",
     viewAll: "View all", beginnerGuides: "Beginner Guides", guideDesc: "Essentials to know before your first battle",
-    latestPatch: "Latest Updates", seasonDesc: "Latest changes through v1.6.0", hp: "HP", damage: "Damage", range: "Range",
+    latestPatch: "Latest Updates", seasonDesc: "The newest changes in the game", hp: "HP", damage: "Damage", range: "Range",
     speed: "Move Speed", cooldown: "Cooldown", reload: "Reload", role: "Role", basicAttack: "Basic Attack",
     strategy: "Beginner Strategy", related: "Related articles", open: "Open article", allGuides: "Game Guide",
     guidePageDesc: "Learn the systems you need, from combat rules to account progression.",
     shopTitle: "Shop & Collections", shopDesc: "Currencies, character progression, skins, and cosmetics.",
     patchTitle: "Patch Notes", patchDesc: "Major changes across COLORS seasons.", free: "Free",
-    matchupNote: "Figures are win rates from the Beta Season 6 matchup table (1v1 simulation with ultimates), not live win rates. Terrain and team effects are excluded.", noResult: "No results found.", dataNote: "Beta Season game config", guideNote: "Tips are beginner recommendations, not absolute rules.",
+    matchupNote: "Figures are win rates from the Beta Season 6 matchup table (1v1 simulation with ultimates), not live win rates. Terrain and team effects are excluded.", noResult: "No results found.", dataNote: "From the game configuration", guideNote: "Tips are beginner recommendations, not absolute rules.",
   },
 };
 
@@ -290,6 +295,17 @@ const characterDetails = {
   },
 };
 
+// 패치 노트에서 이 캐릭터가 바뀐 기록을 뽑아 변천사에 이어 붙인다(오래된 것부터).
+const NAME_ALIASES={yellow:['옐로','옐로우'],white:['화잇','화이트']}; // 노트마다 표기가 다르다
+function noteHistory(id){
+  const names=NAME_ALIASES[id]??[WIKI_NAMES[id]?.[0]];
+  const notes=edition==='main'?MAIN_NOTES:LIVE_NOTES;
+  return notes.flatMap(note=>note.sections.flatMap(section=>section.items
+    .filter(item=>item.scope!=='정식 테스트판'&&item.target?.[0].split(/[\s·]+/).some(word=>names.includes(word)))
+    .map(item=>{const text=i=>item.lines?.length?item.lines.map(line=>line[i]).join(' · '):item.text?.[i];return [note.date,text(0),note.date,text(1)];})
+  )).filter(row=>row[1]).reverse();
+}
+
 // Current descriptions replace stale Season 6 numeric prose; historical tables remain archived.
 for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
   const attack=d.basicAttack??{name:id,description:''};
@@ -299,12 +315,12 @@ for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
     tip:['아래 일반 공격·궁극기 설명과 현재 사거리를 기준으로 거리를 조절하세요.','Use the current attack range and ability descriptions below to manage distance.']};
   const old=characterDetails[id];
   const ultimate=wikiUltimate(d,id);
-  const scope=edition==='main'?'메인 시즌 8':edition==='beta'?'베타 시즌 9':'정식 시즌 1 개발';
+  const scope=edition==='main'?'메인 시즌 8':edition==='beta'?'베타 시즌 9':'정식 시즌 1';
   characterDetails[id]={...old,setting:old?.setting??[`${scope} 코드에 연결된 캐릭터입니다. 추가 설정은 미확인입니다.`,`Available in the selected ${edition} code. Additional lore is unconfirmed.`],
     attack:[attack.description??'',attack.descriptionEn??'The Korean description follows the current game configuration.'],
     strong:['최신 실전 상성 미확인','Current live matchup unconfirmed'],weak:['최신 실전 상성 미확인','Current live matchup unconfirmed'],
     matchup:['이전 시즌 시뮬레이션을 현재 버전 승률로 표시하지 않습니다.','Historical simulations are not presented as current-version win rates.'],
-    history:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch']]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch']]:[...(old?.history??[]),[WIKI_UPDATED,`${scope} 설정 연동`,WIKI_UPDATED,`${edition} configuration synchronized`]],
+    history:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch'],...noteHistory(id)]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch'],...noteHistory(id)]:[...(old?.history??[]).filter(row=>row[0]!=='현재'),...noteHistory(id)],
     other:[ultimate?`${ultimate.name} · ${ultimate.description??''} · 필요 충전 ${ultimate.chargeRequired??d.ultimateChargeRequired??'미확인'}`:'궁극기 정보 미확인',ultimate?`${ultimate.nameEn??ultimate.name} · ${ultimate.descriptionEn??'See the Korean ability description.'} · Charge ${ultimate.chargeRequired??d.ultimateChargeRequired??'unconfirmed'}`:'Ultimate information unconfirmed']};
 }
 
@@ -391,7 +407,6 @@ const legacyPatches = [
 ];
 
 const patches = [
-  ...CURRENT_WIKI_PATCHES,
   { version:"v1.6.0", date:"2026.09.21", title:["베타 시즌 6 업데이트", "Beta Season 6 Update"], items:[
     ["신규 영웅 캐릭터 애저: 서프 대시와 궁극기 빅 웨이브, 프로 서퍼 애저 스킨 출시", "New Hero fighter Azure with Surf Dash, the Big Wave ultimate, and the Pro Surfer Azure skin"],
     ["옐로우 궁극기 전기 회로: 장치를 최대 4개 설치하고 일반 공격으로 맞히면 설치 순서대로 전류가 흐름", "Yellow's Electric Circuit ultimate: place up to four devices and hit one with a basic attack to send current through them in order"],
@@ -483,9 +498,9 @@ const tr = (key) => {
   const current={
     charDesc:lang==='ko'?`선택한 버전의 캐릭터 ${CURRENT_IDS.length}명입니다.`:`${CURRENT_IDS.length} fighters in the selected edition.`,
     liveData:WIKI_EDITIONS[edition][lang==='ko'?0:1],
-    liveDataDesc:lang==='ko'?`${WIKI_UPDATED} ${edition==='main'?'메인 배포 설정':'개발 설정 스냅샷 (게임 배포와 별도)'} 기준 · 체력과 피해는 기본 레벨/파워 기준입니다.`:`${edition==='main'?'Published main configuration':'Development snapshot; game deployment is separate'} as of ${WIKI_UPDATED}; health and damage use base level/power.`,
+    liveDataDesc:edition==='official'?(lang==='ko'?'지금 게임에 적용된 수치입니다. 체력과 피해는 파워 1 기준입니다.':'Numbers currently live in the game. Health and damage are shown at Power 1.')
+      :lang==='ko'?`끝난 시즌의 기록(${WIKI_UPDATED})입니다. 체력과 피해는 기본 레벨 기준입니다.`:`Archived season data (${WIKI_UPDATED}). Health and damage are shown at base level.`,
     dataNote:lang==='ko'?'선택한 게임 버전의 코드 기준':'Selected game edition configuration',
-    seasonDesc:lang==='ko'?`${WIKI_UPDATED} 메인·베타·개발 변경 사항`:`Main, beta and development updates through ${WIKI_UPDATED}`,
     matchupNote:lang==='ko'?'최신 버전의 실전 승률은 미확인입니다. 과거 시뮬레이션 수치와 구분합니다.':'Current live win rates are unconfirmed and distinct from historical simulations.',
   };
   return current[key]??copy[lang][key]??key;
@@ -535,7 +550,7 @@ function applyLanguage() {
   $('[data-route="characters"].rail-link b').textContent=CURRENT_IDS.length;
   $('[data-route="systems"].rail-link b').textContent=guides.length;
   $('[data-route="shop"].rail-link b').textContent=Object.keys(SKINS).length;
-  $('.play-button').href=BASE+(edition==='beta'?'beta-season.html':edition==='official'?'official.html':'index.html');
+  $('.play-button').href=BASE+(edition==='beta'?'beta-season.html':edition==='main'?'main-season8.html':'index.html');
   const target = routeFromPath();
   renderRoute(target.route, false);
   if (target.character && $("#article-dialog").open) openCharacter(target.character, false);
@@ -573,7 +588,8 @@ function renderHome() {
       </section>
       <section class="info-panel dark">
         <h3>${tr("latestPatch")}</h3><p>${tr("seasonDesc")}</p>
-        ${patches.slice(0,3).map(p => `<div class="patch-line"><b>${p.version} · ${loc(p.title)}</b><span>${p.date} · ${loc(p.items[0])}</span></div>`).join("")}
+        ${LIVE_NOTES.slice(0,3).map(n => `<div class="patch-line"><b>${n.date}${n.title ? ` · ${loc(n.title)}` : ""}</b><span>${n.sections.flatMap(sec => sec.items.map(item => loc(item.target))).slice(0,6).join(", ")}</span></div>`).join("")}
+        <button class="guide-link" data-route="patches"><span>▤</span>${tr("viewAll")}</button>
       </section>
     </div>`;
 }
@@ -614,6 +630,22 @@ function renderShop() {
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "재화 안내" : "Currency Guide"}</h3><p>${loc(guides.find(g=>g.id==="currency").body)}</p><button class="guide-link" data-open="guide:currency"><span>◇</span>${tr("open")}</button></section><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 성장" : "Character Progression"}</h3><p>${loc(guides.find(g=>g.id==="account").body)}</p><button class="guide-link" data-open="guide:account"><span>▣</span>${tr("open")}</button></section></div>`;
 }
 
+const NOTE_SECTIONS = { new:["신규","New"], system:["시스템","System"], balance:["밸런스 조정","Balance"], fix:["버그 수정","Bug Fixes"] };
+const NOTE_DIRS = { buff:["▲ 상향","▲ Buff"], nerf:["▼ 하향","▼ Nerf"], adjust:["◆ 조정","◆ Adjusted"], rework:["◆ 리워크","◆ Rework"], new:["★ 신규","★ New"] };
+function noteCard(note) {
+  const heading = [note.version && loc(note.version), note.title && loc(note.title)].filter(Boolean).join(" · ") || note.date;
+  const item = (i) => `<li>${i.target ? `<b>${loc(i.target)}</b>` : ""}${i.dir ? ` <span class="note-dir ${i.dir}">${loc(NOTE_DIRS[i.dir])}</span>` : ""}${i.text ? `<p>${loc(i.text)}</p>` : ""}${i.lines?.length ? `<ul>${i.lines.map(line => `<li>${loc(line)}</li>`).join("")}</ul>` : ""}</li>`;
+  return `<article class="patch-card note-card">${heading === note.date ? "" : `<time>${note.date}</time>`}<h3>${heading}</h3>
+    ${note.sections.map(section => `<h4>${loc(NOTE_SECTIONS[section.key])}</h4><ul class="note-items">${section.items.map(item).join("")}</ul>`).join("")}</article>`;
+}
+
+function renderHistory() {
+  const chip = (id) => `<button class="history-chip" data-open="char:${id}" style="--char:#${(LIVE_CHARACTERS[id].color).toString(16).padStart(6,"0")}">${displayName(id)}</button>`;
+  const event = (e) => `<li class="${e.major ? "major" : ""}"><time>${e.date}</time><h3>${loc(e.title)}</h3><p>${loc(e.text)}</p>${e.chars ? `<div class="history-chips">${e.chars.filter(id => LIVE_CHARACTERS[id]).map(chip).join("")}</div>` : ""}</li>`;
+  return `${sectionHead(tr("history"), tr("historyDesc"), `<button data-route="patches">${tr("patches")} →</button>`)}
+    ${historyVisible().map(group => `<section class="history-era"><h2>${loc(group.era)}</h2><ol class="history-list">${group.events.map(event).join("")}</ol></section>`).join("")}`;
+}
+
 function renderPatches() {
   const patchCard = (p) => `<article class="patch-card">
     <time>${p.date}</time>
@@ -623,16 +655,18 @@ function renderPatches() {
     <ul>${p.items.map(i=>`<li>${loc(i)}</li>`).join("")}</ul>
     <div class="patch-impact"><strong>${lang === "ko" ? "플레이 영향" : "Gameplay impact"}</strong><p>${loc(p.impact)}</p></div>
   </article>`;
-  const archived=patches.filter(patch=>!CURRENT_WIKI_PATCHES.includes(patch));
-  const betaPatches = archived.filter((patch) => Number(patch.version.match(/^v1\.(\d+)/)?.[1] ?? 0) >= 5);
-  const alphaPatches = archived.filter((patch) => !betaPatches.includes(patch));
-  const group = (title, entries, open = false) => `<details class="patch-season-group" ${open ? "open" : ""}>
+  const betaPatches = patches.filter((patch) => Number(patch.version.match(/^v1\.(\d+)/)?.[1] ?? 0) >= 5);
+  const alphaPatches = patches.filter((patch) => !betaPatches.includes(patch));
+  const group = (title, entries, open = false, card = patchCard) => `<details class="patch-season-group" ${open ? "open" : ""}>
     <summary><span class="patch-season-arrow" aria-hidden="true"></span><span><strong>${title}</strong><small>${entries.length}${lang === "ko" ? "개 업데이트" : " updates"}</small></span></summary>
-    <div class="patch-list">${entries.map(patchCard).join("")}</div>
+    <div class="patch-list">${entries.map(card).join("")}</div>
   </details>`;
   return `${sectionHead(tr("patchTitle"), tr("patchDesc"))}
-    ${group(lang === 'ko' ? '최신 변경 · 적용 범위 구분' : 'Current changes · Edition scope',CURRENT_WIKI_PATCHES,true)}
-    ${group(lang === "ko" ? "베타 시즌" : "Beta Seasons", betaPatches, true)}
+    ${lang === "ko" ? "" : `<p class="note-lang">Notes from November 3, 2026 onward are written in Korean only.</p>`}
+    ${group(lang === "ko" ? "정식 시즌 1" : "Official Season 1", LIVE_NOTES.filter(n => n.date >= "2026.11.30"), true, noteCard)}
+    ${group(lang === "ko" ? "베타 시즌 9 · 정식 시즌 준비" : "Beta Season 9 · Road to the Official Season", LIVE_NOTES.filter(n => n.date < "2026.11.30"), false, noteCard)}
+    ${group(lang === "ko" ? "메인 시즌 7~8" : "Main Seasons 7–8", MAIN_NOTES, false, noteCard)}
+    ${group(lang === "ko" ? "베타 시즌 1~6" : "Beta Seasons 1–6", betaPatches)}
     ${group(lang === "ko" ? "알파 시즌" : "Alpha Seasons", alphaPatches)}`;
 }
 
@@ -642,11 +676,12 @@ const routePaths = {
   systems: `${BASE}wiki/guides/`,
   shop: `${BASE}wiki/shop/`,
   patches: `${BASE}wiki/patches/`,
+  history: `${BASE}wiki/history/`,
 };
 
 function renderRoute(nextRoute, updateUrl = true) {
-  route = ["home","characters","systems","shop","patches"].includes(nextRoute) ? nextRoute : "home";
-  const renderers = { home:renderHome, characters:renderCharacters, systems:renderSystems, shop:renderShop, patches:renderPatches };
+  route = ["home","characters","systems","shop","patches","history"].includes(nextRoute) ? nextRoute : "home";
+  const renderers = { home:renderHome, characters:renderCharacters, systems:renderSystems, shop:renderShop, patches:renderPatches, history:renderHistory };
   const selector=`<section class="info-panel wiki-edition"><label for="wiki-edition">${lang==='ko'?'데이터 버전':'Data edition'}</label> <select id="wiki-edition">${Object.entries(WIKI_EDITIONS).map(([id,label])=>`<option value="${id}" ${id===edition?'selected':''}>${loc(label)}</option>`).join('')}</select><p>${tr('liveDataDesc')} ${lang==='ko'?'버전별 캐릭터와 시스템을 구분해서 표시합니다.':'Rosters and systems are shown separately for each edition.'}</p></section>`;
   $("#page-content").innerHTML = selector+renderers[route]();
   $$("[data-route]").forEach((el) => el.classList.toggle("active", el.dataset.route === route));
@@ -657,9 +692,12 @@ function renderRoute(nextRoute, updateUrl = true) {
     systems: `${tr("systems")} | COLORS 위키`,
     shop: `${tr("shop")} | COLORS 위키`,
     patches: `${tr("patches")} | COLORS 위키`,
+    history: `${tr("history")} | COLORS 위키`,
   };
   document.title = titles[route];
 }
+
+const gadgetDay = (id) => new Date(gadgetOpensAt(id)).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { timeZone:"Asia/Seoul", month:"long", day:"numeric" });
 
 function openCharacter(id, updateUrl = true) {
   const stats = wikiStats(id);
@@ -672,7 +710,7 @@ function openCharacter(id, updateUrl = true) {
   const rows = [
     [tr("hp"), fmt(stats.maxHealth)], [tr("role"), loc(meta.role)], [tr("basicAttack"), loc(meta.attack)],
     [tr("damage"), fmt(attackStats.damage)], [tr("range"), attackStats.range], [tr("cooldown"), `${stats.attackCooldown}s`],
-    [tr("reload"), `${stats.reloadDuration}s`], [tr("speed"), `${moveSpeedLabel(stats.moveSpeedMultiplier)} · ${stats.moveSpeedMultiplier}×`],
+    [tr("reload"), Number.isFinite(stats.reloadDuration) ? `${stats.reloadDuration}s` : lang === "ko" ? "자동 재장전 없음" : "No auto reload"], [tr("speed"), `${moveSpeedLabel(stats.moveSpeedMultiplier)} · ${stats.moveSpeedMultiplier}×`],
   ];
   const historyRows = detail.history.map((entry) => {
     const offset = lang === "ko" ? 0 : 2;
@@ -692,7 +730,7 @@ function openCharacter(id, updateUrl = true) {
       <section class="character-section" id="char-section-3"><h3><span>3</span>${labels[2]}</h3>
         <div class="headline-stats">
           <div><small>${tr("hp")}</small><strong>${fmt(stats.maxHealth)}</strong><span>${lang === "ko" ? "기본 최대 체력" : "Base maximum health"}</span></div>
-          <div><small>${tr("speed")}</small><strong>${moveSpeedLabel(stats.moveSpeedMultiplier)}</strong><span>${stats.moveSpeedMultiplier}× · ${lang === "ko" ? "베타 이동 배율" : "Beta movement multiplier"}</span></div>
+          <div><small>${tr("speed")}</small><strong>${moveSpeedLabel(stats.moveSpeedMultiplier)}</strong><span>${stats.moveSpeedMultiplier}× · ${lang === "ko" ? "이동 배율" : "movement multiplier"}</span></div>
         </div>
         <table class="stat-table"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>
       </section>
@@ -720,7 +758,7 @@ function openCharacter(id, updateUrl = true) {
       </section>
 
       <section class="character-section" id="char-section-8"><h3><span>8</span>${labels[7]}</h3><p>${loc(detail.other)}</p>
-        ${gadget ? `<p><strong>${lang === "ko" ? "가젯" : "Gadget"} · ${loc([gadget.name, gadget.nameEn ?? gadget.name])}</strong><br>${loc([gadget.summary, gadget.summaryEn ?? gadget.summary])} ${lang === "ko" ? `재사용 대기시간 ${gadget.cooldown}초.` : `Cooldown: ${gadget.cooldown} seconds.`}</p>` : ""}
+        ${gadget ? `<p><strong>${lang === "ko" ? "가젯" : "Gadget"} · ${loc([gadget.name, gadget.nameEn ?? gadget.name])}</strong><br>${loc([gadget.summary, gadget.summaryEn ?? gadget.summary])} ${lang === "ko" ? `재사용 대기시간 ${gadget.cooldown}초.` : `Cooldown: ${gadget.cooldown} seconds.`}${gadgetOpensAt(id) > Date.now() ? ` ${lang === "ko" ? `${gadgetDay(id)}에 공개됩니다.` : `Opens ${gadgetDay(id)}.`}` : ""}</p>` : ""}
         <p><button class="guide-link" data-dialog-open="guide:combat"><span>⚔</span>${loc(guides.find((guide) => guide.id === "combat").title)}</button></p>
       </section>
     </div>`;
@@ -762,6 +800,7 @@ function routeFromPath() {
   if (path.startsWith("/wiki/guides")) return { route: "systems" };
   if (path.startsWith("/wiki/shop")) return { route: "shop" };
   if (path.startsWith("/wiki/patches")) return { route: "patches" };
+  if (path.startsWith("/wiki/history")) return { route: "history" };
   return { route: "home" };
 }
 
