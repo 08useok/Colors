@@ -16,7 +16,7 @@ const FIRE_POSES = [
   { grip: [.05, -.114, .122], lean: .18, turn: -.04, lift: .14, kick: .017, settle: .14 },
   { grip: [.037, -.15, .025], lean: .02, turn: .12, lift: .52, kick: .061, settle: .48 },
   { grip: [.009, -.093, .058], lean: .21, turn: .18, lift: .17, kick: .027, settle: .27 },
-  { grip: [.009, -.204, .083], support: [.079, .064, .125], lean: .25, turn: -.14, lift: .065, kick: .014, settle: .16 },
+  { grip: [.009, -.204, .083], support: [.079, .064, .125], carryPitch: .27, lean: .25, turn: -.14, lift: .065, kick: .014, settle: .16 },
 ];
 
 function createFirePose(model, hand) {
@@ -142,7 +142,7 @@ export function attachTanGuns(model, templates) {
   hand.add(holder);
   const facing = new THREE.Quaternion(), wrist = new THREE.Quaternion(), tilt = new THREE.Quaternion(), side = new THREE.Vector3(1, 0, 0);
   const pose = createFirePose(model, hand);
-  let pitch = REST_PITCH, shown = -1, burst = null, weight = 0, rotorSpeed = 0;
+  let pitch = REST_PITCH, shown = -1, burst = null, weight = 0, carryWeight = 0, rotorSpeed = 0;
   function show(stage) {
     if (stage === shown) return;
     shown = stage;
@@ -184,8 +184,13 @@ export function attachTanGuns(model, templates) {
       }
       weight += (targetWeight - weight) * (1 - Math.exp(-dt * (targetWeight > weight ? 48 : 27)));
       if (targetWeight === 0 && weight < .01) burst = null;
-      pitch += ((REST_PITCH * (1 - weight) - recoil * profile.lift * weight) - pitch) * Math.min(1, dt * 38);
-      if (weight > .01) pose?.apply(profile, weight, recoil, pitch);
+      // The minigun's support hand stays on the gun through idle, walking
+      // and walk-stop. Only aim and recoil depend on the firing envelope.
+      carryWeight = profile.support && !(actor?.hp <= 0) ? Math.min(.94, carryWeight + dt * 9) : 0;
+      const poseWeight = weight + carryWeight * (1 - weight);
+      const targetPitch = (profile.carryPitch ?? REST_PITCH) * (1 - weight) - recoil * profile.lift * weight;
+      pitch += (targetPitch - pitch) * Math.min(1, dt * 38);
+      if (poseWeight > .01) pose?.apply(profile, poseWeight, recoil, pitch);
       model.getWorldQuaternion(facing);
       hand.getWorldQuaternion(wrist);
       holder.quaternion.copy(wrist.invert().multiply(facing).multiply(tilt.setFromAxisAngle(side, pitch)));
