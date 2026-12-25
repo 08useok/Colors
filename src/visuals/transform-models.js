@@ -1,17 +1,18 @@
 import { modelUrl } from './model-quality.js?v=1';
 
-const FORM_IDS = new Set(['orange', 'chartreuse']);
 const MOTIONS = ['Idle', 'Walk', 'Attack', 'Ultimate'];
 
-export function createTransformModels({ THREE, loader, clone }) {
+export function createTransformModels({ THREE, loader, clone, enableCrimson = false }) {
+  const formIds = new Set(['orange', 'chartreuse']);
+  if (enableCrimson) formIds.add('crimson');
   const assets = new Map();
   const forms = new Map();
 
   function preload(id) {
-    if (!FORM_IDS.has(id) || assets.has(id)) return;
+    if (!formIds.has(id) || assets.has(id)) return;
     const entry = {};
     assets.set(id, entry);
-    loader.loadAsync(modelUrl(`./assets/3d/${id}/transform/motions.glb?v=2`)).then(asset => {
+    loader.loadAsync(modelUrl(`./assets/3d/${id}/transform/motions.glb?v=${id === 'crimson' ? 1 : 2}`)).then(asset => {
       if (!MOTIONS.every(name => asset.animations.some(clip => clip.name === name))) {
         throw new Error('Transform model is missing motion clips');
       }
@@ -34,7 +35,7 @@ export function createTransformModels({ THREE, loader, clone }) {
   }
 
   function cue(actor, name, time) {
-    if (!FORM_IDS.has(actor.id) || time >= actor.transformUntil) return;
+    if (!formIds.has(actor.id) || time >= actor.transformUntil) return;
     if (!forms.has(actor)) forms.set(actor, { hidden: new Map() });
     forms.get(actor).cue = { name, time };
   }
@@ -42,7 +43,7 @@ export function createTransformModels({ THREE, loader, clone }) {
   function update(world, dt, resolve) {
     const active = new Set();
     for (const actor of world.actors) {
-      if (!FORM_IDS.has(actor.id) || actor.hp <= 0 || world.time >= actor.transformUntil) continue;
+      if (!formIds.has(actor.id) || actor.hp <= 0 || world.time >= actor.transformUntil) continue;
       const target = resolve(actor);
       if (!target) continue;
       active.add(actor);
