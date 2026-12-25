@@ -48,6 +48,8 @@ export function createSalmonCombat(h) {
     const targets=h.actors.filter(b=>b.hp>0&&enemy(a,b)&&dist(f,b)<=a.d.impactRadius+1e-9&&clearLine(f,b));
     const chosen=targets.filter(canCapture).sort((b,c)=>dist(f,b)-dist(f,c)||b.key-c.key)[0];
     for(const b of targets)h.hit(a,b,a.d.splashDamage+(b===chosen?a.d.directDamage:0));
+    // A split Crimson on Salmon's own team takes the splash, but is never caught.
+    for(const b of [...h.actors])if(h.friendlyFire?.(a,b)&&b.hp>0&&dist(f,b)<=a.d.impactRadius+1e-9&&clearLine(f,b))h.hit(a,b,a.d.splashDamage);
     if(chosen){a.ammo=Math.min(a.d.maxAmmo,a.ammo+1);a.charge=Math.min(20,a.charge+4);if(chosen.hp>0)capture(a,chosen);h.emit('salmonReward',{owner:a,target:chosen});}
     else floats.push({...f,key:h.key(),owner:a,kind:'salmonFloat'});
   }

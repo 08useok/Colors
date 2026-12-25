@@ -49,8 +49,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=144";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=145";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=94";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -66,6 +66,7 @@ import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } f
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=3";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
+import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=1";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
@@ -114,6 +115,8 @@ const BROWN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterR
 const rankedLocked = id => !newCharacterReleased(id) && !(id !== "tan" && ["localhost", "127.0.0.1"].includes(location.hostname));
 // Tan (정식 시즌 1-3, 2027-02-23): combat prototype, test page only.
 const TAN_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+// 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
+if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
 const BETA_SEASON_ID = ["beta5", "beta6", "beta7", "beta8"].includes(requestedBetaSeason) ? requestedBetaSeason : "beta8";
@@ -906,7 +909,8 @@ function officialActorData(player = false, id = betaState.selectedCharacter) {
   if (IS_OFFICIAL_TEST && ["maroon", "brown", "tan"].includes(id)) return data;
   if ((level < GADGET_POWER && !gadgetEarly(id)) || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, id))
     || (!goldRushState.ranked && !gadgetReleased(id, Date.now(), IS_OFFICIAL_TEST))) data.g = null;
-  if (level < TRANSFORM_POWER) data.t = null;
+  // The split transform stays out of ranked: public players do not have it and snapshots carry only total health.
+  if (level < TRANSFORM_POWER || (id === "crimson" && goldRushState.ranked)) data.t = null;
   return data;
 }
 function startOfficialRanked(mode, id) {
@@ -7937,9 +7941,9 @@ function createHealthNumberLabel(width = 128) {
   return mesh;
 }
 
-function updateHealthNumberLabel(label, health, maxHealth) {
+function updateHealthNumberLabel(label, health, maxHealth, separator = "/") {
   if (!label) return;
-  const text = `${Math.max(0, Math.ceil(health))}/${Math.round(maxHealth)}`;
+  const text = `${Math.max(0, Math.ceil(health))}${separator}${Math.round(maxHealth)}`;
   if (label.userData.lastText === text) return;
   label.userData.lastText = text;
   const { ctx, canvas, texture } = label.userData;
@@ -8019,6 +8023,7 @@ function createGoldRushHealthBar(height = 3.15, numberWidth = 128) {
   const mintIceIndicator = createMintIceIndicator();
   group.add(background, fill, label, mintIceIndicator);
   group.userData.fill = fill;
+  group.userData.background = background;
   group.userData.label = label;
   group.userData.mintIceIndicator = mintIceIndicator;
   group.userData.materials = [backgroundMaterial, fillMaterial, label.material, mintIceIndicator.material];
@@ -8031,7 +8036,39 @@ function updateGoldRushHealthBar(bar, health, maxHealth) {
   const fill = bar.userData.fill;
   fill.scale.x = ratio;
   fill.position.x = (-1.31 * (1 - ratio)) * 0.5;
-  updateHealthNumberLabel(bar.userData.label, health, maxHealth);
+  updateSplitHealthBar(bar);
+  const split = bar.userData.split;
+  if (split?.enemy > 0) updateHealthNumberLabel(bar.userData.label, split.ally, Math.ceil(split.enemy), " | ");
+  else updateHealthNumberLabel(bar.userData.label, health, maxHealth);
+}
+
+// 크림슨 「자아분열」: 위 줄은 아군 측(파랑), 아래 줄은 적군 측(빨강).
+// 적군 측이 0이 되면 파란 줄만 남고 테두리가 금색으로 바뀐다(적의 공격에 무적).
+function updateSplitHealthBar(bar) {
+  const { split, fill, background } = bar.userData;
+  let rows = bar.userData.splitRows;
+  fill.visible = !split;
+  if (!split) {
+    if (rows) { for (const row of rows) row.visible = false; background.material.color.setHex(0x2d1a11); }
+    return;
+  }
+  if (!rows) {
+    rows = bar.userData.splitRows = [0x3f9bff, 0xff4b45].map(color => {
+      const row = new THREE.Mesh(new THREE.PlaneGeometry(1.31, 0.125), new THREE.MeshBasicMaterial({ color }));
+      row.position.z = 0.002; row.renderOrder = 31; bar.add(row);
+      bar.userData.materials?.push(row.material); bar.userData.geometries?.push(row.geometry);
+      return row;
+    });
+  }
+  const immune = split.enemy <= 0;
+  [split.ally, split.enemy].forEach((value, index) => {
+    const row = rows[index], ratio = THREE.MathUtils.clamp(value / split.max, 0, 1);
+    row.visible = ratio > 0;
+    row.scale.set(Math.max(ratio, 1e-3), immune ? 2.08 : 1, 1);
+    row.position.x = -1.31 * (1 - ratio) * 0.5;
+    row.position.y = immune ? 0 : index ? -0.0675 : 0.0675;
+  });
+  background.material.color.setHex(immune ? 0xffc52e : 0x2d1a11);
 }
 
 const playerGoldRushHealthBar = createGoldRushHealthBar(3.2);
@@ -8088,6 +8125,8 @@ function clearBeta6RoundCombat() {
   for (const owner of [goldRushState, ...goldRushBots]) if (owner.transformBaseMax) {
     owner.maxHealth = owner.transformBaseMax; owner.health = Math.min(owner.health, owner.maxHealth); owner.transformBaseMax = 0;
   }
+  beta6SplitHealth(goldRushState, null);
+  for (const bot of goldRushBots) beta6SplitHealth(bot, null, bot.mesh);
   betaAttackGeneration++;
   betaPracticeUltimatePending = null;
   restoreModelAttackPose();
@@ -8519,10 +8558,18 @@ function processBeta6CombatEvent(event) {
         createGroundPulse(event.radius??1.2,event.type==='shadowTeleport'?0x555566:0xdaffff,new THREE.Vector3(p.x,groundHeightAt(p.x,p.z)+.05,p.z));
       }
       if (event.type === "transform") {
+        const splitOwner = event.owner === beta6PlayerActor ? goldRushState : event.owner.bot;
+        if (event.owner.split && splitOwner) beta6SplitHealth(splitOwner, event.owner, event.owner.bot?.mesh, event.hp);
         const position = beta6ActorPosition(event.owner);
         if (position) createGroundPulse(1.8, betaTransformUi().effectColor, position);
         if (event.owner === beta6PlayerActor) showToast(`변신! ${event.owner.t.name}`);
         canvas.dataset.lastTransform = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}`;
+      }
+      if (event.type === "splitBreak") {
+        const position = beta6ActorPosition(event.target);
+        if (position) { createGroundPulse(1.6, 0xff4b45, position); createGroundPulse(2.4, 0xffc52e, position); }
+        if (event.target === beta6PlayerActor) showToast("적군 측 체력 소진! 적의 공격에 무적입니다");
+        canvas.dataset.lastSplitBreak = event.target === beta6PlayerActor ? "player" : `bot-${event.target.bot?.id}`;
       }
       if (event.type === "angelExecute") {
         const position = beta6ActorPosition(event.target);
@@ -8606,9 +8653,23 @@ function updateLobbyTransform(dt) {
 }
 // Transform health on the page side: the page owns fighters' health, so the +20% health
 // (with a matching max) is added here while transformed and removed when it ends.
+// A split Crimson: the page follows the engine's halves. `health` is the total right after the split.
+function beta6SplitHealth(owner, actor, mesh, health = actor?.hp) {
+  const split = (!owner.dead && actor?.split) || null;
+  const bar = owner === goldRushState ? playerGoldRushHealthBar : owner.healthBar;
+  if (split) {
+    if (!owner.splitBaseMax) { owner.splitBaseMax = owner.maxHealth; owner.health = health; }
+    owner.maxHealth = actor.d.maxHealth;
+  } else if (owner.splitBaseMax) {
+    owner.maxHealth = owner.splitBaseMax; owner.health = Math.min(owner.health, owner.maxHealth); owner.splitBaseMax = 0;
+  } else return;
+  if (bar) { bar.userData.split = split; updateGoldRushHealthBar(bar, owner.health, owner.maxHealth); }
+  if (mesh) { mesh.userData.maxHealth = owner.maxHealth; mesh.userData.health = owner.health; }
+}
 function beta6TransformHealth(owner, actor, mesh) {
   if (!owner) return;
-  const on = !!actor?.t && !!beta6Combat && beta6Combat.time < actor.transformUntil && !owner.dead;
+  beta6SplitHealth(owner, actor, mesh);
+  const on = !!actor?.t && !actor.t.splitHealth && !!beta6Combat && beta6Combat.time < actor.transformUntil && !owner.dead;
   if (on && !owner.transformBaseMax) {
     owner.transformBaseMax = owner.maxHealth;
     owner.maxHealth = owner.transformBaseMax * (1 + TRANSFORM_STATS.healthBonus);
@@ -8887,6 +8948,12 @@ function updateBeta6AnalysisVisuals(world, dt) {
 function updateBeta6BotCombat(dt) {
   if (!beta6Combat || !beta6PlayerActor) return;
   const world = beta6Combat;
+  // Hits landed between frames (player attacks) must reach the page before its totals are copied back,
+  // or a split Crimson's two halves would be mixed up.
+  if (beta6PendingEvents.length && world.actors.some(actor => actor.split)) {
+    for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) return; processBeta6CombatEvent(event); }
+    if (!beta6PlayerActor) return;
+  }
   if (beta6PlayerActor.hp <= 0 && !goldRushState.dead && goldRushState.health > 0) {
     // Every character keeps its ultimate charge through death and respawn.
     const { charge, transformCharge } = beta6PlayerActor, gun = tanStageAfter(beta6PlayerActor, true);
@@ -9380,7 +9447,10 @@ function updateGoldRushCombatHud() {
   const healthRatio = THREE.MathUtils.clamp(goldRushState.health / Math.max(1, goldRushState.maxHealth), 0, 1);
   goldRushHealthFill.style.width = `${healthRatio * 100}%`;
   goldRushHealthValue.textContent = String(Math.ceil(goldRushState.health));
-  goldRushHealthEl.textContent = `${Math.ceil(goldRushState.health)} / ${goldRushState.maxHealth}`;
+  const split = beta6PlayerActor?.split;
+  goldRushHealthEl.textContent = split && !goldRushState.dead
+    ? `아군 측 ${Math.ceil(split.ally)} · 적군 측 ${split.enemy > 0 ? Math.ceil(split.enemy) : "무적"}`
+    : `${Math.ceil(goldRushState.health)} / ${goldRushState.maxHealth}`;
   const reloadProgress = goldRushState.ammo >= goldRushState.maxAmmo
     ? 1
     : THREE.MathUtils.clamp(goldRushState.reloadTimer / goldRushState.reloadDuration, 0, 1);

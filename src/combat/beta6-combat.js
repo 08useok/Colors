@@ -1,4 +1,4 @@
-import { createSalmonCombat } from "./salmon-combat.js?v=6";
+import { createSalmonCombat } from "./salmon-combat.js?v=7";
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
@@ -19,6 +19,26 @@ export function createBeta6Combat(definitions, options = {}) {
   const emit = (type, data) => options.onEvent?.({ type, time, ...data });
   const enemies = (a, b) => a !== b && a.owner !== b && b.owner !== a && !(a.owner && a.owner === b.owner) && (a.team == null || b.team !== a.team);
   const alive = a => a.hp > 0;
+  // Crimson 자아분열 (t.splitHealth): a.split = { ally, enemy, max, base }. Enemies only damage the enemy half and
+  // teammates only the ally half; a.hp stays the sum. Enemy half gone: immune to enemies. Ally half gone: down.
+  const friendlyFire = (a, b) => !!b.split && a !== b && a.team != null && a.team === b.team && a.owner !== b && b.owner !== a;
+  const canHit = (a, b) => enemies(a, b) || friendlyFire(a, b);
+  const splitImmune = b => !!b.split && b.split.enemy <= 0;
+  function breakSplit(a) { a.split.enemy = 0; a.d = { ...a.d, maxHealth: a.split.max }; emit('splitBreak', { target: a }); }
+  function startSplit(a) {
+    const max = a.t.splitHealth * (a.powerMultiplier || 1), half = max * Math.min(1, a.hp / a.d.maxHealth);
+    a.split = { ally: half, enemy: half, max, base: a.d };
+    a.d = { ...a.d, maxHealth: max * 2 }; a.hp = half * 2;
+  }
+  function endSplit(a) { if (a.split) { a.d = a.split.base; a.split = null; } }
+  // Health changed outside hit(): heals fill the ally half first (a broken enemy half stays broken);
+  // map damage (poison) takes the enemy half first.
+  function settleSplit(a) {
+    const s = a.split; if (!s || !alive(a)) return;
+    let gap = a.hp - s.ally - s.enemy; if (Math.abs(gap) < 1e-6) return;
+    if (gap > 0) { const add = Math.min(gap, s.max - s.ally); s.ally += add; if (s.enemy > 0) s.enemy = Math.min(s.max, s.enemy + gap - add); }
+    else { const had = s.enemy > 0, cut = Math.min(-gap, s.enemy); s.enemy -= cut; s.ally += gap + cut; if (had && s.enemy <= 1e-6) breakSplit(a); }
+  }
   const hidden = (a,observer) => time >= a.revealedUntil && ((a.id === 'black' && !a.isWhiteBug && observer && distance(a,observer)>3) || (time < a.hiddenUntil && distance(a, a.bush || a) <= (a.u?.radius ?? 0)) || (observer && options.bushAt?.(a.x,a.z) && distance(a,observer)>3));
   const blocked = (x, z, radius = .55) => options.blocked?.(x, z, radius) ?? false;
   // Projectiles and lines of sight: water stops walking but not shots, so the page may pass a looser check.
@@ -119,8 +139,9 @@ export function createBeta6Combat(definitions, options = {}) {
     if (!t || !alive(a) || a.isSalmonDevice || a.transformCharge < 1 || transformed(a) || time < a.lockUntil || time < a.frozenUntil) return false;
     if (t.needsUltimate && (!a.u || a.charge < a.u.chargeRequired)) return false;
     a.transformCharge = 0; a.transformUntil = time + t.duration;
-    a.transformBonusHp = a.d.maxHealth * TRANSFORM_STATS.healthBonus; a.hp += a.transformBonusHp;
-    emit('transform', { owner: a, until: a.transformUntil });
+    if (t.splitHealth) { if (!a.split) startSplit(a); }
+    else { a.transformBonusHp = a.d.maxHealth * TRANSFORM_STATS.healthBonus; a.hp += a.transformBonusHp; }
+    emit('transform', { owner: a, until: a.transformUntil, hp: a.hp });
     return true;
   }
   // Gadget (가젯): one per character, used on a cooldown with no per-match limit (options.gadgets).
@@ -239,7 +260,9 @@ export function createBeta6Combat(definitions, options = {}) {
   // throughAirborne: effects that were already running before an airborne invulnerability (poison ticks) keep applying.
   function hit(a, b, damage, basic = false, award = 1, ultimate = false, bypassGuard = false, throughAirborne = false) {
     const airOnly = throughAirborne && b.invulnerableUntil <= (b.airInvulnerableUntil ?? -Infinity) + 1e-9;
-    if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !enemies(a, b)) return 0;
+    if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !canHit(a, b)) return 0;
+    const friend = friendlyFire(a, b), split = b.split;
+    if (split) { settleSplit(b); if (!friend && split.enemy <= 0) return 0; }
     if (a.t && transformed(a)) damage *= 1 + TRANSFORM_STATS.damageBonus;
     if (a.powerMultiplier) damage *= a.powerMultiplier;
     let incoming = mitigateDamage(b, damage, bypassGuard);
@@ -248,11 +271,14 @@ export function createBeta6Combat(definitions, options = {}) {
       const absorbed = Math.min(b.gadgetShield, incoming); b.gadgetShield -= absorbed; incoming -= absorbed;
       emit('gadgetShieldHit', { owner: b, target: b, amount: absorbed });
     }
-    const dealt = Math.min(b.hp, incoming);
+    let dealt = Math.min(split ? (friend ? split.ally : split.enemy) : b.hp, incoming);
+    if (split && friend) { split.ally -= dealt; if (split.ally <= 1e-6) dealt = b.hp; }
+    else if (split) split.enemy -= dealt;
     b.hp -= dealt; a.combatAt = b.combatAt = time;
     b.revealedUntil = a.revealedUntil = time + 3;
     emit('damage', { owner: a, target: b, amount: dealt });
-    if (basic && dealt > 0 && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
+    if (split && !friend && split.enemy <= 1e-6) breakSplit(b);
+    if (basic && dealt > 0 && !friend && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
     if (dealt > 0 && b.d.ultimateChargeOnHit) charge(b, b.d.ultimateChargeOnHit);
     if (!alive(b)) { b.pushField = null; b.gadgetShield = 0; b.gadgetParryUntil = 0; }
     // Encore: an ally who falls during the effect returns where it fell after a short delay.
@@ -262,6 +288,7 @@ export function createBeta6Combat(definitions, options = {}) {
   }
   function revive(a, owner) {
     if (options.allowRevives === false) return;
+    endSplit(a);
     a.hp = a.d.maxHealth * owner.u.reviveHealthRatio; a.encoreUntil = 0; a.encoreReviveAt = 0; a.encoreReviveOwner = null;
     a.invulnerableUntil = time + owner.u.invulnerabilityDuration;
     // Salmon's floats vanish when it falls and it never reloads on its own; a revive refills ammo like a respawn.
@@ -278,7 +305,7 @@ export function createBeta6Combat(definitions, options = {}) {
   // Raspberry bind: stops movement, dashes, jumps and teleports; attacks and in-place ultimates stay usable.
   // Re-binding keeps the later end time. Knockback still moves a bound actor.
   function root(b, duration, by) {
-    if (!alive(b) || time < (b.invulnerableUntil ?? 0)) return;
+    if (!alive(b) || time < (b.invulnerableUntil ?? 0) || (by && friendlyFire(by, b))) return;
     b.rootUntil = Math.max(b.rootUntil ?? 0, time + duration);
     if (b.dash) b.dash = null;
     emit('root', { target: b, until: b.rootUntil });
@@ -351,6 +378,7 @@ export function createBeta6Combat(definitions, options = {}) {
     }
   }
   function knock(a, yaw, amount, by, stopAtWalls = false) {
+    if (by && friendlyFire(by, a)) return;
     control(a, by);
     const applied = amount * (1 - clamp(a.d.knockbackResistance ?? 0, 0, 1));
     const displace = stopAtWalls ? travel : move;
@@ -390,7 +418,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const u = a.u;
     if (u.projectileCount) {
       const burstChargeHits = new Set();
-      for (const b of actors) if (enemies(a, b) && distance(position, b) <= u.radius) {
+      for (const b of actors) if (canHit(a, b) && distance(position, b) <= u.radius) {
         hit(a, b, u.damage, true, u.rechargePerHit ?? 1, true);
       }
       for (let i = 0; i < u.projectileCount; i++) {
@@ -410,7 +438,7 @@ export function createBeta6Combat(definitions, options = {}) {
         && ['fragrance', 'lock'].includes(zone.kind));
   }
   // `once` (a Set) limits a multi-impact cast to one hit per target.
-  function area(a, center, radius, damage, basic = false, award = 1, ultimate = false, once = null) { for (const b of actors) if (enemies(a, b) && distance(center, b) <= radius && !once?.has(b.key)) { once?.add(b.key); hit(a, b, damage, basic, award, ultimate); } }
+  function area(a, center, radius, damage, basic = false, award = 1, ultimate = false, once = null) { for (const b of actors) if ((a.id === 'pink' ? enemies : canHit)(a, b) && distance(center, b) <= radius && !once?.has(b.key)) { once?.add(b.key); hit(a, b, damage, basic, award, ultimate); } }
   function strike(a, b, yaw, reach, halfAngle, damage) {
     const dx = b.x - a.x, dz = b.z - a.z;
     const delta = Math.atan2(Math.sin(Math.atan2(dz, dx) - yaw), Math.cos(Math.atan2(dz, dx) - yaw));
@@ -524,10 +552,10 @@ export function createBeta6Combat(definitions, options = {}) {
     emit('maroonPunch', { owner: a, ...center, radius: attackRadius, ultimate, finisher });
     let damaged = false, chargeable = false;
     for (const b of actors) {
-      if (!enemies(a, b) || !alive(b) || distance(b, center) > attackRadius + 1e-9 || !pathClear(a, b)) continue;
+      if (!canHit(a, b) || !alive(b) || distance(b, center) > attackRadius + 1e-9 || !pathClear(a, b)) continue;
       if (hit(a, b, damage + counter, false, 0, ultimate) <= 0) continue;
       damaged = true;
-      if (!b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) chargeable = true;
+      if (enemies(a, b) && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) chargeable = true;
       // 챔피언의 라운드: every hit pushes by its own stage distance (12.17: 1·1·5 tiles; before, only the finisher 3).
       if (knockback > 0 && alive(b)) knock(b, yaw, knockback, a, true);
     }
@@ -602,7 +630,7 @@ export function createBeta6Combat(definitions, options = {}) {
       });
     } else if (id === 'black') {
       for (const b of actors) {
-        if (!enemies(a,b)) continue;
+        if (!canHit(a,b)) continue;
         const dx=b.x-a.x,dz=b.z-a.z,front=dx*Math.cos(yaw)+dz*Math.sin(yaw),side=-dx*Math.sin(yaw)+dz*Math.cos(yaw);
         if (front>=-1e-6 && front<=d.attackRange+1e-6 && Math.abs(side)<=d.attackWidth/2+1e-6 && pathClear(a,b)) hit(a,b,d.attackDamage,true);
       }
@@ -623,11 +651,11 @@ export function createBeta6Combat(definitions, options = {}) {
       if (stunPunch) a.empoweredAttack = null;
       for (let i = 0; i < d.attackCount; i++) after(i * d.attackIntervalMs / 1000, a, () => {
         if (time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil) return;
-        for (const b of actors.filter(b => enemies(a, b))) {
+        for (const b of actors.filter(b => canHit(a, b))) {
           // Red's and Crimson's punches stop at walls, checked per punch at impact (Crimson's ultimate is unaffected).
           if (!pathClear(a, b)) continue;
           const dealt = strike(a, b, yaw + (d.attackAngles?.[i] ?? 0), d.attackRange, d.attackHalfAngle, d.attackDamages?.[i] ?? d.attackDamage);
-          if (dealt > 0 && stunPunch && !stunPunch.done) {
+          if (dealt > 0 && stunPunch && !stunPunch.done && enemies(a, b)) {
             stunPunch.done = true; const until = time + (a.g?.stunDuration ?? 1);
             b.lockUntil = Math.max(b.lockUntil, until); b.slowUntil = Math.max(b.slowUntil, until); b.slow = 1; control(b, a);
             emit('gadgetStun', { owner: a, target: b, until });
@@ -829,7 +857,7 @@ export function createBeta6Combat(definitions, options = {}) {
           const zone = { key: ++serial, owner: a, kind: 'vinePrison', x, z, radius: u.radius, until: time + u.duration, next: time };
           zones.push(zone);
           for (const b of actors) {
-            if (!alive(b) || !enemies(a, b) || distance(zone, b) > u.radius + 1e-9 || inAir(b) || !pathClear(zone, b)) continue;
+            if (!alive(b) || !canHit(a, b) || distance(zone, b) > u.radius + 1e-9 || inAir(b) || !pathClear(zone, b)) continue;
             if (time < (b.invulnerableUntil ?? 0)) continue;
             hit(a, b, u.damage, false, 0, true);
             root(b, u.bindDuration, a);
@@ -844,7 +872,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if(u.invulnerableDuringDash!==false)a.invulnerableUntil = Math.max(a.invulnerableUntil, time + u.duration);
       }
       else if (a.id === 'crimson') {
-        for (const b of actors.filter(b => enemies(a, b))) {
+        for (const b of actors.filter(b => canHit(a, b))) {
           const dx = b.x - a.x, dz = b.z - a.z, front = dx * Math.cos(yaw) + dz * Math.sin(yaw);
           if (front >= 0 && front <= u.range && Math.abs(-dx * Math.sin(yaw) + dz * Math.cos(yaw)) <= u.width / 2) { hit(a, b, u.damage, true, 1, true); knock(b, yaw, u.knockback, a); }
         }
@@ -968,6 +996,7 @@ export function createBeta6Combat(definitions, options = {}) {
   }
   function tick(dt) {
     time += dt;
+    for (const a of actors) if (a.split) settleSplit(a);
     for (const a of actors) if (a.encoreReviveAt && time >= a.encoreReviveAt) { const owner = a.encoreReviveOwner; a.encoreReviveAt = 0; a.encoreReviveOwner = null; if (!alive(a)) revive(a, owner); }
     salmon.tick();
     for (const a of actors) {
@@ -976,7 +1005,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if(a.isWhiteBug) {
         if(time>=a.expires||!alive(a.owner))a.hp=0;
         if(!alive(a))continue;
-        const target=actors.filter(b=>alive(b)&&enemies(a,b)&&!hidden(b,a)&&distance(a,b)<=a.owner.d.bugRange).sort((b,c)=>distance(a,b)-distance(a,c))[0];
+        const target=actors.filter(b=>alive(b)&&enemies(a,b)&&!splitImmune(b)&&!hidden(b,a)&&distance(a,b)<=a.owner.d.bugRange).sort((b,c)=>distance(a,b)-distance(a,c))[0];
         if(!target||time<a.frozenUntil||time<a.lockUntil)continue;
         const gap=distance(a,target),yaw=Math.atan2(target.z-a.z,target.x-a.x);
         a.angle=yaw;
@@ -1032,7 +1061,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // Otherwise they go for another visible enemy, or wait when there is none.
       const aiSees=b=>b.id!=='black'||b.isWhiteBug||time<b.revealedUntil;
       const seen=a.automatic?opponents.filter(aiSees):opponents;
-      const target=seen.find(b=>!hidden(b,a)) ?? seen[0];
+      const target=seen.find(b=>!hidden(b,a)&&!splitImmune(b)) ?? seen.find(b=>!hidden(b,a)) ?? seen[0];
       a.target = target;
       if (a.autoFire) {
         const g = a.g;
@@ -1167,7 +1196,7 @@ export function createBeta6Combat(definitions, options = {}) {
       }
       if (wall) dash.yaw += Math.PI;
       else move(a, x, z);
-      for (const b of actors) if (enemies(a, b) && !dash.hits.has(b.key) && distance(a, b) <= a.u.hitRadius) { dash.hits.add(b.key); hit(a, b, a.u.damage, true, a.u.rechargePerHit, true); knock(b, dash.yaw, .65, a); }
+      for (const b of actors) if (canHit(a, b) && !dash.hits.has(b.key) && distance(a, b) <= a.u.hitRadius) { dash.hits.add(b.key); hit(a, b, a.u.damage, true, a.u.rechargePerHit, true); knock(b, dash.yaw, .65, a); }
     }
     for (let i = scheduled.length - 1; i >= 0; i--) if (scheduled[i].at <= time) { const event = scheduled.splice(i, 1)[0]; if (alive(event.owner)) event.run(); else { event.owner.ultimatePreparing = false; event.owner.ultimateTelegraph=null; } }
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -1198,12 +1227,19 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.kind === 'wave' && !(p.ultimate && a.u?.freeMove)) move(a, p.origin.x + Math.cos(p.yaw) * Math.min(p.traveled, p.ride), p.origin.z + Math.sin(p.yaw) * Math.min(p.traveled, p.ride));
       if (p.kind === 'electric' && a.devices.some(v => segmentDistance(v, before, p) <= .8 + p.radius)) {
         for (let j = 0; j < a.devices.length - 1; j++) { const from = { ...a.devices[j] }, to = { ...a.devices[j + 1] }; after(j * .18, a, () => {
-          for (const b of actors) if (enemies(a, b) && segmentDistance(b, from, to) <= a.u.connectionRadius + .85) { hit(a, b, a.u.connectionDamage, true, 1, true); b.slowUntil = time + d.shockDuration; b.slow = d.shockSlowPercent; control(b, a); }
+          for (const b of actors) if (canHit(a, b) && segmentDistance(b, from, to) <= a.u.connectionRadius + .85) { hit(a, b, a.u.connectionDamage, true, 1, true); if (friendlyFire(a, b)) continue; b.slowUntil = time + d.shockDuration; b.slow = d.shockSlowPercent; control(b, a); }
           emit('circuit', { owner: a, from, to });
         }); }
         projectiles.splice(i, 1); continue;
       }
       if (!air && !hitWall) for (const b of actors) {
+        // A teammate's shot passes through a split Crimson: damage only, no effects, charge or blocking.
+        if (friendlyFire(a, b)) {
+          if (!alive(b) || !(p.damage > 0) || p.friendHits?.has(b.key)) continue;
+          const reached = p.kind === 'wave' ? Math.abs((b.x - p.x) * Math.cos(p.yaw) + (b.z - p.z) * Math.sin(p.yaw)) <= advance + .15 && Math.abs(-(b.x - p.x) * Math.sin(p.yaw) + (b.z - p.z) * Math.cos(p.yaw)) <= p.width / 2 : segmentDistance(b, before, p) <= .55 + p.radius;
+          if (reached) { (p.friendHits ??= new Set()).add(b.key); hit(a, b, p.damage, false, 0, !!p.ultimate); }
+          continue;
+        }
         if (!alive(b) || !enemies(a, b) || p.hits.has(b.key) || p.gadgetHits?.has(b.key)) continue;
         // goldSplitsSkipHitTargets: split ore passes through targets an earlier stage of the same attack already hit.
         if (p.kind === 'gold' && p.stage > 1 && d.goldSplitsSkipHitTargets && [1, 2].some(s => s < p.stage && p.token.hits.has(`${b.key}:${s}`))) continue;
@@ -1320,7 +1356,13 @@ export function createBeta6Combat(definitions, options = {}) {
       if (zone.kind === 'fragrance' && !alive(a)) { zones.splice(i, 1); continue; }
       if (zone.kind === 'fragrance') { zone.x = a.x; zone.z = a.z; }
       const center = zone.kind === 'lock' ? a : zone;
-      for (const b of actors) if (alive(b) && enemies(a, b) && distance(center, b) <= zone.radius) {
+      for (const b of actors) if (alive(b) && canHit(a, b) && distance(center, b) <= zone.radius) {
+        // Teammates' fields only deal their damage ticks to a split Crimson.
+        if (friendlyFire(a, b) && !['perfumeSpray', 'ivory'].includes(zone.kind)) {
+          const tick = zone.kind === 'lock' ? a.u.tickDamage : ['fragrance', 'mint'].includes(zone.kind) ? a.u.damagePerSecond : 0;
+          if (tick > 0 && time + 1e-9 >= zone.next) hit(a, b, tick, false, 0, true);
+          continue;
+        }
         if (zone.kind === 'perfumeSpray') {
           const yaw = Math.atan2(b.z - zone.z, b.x - zone.x);
           if (Math.abs(Math.atan2(Math.sin(yaw - zone.yaw), Math.cos(yaw - zone.yaw))) > zone.halfAngle) continue;
@@ -1392,7 +1434,7 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&!alive(actors[i])){if(actors[i].isHealStation)emit('stationDestroyed',{owner:actors[i].owner,x:actors[i].x,z:actors[i].z});actors.splice(i,1);}
   }
-  const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, emit,
+  const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, friendlyFire, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
   return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, gunSpeed, get time() { return time; },
