@@ -49,8 +49,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=148";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=95";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=149";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=96";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -66,7 +66,7 @@ import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } f
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=5";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
-import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=1";
+import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=2";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
@@ -8043,7 +8043,7 @@ function updateGoldRushHealthBar(bar, health, maxHealth) {
 }
 
 // 크림슨 「자아분열」: 위 줄은 아군 측(파랑), 아래 줄은 적군 측(빨강).
-// 적군 측이 0이 되면 파란 줄만 남고 테두리가 금색으로 바뀐다(적의 공격에 무적).
+// 적군 측이 0이 되면 파란 줄만 남고 테두리가 금색으로 바뀐다(적의 공격에 무적). 개인전은 무적이 없어 테두리가 그대로다.
 function updateSplitHealthBar(bar) {
   const { split, fill, background } = bar.userData;
   let rows = bar.userData.splitRows;
@@ -8060,15 +8060,15 @@ function updateSplitHealthBar(bar) {
       return row;
     });
   }
-  const immune = split.enemy <= 0;
+  const broken = split.enemy <= 0;
   [split.ally, split.enemy].forEach((value, index) => {
     const row = rows[index], ratio = THREE.MathUtils.clamp(value / split.max, 0, 1);
     row.visible = ratio > 0;
-    row.scale.set(Math.max(ratio, 1e-3), immune ? 2.08 : 1, 1);
+    row.scale.set(Math.max(ratio, 1e-3), broken ? 2.08 : 1, 1);
     row.position.x = -1.31 * (1 - ratio) * 0.5;
-    row.position.y = immune ? 0 : index ? -0.0675 : 0.0675;
+    row.position.y = broken ? 0 : index ? -0.0675 : 0.0675;
   });
-  background.material.color.setHex(immune ? 0xffc52e : 0x2d1a11);
+  background.material.color.setHex(broken && !split.solo ? 0xffc52e : 0x2d1a11);
 }
 
 const playerGoldRushHealthBar = createGoldRushHealthBar(3.2);
@@ -8567,8 +8567,8 @@ function processBeta6CombatEvent(event) {
       }
       if (event.type === "splitBreak") {
         const position = beta6ActorPosition(event.target);
-        if (position) { createGroundPulse(1.6, 0xff4b45, position); createGroundPulse(2.4, 0xffc52e, position); }
-        if (event.target === beta6PlayerActor) showToast("적군 측 체력 소진! 적의 공격에 무적입니다");
+        if (position) { createGroundPulse(1.6, 0xff4b45, position); if (!event.target.split?.solo) createGroundPulse(2.4, 0xffc52e, position); }
+        if (event.target === beta6PlayerActor) showToast(event.target.split?.solo ? "적군 측 체력 소진! 이제 아군 측 체력이 깎입니다" : "적군 측 체력 소진! 적의 공격에 무적입니다");
         canvas.dataset.lastSplitBreak = event.target === beta6PlayerActor ? "player" : `bot-${event.target.bot?.id}`;
       }
       if (event.type === "angelExecute") {
@@ -9449,7 +9449,7 @@ function updateGoldRushCombatHud() {
   goldRushHealthValue.textContent = String(Math.ceil(goldRushState.health));
   const split = beta6PlayerActor?.split;
   goldRushHealthEl.textContent = split && !goldRushState.dead
-    ? `아군 측 ${Math.ceil(split.ally)} · 적군 측 ${split.enemy > 0 ? Math.ceil(split.enemy) : "무적"}`
+    ? `아군 측 ${Math.ceil(split.ally)} · 적군 측 ${split.enemy > 0 ? Math.ceil(split.enemy) : split.solo ? 0 : "무적"}`
     : `${Math.ceil(goldRushState.health)} / ${goldRushState.maxHealth}`;
   const reloadProgress = goldRushState.ammo >= goldRushState.maxAmmo
     ? 1

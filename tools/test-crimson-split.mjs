@@ -61,6 +61,12 @@ const sum = c => near(c.hp, c.split.ally + c.split.enemy, 'hp is the sum');
     assert.equal(c.x, x, `${id} does not push`); assert(!(c.slowUntil > w.time) && !(c.frozenUntil > w.time) && !(c.rootUntil > w.time), `${id} no control`);
   }
 }
+{ // Modes without teams: no immunity. The breaking hit does not overflow; the next one takes the ally half.
+  const { w, c, foe, events } = setup({ team: null }); foe.team = null; w.transform(c);
+  w.hit(foe, c, 1e6); assert.equal(c.split.enemy, 0); near(c.hp, 6000, 'solo: no overflow'); step(w, 7);
+  assert(w.hit(foe, c, 1000) > 0); near(c.split.ally, 5000, 'solo: ally half'); sum(c); assert.equal(events.filter(e => e.type === 'splitBreak').length, 1);
+  w.hit(foe, c, 1e6); assert.equal(c.hp, 0, 'solo: enemies can finish him');
+}
 { // Bots prefer an enemy they can hurt.
   const { w, c, foe } = setup(); const other = w.add('red', { automatic: false, team: 'a', x: 9, z: 0 });
   foe.automatic = true; w.transform(c); w.hit(foe, c, 1e6); w.actors.splice(w.actors.findIndex(a => a.x === -2), 1); w.update(1 / 60); assert.equal(foe.target, other);
@@ -70,4 +76,4 @@ const sum = c => near(c.hp, c.split.ally + c.split.enemy, 'hp is the sum');
   c.encoreUntil = w.time + 5; c.encoreOwner = pink; w.hit(ally, c, 1e6); step(w, 5);
   assert(c.hp > 0 && !c.split); assert.equal(c.d.maxHealth, defs.crimson.maxHealth);
 }
-console.log('PASS crimson split: halves, no overflow, enemy immunity, teammate damage, heals, map damage, revive, test page only.');
+console.log('PASS crimson split: halves, no overflow, enemy immunity, no immunity without teams, teammate damage, heals, map damage, revive, test page only.');

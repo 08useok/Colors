@@ -21,13 +21,14 @@ export function createBeta6Combat(definitions, options = {}) {
   const alive = a => a.hp > 0;
   // Crimson 자아분열 (t.splitHealth): a.split = { ally, enemy, max, base }. Enemies only damage the enemy half and
   // teammates only the ally half; a.hp stays the sum. Enemy half gone: immune to enemies. Ally half gone: down.
+  // Modes without teams (split.solo): no immunity, so once the enemy half is gone enemies damage the ally half.
   const friendlyFire = (a, b) => !!b.split && a !== b && a.team != null && a.team === b.team && a.owner !== b && b.owner !== a;
   const canHit = (a, b) => enemies(a, b) || friendlyFire(a, b);
-  const splitImmune = b => !!b.split && b.split.enemy <= 0;
+  const splitImmune = b => !!b.split && !b.split.solo && b.split.enemy <= 0;
   function breakSplit(a) { a.split.enemy = 0; a.d = { ...a.d, maxHealth: a.split.max }; emit('splitBreak', { target: a }); }
   function startSplit(a) {
     const max = a.t.splitHealth * (a.powerMultiplier || 1), half = max * Math.min(1, a.hp / a.d.maxHealth);
-    a.split = { ally: half, enemy: half, max, base: a.d };
+    a.split = { ally: half, enemy: half, max, base: a.d, solo: a.team == null };
     a.d = { ...a.d, maxHealth: max * 2 }; a.hp = half * 2;
   }
   function endSplit(a) { if (a.split) { a.d = a.split.base; a.split = null; } }
@@ -264,7 +265,8 @@ export function createBeta6Combat(definitions, options = {}) {
     const airOnly = throughAirborne && b.invulnerableUntil <= (b.airInvulnerableUntil ?? -Infinity) + 1e-9;
     if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !canHit(a, b)) return 0;
     const friend = friendlyFire(a, b), split = b.split;
-    if (split) { settleSplit(b); if (!friend && split.enemy <= 0) return 0; }
+    if (split) { settleSplit(b); if (!friend && splitImmune(b)) return 0; }
+    const allyHalf = split && (friend || split.enemy <= 0);
     if (a.t && transformed(a)) damage *= 1 + TRANSFORM_STATS.damageBonus;
     if (a.powerMultiplier) damage *= a.powerMultiplier;
     let incoming = mitigateDamage(b, damage, bypassGuard);
@@ -273,13 +275,13 @@ export function createBeta6Combat(definitions, options = {}) {
       const absorbed = Math.min(b.gadgetShield, incoming); b.gadgetShield -= absorbed; incoming -= absorbed;
       emit('gadgetShieldHit', { owner: b, target: b, amount: absorbed });
     }
-    let dealt = Math.min(split ? (friend ? split.ally : split.enemy) : b.hp, incoming);
-    if (split && friend) { split.ally -= dealt; if (split.ally <= 1e-6) dealt = b.hp; }
+    let dealt = Math.min(split ? (allyHalf ? split.ally : split.enemy) : b.hp, incoming);
+    if (allyHalf) { split.ally -= dealt; if (split.ally <= 1e-6) dealt = b.hp; }
     else if (split) split.enemy -= dealt;
     b.hp -= dealt; a.combatAt = b.combatAt = time;
     b.revealedUntil = a.revealedUntil = time + 3;
     emit('damage', { owner: a, target: b, amount: dealt });
-    if (split && !friend && split.enemy <= 1e-6) breakSplit(b);
+    if (split && !allyHalf && split.enemy <= 1e-6) breakSplit(b);
     if (basic && dealt > 0 && !friend && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
     if (dealt > 0 && b.d.ultimateChargeOnHit) charge(b, b.d.ultimateChargeOnHit);
     if (!alive(b)) { b.pushField = null; b.gadgetShield = 0; b.gadgetParryUntil = 0; }
