@@ -9,14 +9,14 @@ export const TAN_GUN_MODELS = ['pistol', 'smg', 'shotgun', 'assault-rifle', 'min
 const GUN_SCALE = 1.3, PALM = .06;   // model units, before the character is scaled to game size
 const REST_PITCH = .4, ROTOR_SPEED = 26;
 
-// Positions relative to the right shoulder in rig units. Support points are
-// relative to the weapon grip. The short arms need to hold the fore-end close.
+// Positions relative to the right shoulder in rig units. The minigun's
+// support point is relative to its grip.
 const FIRE_POSES = [
   { grip: [-.012, -.039, .201], lean: -.04, turn: .27, lift: .37, kick: .028, settle: .24 },
-  { grip: [.05, -.114, .122], support: [.015, .035, .103], lean: .18, turn: -.04, lift: .14, kick: .017, settle: .14 },
-  { grip: [.067, -.15, .025], support: [.028, .024, .184], lean: .02, turn: .12, lift: .52, kick: .061, settle: .48 },
-  { grip: [.023, -.093, .058], support: [.024, .031, .149], lean: .21, turn: .18, lift: .17, kick: .027, settle: .27 },
-  { grip: [.009, -.204, .083], support: [.03, .105, .106], lean: .25, turn: -.14, lift: .065, kick: .014, settle: .16 },
+  { grip: [.05, -.114, .122], lean: .18, turn: -.04, lift: .14, kick: .017, settle: .14 },
+  { grip: [.037, -.15, .025], lean: .02, turn: .12, lift: .52, kick: .061, settle: .48 },
+  { grip: [.009, -.093, .058], lean: .21, turn: .18, lift: .17, kick: .027, settle: .27 },
+  { grip: [.009, -.204, .083], support: [.079, .064, .125], lean: .25, turn: -.14, lift: .065, kick: .014, settle: .16 },
 ];
 
 function createFirePose(model, hand) {
