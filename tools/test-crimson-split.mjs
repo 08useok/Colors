@@ -20,6 +20,12 @@ function setup(data = {}, extra = {}) {
   const ally = w.add('red', { automatic: false, team: 'a', x: -2, z: 0 }), foe = w.add('red', { automatic: false, team: 'b', x: 2, z: 0 });
   c.transformCharge = 1; return { w, c, ally, foe, events };
 }
+{ // The total stays the same: half goes to the ally side, the rest to the enemy side.
+  assert.equal(T.splitShare, .5); defs.crimson = { ...defs.crimson, maxHealth: 13000 }; // official value
+  const { w, c } = setup(); w.transform(c); near(c.hp, 13000, 'total kept'); near(c.split.ally, 6500, 'ally half'); near(c.split.enemy, 6500, 'enemy half');
+  const p = setup({ powerMultiplier: 1.2 }); p.w.transform(p.c); near(p.c.split.ally, 7800, 'power 11 half');
+}
+defs.crimson = { ...defs.crimson, maxHealth: 12000 }; // round halves (6,000 each) for the checks below
 const sum = c => near(c.hp, c.split.ally + c.split.enemy, 'hp is the sum');
 
 { // Halves keep the health share, scale with power, and last after the 6 seconds.

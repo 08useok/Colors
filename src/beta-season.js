@@ -49,8 +49,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=149";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=96";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=150";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=97";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -66,7 +66,7 @@ import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } f
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=5";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
-import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=2";
+import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=3";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
@@ -8669,7 +8669,7 @@ function beta6SplitHealth(owner, actor, mesh, health = actor?.hp) {
 function beta6TransformHealth(owner, actor, mesh) {
   if (!owner) return;
   beta6SplitHealth(owner, actor, mesh);
-  const on = !!actor?.t && !actor.t.splitHealth && !!beta6Combat && beta6Combat.time < actor.transformUntil && !owner.dead;
+  const on = !!actor?.t && !actor.t.splitShare && !!beta6Combat && beta6Combat.time < actor.transformUntil && !owner.dead;
   if (on && !owner.transformBaseMax) {
     owner.transformBaseMax = owner.maxHealth;
     owner.maxHealth = owner.transformBaseMax * (1 + TRANSFORM_STATS.healthBonus);

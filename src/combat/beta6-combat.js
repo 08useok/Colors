@@ -19,7 +19,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const emit = (type, data) => options.onEvent?.({ type, time, ...data });
   const enemies = (a, b) => a !== b && a.owner !== b && b.owner !== a && !(a.owner && a.owner === b.owner) && (a.team == null || b.team !== a.team);
   const alive = a => a.hp > 0;
-  // Crimson 자아분열 (t.splitHealth): a.split = { ally, enemy, max, base }. Enemies only damage the enemy half and
+  // Crimson 자아분열 (t.splitShare): a.split = { ally, enemy, max, base }. Enemies only damage the enemy half and
   // teammates only the ally half; a.hp stays the sum. Enemy half gone: immune to enemies. Ally half gone: down.
   // Modes without teams (split.solo): no immunity, so once the enemy half is gone enemies damage the ally half.
   const friendlyFire = (a, b) => !!b.split && a !== b && a.team != null && a.team === b.team && a.owner !== b && b.owner !== a;
@@ -27,9 +27,8 @@ export function createBeta6Combat(definitions, options = {}) {
   const splitImmune = b => !!b.split && !b.split.solo && b.split.enemy <= 0;
   function breakSplit(a) { a.split.enemy = 0; a.d = { ...a.d, maxHealth: a.split.max }; emit('splitBreak', { target: a }); }
   function startSplit(a) {
-    const max = a.t.splitHealth * (a.powerMultiplier || 1), half = max * Math.min(1, a.hp / a.d.maxHealth);
-    a.split = { ally: half, enemy: half, max, base: a.d, solo: a.team == null };
-    a.d = { ...a.d, maxHealth: max * 2 }; a.hp = half * 2;
+    // Total and maximum health stay the same; each half gets its share of both.
+    a.split = { ally: a.hp * a.t.splitShare, enemy: a.hp * (1 - a.t.splitShare), max: a.d.maxHealth * a.t.splitShare, base: a.d, solo: a.team == null };
   }
   function endSplit(a) { if (a.split) { a.d = a.split.base; a.split = null; } }
   // Health changed outside hit(): heals fill the ally half first (a broken enemy half stays broken);
@@ -142,7 +141,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if (!t || !alive(a) || a.isSalmonDevice || a.transformCharge < 1 || transformed(a) || time < a.lockUntil || time < a.frozenUntil) return false;
     if (t.needsUltimate && (!a.u || a.charge < a.u.chargeRequired)) return false;
     a.transformCharge = 0; a.transformUntil = time + t.duration;
-    if (t.splitHealth) { if (!a.split) startSplit(a); }
+    if (t.splitShare) { if (!a.split) startSplit(a); }
     else { a.transformBonusHp = a.d.maxHealth * TRANSFORM_STATS.healthBonus; a.hp += a.transformBonusHp; }
     emit('transform', { owner: a, until: a.transformUntil, hp: a.hp });
     return true;
