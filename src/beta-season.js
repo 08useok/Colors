@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=137";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=138";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -75,6 +75,7 @@ import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_MODEL } from './config/tan.js?v=2';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
@@ -2175,16 +2176,20 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
   return { customModelSkin, usesFbxMotion, paths, motionLoader };
 }
 
+// Tan holds the gun of his current stage. Every other character has none, and a failed load leaves him empty-handed.
+const heldGunModels = characterId => characterId !== "tan" ? Promise.resolve(null)
+  : loadTanGuns().catch(error => { console.warn("Tan's guns failed to load", error); return null; });
+
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
   if (skinSource.authoredSkin) {
-    skinSource.motionLoader.loadAsync(skinSource.paths.loop).then(asset => {
+    Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId)]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
       const model = prepareSeasonSkin(asset.scene);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
       player.add(model);
       activeCharacterModel = model;
-      activeCharacterMotion = { characterId, skinMotion, scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
+      activeCharacterMotion = { characterId, skinMotion, heldGun: guns && attachTanGuns(model, guns), scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
       canvas.dataset.characterModel = ["brown", "maroon", "tan"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
     }).catch(error => {
       if (token !== characterLoadToken) return;
@@ -2288,6 +2293,7 @@ function updateCharacterMotion(isMoving, dt) {
   if (!motion) return;
   if (motion.skinMotion) {
     motion.skinMotion.update(dt, isMoving);
+    motion.heldGun?.update(dt, { actor: tanActor(), firing: motion.skinMotion.current === 'Attack' });
     canvas.dataset.motionState = isMoving ? 'looping' : 'idle';
     return;
   }
@@ -3051,6 +3057,7 @@ function mountCharacterPose(characterId) {
     pose.frameId = requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.05);
     pose.mixer?.update(delta);
+    pose.heldGun?.update(delta, { firing: (pose.attack?.isRunning() && pose.attack.getEffectiveWeight() > .3) ?? false });
     // Ease back to facing the camera after a drag.
     if (!dragging) pivot.rotation.y *= Math.pow(0.04, delta);
     renderer.render(scene, camera);
@@ -3058,7 +3065,7 @@ function mountCharacterPose(characterId) {
   animate();
 
   const source = getCharacterMotionSource(characterId, skinId);
-  source.motionLoader.loadAsync(source.paths.stop).then((asset) => {
+  Promise.all([source.motionLoader.loadAsync(source.paths.stop), heldGunModels(characterId)]).then(([asset, guns]) => {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
@@ -3105,6 +3112,7 @@ function mountCharacterPose(characterId) {
     const center = bounds.getCenter(new THREE.Vector3());
     holder.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
     pivot.add(holder);
+    pose.heldGun = guns && attachTanGuns(model, guns);
     mixer.addEventListener("finished", (event) => {
       if (event.action === pose.base || !pose.base) return;
       event.action.fadeOut(0.2);
@@ -3125,6 +3133,7 @@ function playCharacterPose(key) {
   const pose = characterPose, clip = pose?.clips[key];
   if (!pose?.mixer || !clip) return;
   const action = pose.mixer.clipAction(clip);
+  if (key === 'attack') pose.attack = action;
   action.setLoop(THREE.LoopOnce, 1);
   action.clampWhenFinished = true;
   pose.base?.fadeOut(0.15);
@@ -8142,7 +8151,7 @@ function loadBetaBotModel(bot) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
     betaBotAssetCache.set(path, pending);
   }
-  betaBotAssetCache.get(path).then(asset => {
+  Promise.all([betaBotAssetCache.get(path), heldGunModels(bot.characterId)]).then(([asset, guns]) => {
     if (bot.mesh.userData.disposed || !goldRushBots.includes(bot)) return;
     const source = usesFbxMotion ? asset : asset.scene;
     const avatar = skeletonClone(source);
@@ -8156,6 +8165,10 @@ function loadBetaBotModel(bot) {
     });
     const model = prepareCharacterScene(avatar, bot.characterId, "");
     if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
+    if (guns) {
+      bot.heldGun = attachTanGuns(model, guns);
+      for (const gun of guns) gun.traverse(part => { if (part.isMesh) sharedGeometries.add(part.geometry); });
+    }
     if (!authoredSkin && bot.characterId === "salmon") bot.salmonMotion = createSalmonMotion(model,asset.animations);
     const clip = bot.skinMotion || bot.salmonMotion ? null : crystalWalkInPlace(asset.animations[0]?.clone());
     if (clip) {
@@ -8204,6 +8217,7 @@ function updateBetaBotModel(bot, dt, concealed = false) {
   const moving = !bot.dead && bot.mesh.position.distanceToSquared(bot.previousModelPosition) > 1e-6;
   if (bot.salmonMotion) bot.salmonMotion.update(dt,moving);
   if (bot.skinMotion) bot.skinMotion.update(dt,moving);
+  bot.heldGun?.update(dt, { actor: bot.combatActor, firing: bot.skinMotion?.current === 'Attack' });
   if (bot.walkAction) {
     bot.walkAction.paused = !moving;
     if (!moving && bot.modelMoving) bot.mixer.setTime(0);

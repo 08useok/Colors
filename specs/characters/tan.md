@@ -1,6 +1,6 @@
 # 탄 (Tan)
 
-**상태: 전투 시제품 (2026-12-24, 정식 테스트판 전용).** 출시 예정 2027-02-23(정식 시즌 1-3, 하시엔다와 함께). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 정식 테스트판은 [탄 전용 59,999면 모델](../../assets/3d/tan/normal/model-motions-60k.glb)의 대기·걷기·일반 공격 모션을 사용한다. [권총·기관단총·산탄총·돌격소총·미니건](../../assets/3d/tan/weapons/)을 각각 GLB로 제작했다. 각 무기에는 손잡이와 총구 기준점이 있다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
+**상태: 전투 시제품 (2026-12-24, 정식 테스트판 전용).** 출시 예정 2027-02-23(정식 시즌 1-3, 하시엔다와 함께). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 정식 테스트판은 [탄 전용 59,999면 모델](../../assets/3d/tan/normal/model-motions-60k.glb)의 대기·걷기·일반 공격 모션을 사용한다. [권총·기관단총·산탄총·돌격소총·미니건](../../assets/3d/tan/weapons/)을 각각 GLB로 제작했다. 각 무기에는 손잡이와 총구 기준점이 있다. `src/visuals/tan-guns.js`가 지금 단계의 총을 오른손에 들려 주고(로비·상세 화면은 권총), 쏘는 동안 정면을 겨눈다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
 
 ## 사용자 결정
 

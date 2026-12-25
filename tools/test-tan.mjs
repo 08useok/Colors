@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { TAN, TAN_GUNS } from '../src/config/tan.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
@@ -53,4 +54,13 @@ const make = (options = {}) => {
   assert.equal(hp - foe.hp, SHOTGUN.damage * 5); assert.equal(a.gunStage, 1); assert.equal(a.empoweredAttack, null);
 }
 assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.equal(attackGuide('tan', TAN)[0].range, PISTOL.attackRange);
+{ // Each gun has a model with a grip and a muzzle, light enough to need no copy in assets/3d-lite; the minigun has a rotor.
+  const source = fs.readFileSync(new URL('../src/visuals/tan-guns.js', import.meta.url), 'utf8');
+  const names = source.match(/TAN_GUN_MODELS = \[(.*?)\]/)[1].match(/[a-z-]+/g); assert.equal(names.length, TAN.guns.length);
+  for (const name of names) {
+    const file = fs.readFileSync(new URL(`../assets/3d/tan/weapons/${name}.glb`, import.meta.url)), nodes = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12))).nodes.map(node => node.name);
+    for (const part of ['Grip', 'Muzzle', ...(name === 'minigun' ? ['Rotor'] : [])]) assert(nodes.includes(part), name + ' ' + part);
+    assert(file.length < 200_000, name);
+  }
+}
 console.log('PASS Tan: five guns, gun change, minigun gauge and overdrive, 시험 사격, aim guide');
