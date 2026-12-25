@@ -3632,15 +3632,15 @@ const editions={
       "attackCooldown": 0.6,
       "reloadDuration": 1.4,
       "maxAmmo": 3,
-      "attackDamage": 1800,
+      "attackDamage": 2200,
       "attackRange": 11,
       "description": "튕기는 톱니로 견제하고 회복 장치로 자리를 지키는 중거리 지원형입니다.",
       "descriptionEn": "A mid-range supporter who harasses with bouncing gears and holds ground with a healing station.",
       "basicAttack": {
         "name": "튕기는 톱니",
-        "description": "11타일까지 톱니를 던져 1,800 피해를 줍니다. 톱니는 맞은 적에게서 5타일 안의 가장 가까운 다른 적에게 튕기며, 최대 3명까지 맞힙니다. 벽을 통과하지 않습니다.",
+        "description": "11타일까지 톱니를 던져 2,200 피해를 줍니다. 톱니는 맞은 적에게서 7타일 안의 가장 가까운 다른 적에게 튕기며, 최대 3명까지 맞힙니다. 벽을 통과하지 않습니다.",
         "nameEn": "Bouncing Gear",
-        "descriptionEn": "Throws a gear up to 11 tiles for 1,800 damage. It bounces to the nearest other enemy within 5 tiles, hitting up to three enemies. Walls stop it."
+        "descriptionEn": "Throws a gear up to 11 tiles for 2,200 damage. It bounces to the nearest other enemy within 7 tiles, hitting up to three enemies. Walls stop it."
       },
       "ultimate": {
         "name": "회복 장치",

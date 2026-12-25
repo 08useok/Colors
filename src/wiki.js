@@ -1,4 +1,4 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=brown-release';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,CURRENT_WIKI_PATCHES,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=brown-gear';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261211';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');

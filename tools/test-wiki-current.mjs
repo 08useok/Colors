@@ -70,7 +70,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
 }
 for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
- assert(html.includes('../../boot.js?v=brown-release'),'new character deep link cache version');
+ assert(html.includes('../../boot.js?v=brown-gear'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=brown-release'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=brown-gear'));
 console.log('PASS: main/beta/official data isolation; 17/18/22 fighters; both languages; five routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');

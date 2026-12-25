@@ -24,8 +24,13 @@ const make = (options = {}) => { const events = []; const world = createBeta6Com
   assert(world.fire(a, foes[0], 0)); run(2);
   assert.deepEqual(foes.map((f, i) => hp[i] - f.hp), [BROWN.gearDamage, BROWN.gearDamage, BROWN.gearDamage, 0]); assert.equal(a.charge, 1);
 }
+assert.deepEqual([BROWN.maxHealth, BROWN.gearDamage, BROWN.gearBounceRange], [8000, 2200, 7]); assert.match(BROWN.basicAttack.description, /2,200 피해를 줍니다\. 톱니는 맞은 적에게서 7타일/);
+{ // An enemy 6.5 tiles from the first one is still hit by the bounce.
+  const { world, still, run } = make(), a = still('brown', { team: 'a' }), near = still('red', { team: 'b', x: 6 }), far = still('red', { team: 'b', x: 6, z: 6.5 }), hp = far.hp;
+  world.fire(a, near, 0); run(2); assert.equal(far.hp, hp - BROWN.gearDamage);
+}
 { // No second enemy in bounce range: one hit only. Walls stop the gear and the bounce.
-  const { world, still, run } = make(), a = still('brown', { team: 'a' }), near = still('red', { team: 'b', x: 6 }), far = still('red', { team: 'b', x: 6, z: 6 }), hp = far.hp;
+  const { world, still, run } = make(), a = still('brown', { team: 'a' }), near = still('red', { team: 'b', x: 6 }), far = still('red', { team: 'b', x: 6, z: 8 }), hp = far.hp;
   world.fire(a, near, 0); run(2); assert.equal(near.hp, hp - BROWN.gearDamage); assert.equal(far.hp, hp);
   const walled = make({ blocked: (x, z, r = .1) => Math.abs(z - 1.5) < .3 + r }), b = walled.still('brown', { team: 'a' }), one = walled.still('red', { team: 'b', x: 6 }), two = walled.still('red', { team: 'b', x: 6, z: 3 });
   walled.world.fire(b, one, 0); walled.run(2); assert.equal(one.hp, hp - BROWN.gearDamage); assert.equal(two.hp, hp);
