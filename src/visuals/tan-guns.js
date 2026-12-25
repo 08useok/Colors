@@ -8,29 +8,29 @@ export const TAN_GUN_MODELS = ['pistol', 'smg', 'shotgun', 'assault-rifle', 'min
 
 const GUN_SCALE = 1.3, PALM = .06;   // model units, before the character is scaled to game size
 const REST_PITCH = .4, ROTOR_SPEED = 26;
+const TWIN_MINIGUN_SCALE = .8;
 
-// Positions relative to the right shoulder in rig units. The minigun's
-// support point is relative to its grip.
+// Positions relative to the right shoulder in rig units. The twin stance
+// mirrors the target about the body for the left hand.
 const FIRE_POSES = [
   { grip: [-.012, -.039, .201], lean: -.04, turn: .27, lift: .37, kick: .028, settle: .24 },
   { grip: [.05, -.114, .122], lean: .18, turn: -.04, lift: .14, kick: .017, settle: .14 },
   { grip: [.037, -.15, .025], lean: .02, turn: .12, lift: .52, kick: .061, settle: .48 },
   { grip: [.009, -.093, .058], lean: .21, turn: .18, lift: .17, kick: .027, settle: .27 },
-  { grip: [.009, -.204, .083], support: [.079, .064, .125], carryPitch: .27, lean: .25, turn: -.14, lift: .065, kick: .014, settle: .16 },
+  { grip: [-.06, -.168, .115], twin: true, carryPitch: .25, lean: .21, turn: 0, lift: .065, kick: .021, settle: .16 },
 ];
 
-function createFirePose(model, hand) {
+function createFirePose(model, hand, leftHand) {
   const spine = model.getObjectByName('spine');
   const rig = model.getObjectByName('pelvis')?.parent;
-  const supportHand = model.getObjectByName('handL');
-  if (!rig || !spine || !supportHand) return null;
-  const bones = [spine, hand.parent.parent, hand.parent, hand, supportHand.parent.parent, supportHand.parent, supportHand];
+  if (!rig || !spine || !leftHand) return null;
+  const bones = [spine, hand.parent.parent, hand.parent, hand, leftHand.parent.parent, leftHand.parent, leftHand];
   const saved = bones.map(() => new THREE.Quaternion());
   const origin = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3();
   const direction = new THREE.Vector3(), pole = new THREE.Vector3(), oldAxis = new THREE.Vector3(), newAxis = new THREE.Vector3();
   const rotation = new THREE.Quaternion(), world = new THREE.Quaternion(), parent = new THREE.Quaternion();
   const rigRotation = new THREE.Quaternion(), gunRotation = new THREE.Quaternion();
-  const grip = new THREE.Vector3(), target = new THREE.Vector3(), offHand = new THREE.Vector3(), forward = new THREE.Vector3();
+  const grip = new THREE.Vector3(), target = new THREE.Vector3(), forward = new THREE.Vector3();
   const armAxis = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(1, 0, 0);
   let applied = false;
 
@@ -67,13 +67,22 @@ function createFirePose(model, hand) {
     for (const bone of [upper, forearm, handBone]) bone.quaternion.slerp(saved[bones.indexOf(bone)], 1 - weight);
   }
 
+  function aimGrip(handBone, profile, sideSign, kick, weight) {
+    handBone.parent.parent.getWorldPosition(grip);
+    rig.worldToLocal(grip);
+    grip.x -= sideSign * profile.grip[0];
+    grip.y += profile.grip[1] + kick * .45;
+    grip.z += profile.grip[2] - kick;
+    aimArm(handBone, rig.localToWorld(grip), sideSign, weight);
+  }
+
   return {
     restore() {
       if (!applied) return;
       bones.forEach((bone, i) => bone.quaternion.copy(saved[i]));
       applied = false;
     },
-    apply(profile, weight, recoil, pitch) {
+    apply(profile, weight, recoil, pitch, leftKick) {
       bones.forEach((bone, i) => saved[i].copy(bone.quaternion));
       applied = true;
       rig.getWorldQuaternion(rigRotation);
@@ -81,21 +90,9 @@ function createFirePose(model, hand) {
       forward.set(0, 0, 1).applyQuaternion(gunRotation);
       spine.rotateY(profile.turn * weight);
       spine.rotateX((profile.lean - recoil * profile.lift * .6) * weight);
-      hand.parent.parent.getWorldPosition(grip);
-      rig.worldToLocal(grip);
-      grip.x += profile.grip[0];
-      grip.y += profile.grip[1] + recoil * profile.kick * .45;
-      grip.z += profile.grip[2] - recoil * profile.kick;
-      aimArm(hand, rig.localToWorld(grip), -1, weight);
-      if (!profile.support) return;
-      // Follow the actual right-hand grip so both arms move together with recoil.
-      grip.set(0, PALM, 0);
-      hand.localToWorld(grip);
-      offHand.fromArray(profile.support).multiplyScalar(GUN_SCALE);
-      offHand.z -= PALM;
-      rig.worldToLocal(grip);
-      offHand.applyAxisAngle(side, pitch).add(grip);
-      aimArm(supportHand, rig.localToWorld(offHand), 1, weight);
+      const kick = recoil * profile.kick;
+      aimGrip(hand, profile, -1, leftKick ? 0 : kick, weight);
+      if (profile.twin) aimGrip(leftHand, profile, 1, leftKick ? kick : 0, weight);
     },
   };
 }
@@ -129,24 +126,44 @@ export function loadTanGuns() {
 
 // Layer the firing pose over the walk/idle mixer, keeping foot motion active.
 export function attachTanGuns(model, templates) {
-  const hand = model.getObjectByName('handR'), holder = new THREE.Group();
+  const hand = model.getObjectByName('handR'), leftHand = model.getObjectByName('handL');
   if (!hand) return null;
-  const guns = templates.map(template => {
+  function makeHolder(handBone) {
+    const group = new THREE.Group();
+    group.scale.setScalar(GUN_SCALE);
+    group.position.y = PALM;
+    handBone.add(group);
+    return group;
+  }
+  function copyGun(template) {
     const gun = template.clone();
     gun.traverse(part => { if (part.isMesh) { part.material = part.material.clone(); part.castShadow = true; part.frustumCulled = false; } });
-    holder.add(gun);
     return gun;
-  });
-  holder.scale.setScalar(GUN_SCALE);
-  holder.position.y = PALM;
-  hand.add(holder);
+  }
+  const holder = makeHolder(hand);
+  const guns = templates.map(copyGun);
+  holder.add(...guns);
+  const minigun = guns.length - 1;
+  const leftHolder = leftHand && makeHolder(leftHand);
+  const leftGun = leftHolder && copyGun(templates[minigun]);
+  const rightRotor = guns[minigun].getObjectByName('Rotor'), leftRotor = leftGun?.getObjectByName('Rotor');
+  if (leftGun) {
+    leftHolder.add(leftGun);
+    leftGun.scale.setScalar(TWIN_MINIGUN_SCALE);
+    guns[minigun].scale.setScalar(TWIN_MINIGUN_SCALE);
+  }
   const facing = new THREE.Quaternion(), wrist = new THREE.Quaternion(), tilt = new THREE.Quaternion(), side = new THREE.Vector3(1, 0, 0);
-  const pose = createFirePose(model, hand);
+  const pose = createFirePose(model, hand, leftHand);
   let pitch = REST_PITCH, shown = -1, burst = null, weight = 0, carryWeight = 0, rotorSpeed = 0;
   function show(stage) {
     if (stage === shown) return;
     shown = stage;
     guns.forEach((gun, i) => { gun.visible = i === stage; });
+    if (leftHolder) leftHolder.visible = stage === minigun;
+  }
+  function alignHolder(handBone, gunHolder) {
+    handBone.getWorldQuaternion(wrist);
+    gunHolder.quaternion.copy(wrist.invert().multiply(facing));
   }
   show(0);
   return {
@@ -159,7 +176,8 @@ export function attachTanGuns(model, templates) {
       const trialStream = gun.stream && (preview || stage !== gunStage);
       const interval = trialStream ? gun.attackCooldown : gun.interval ?? 0;
       const lastShot = interval * ((trialStream ? gun.hitsPerCharge : gun.count) - 1);
-      burst = { actor, stage, gunStage, interval, lastShot, elapsed: 0 };
+      const leftFirst = gun.stream && !trialStream && burst?.actor === actor && burst.gunStage === gunStage && !burst.leftFirst;
+      burst = { actor, stage, gunStage, interval, lastShot, elapsed: 0, leftFirst };
     },
     update(dt, { actor = null } = {}) {
       const stage = actor?.gunStage ?? 0;
@@ -170,7 +188,7 @@ export function attachTanGuns(model, templates) {
       const gunStage = burst?.gunStage ?? Math.min(guns.length - 1, stage + Number(actor?.empoweredAttack === 'testFire'));
       show(gunStage);
       const profile = FIRE_POSES[gunStage];
-      let recoil = 0, targetWeight = 0;
+      let recoil = 0, targetWeight = 0, leftKick = false;
       if (burst) {
         const since = burst.elapsed - burst.lastShot;
         targetWeight = 1 - THREE.MathUtils.smoothstep(since, profile.settle * .3, profile.settle);
@@ -180,23 +198,26 @@ export function attachTanGuns(model, templates) {
         const peak = gunStage === 2 ? .065 : .033;
         recoil = THREE.MathUtils.smoothstep(phase, 0, peak) *
           (1 - THREE.MathUtils.smoothstep(phase, peak, Math.min(profile.settle * .82, since < 0 ? burst.interval : Infinity)));
+        if (profile.twin && leftGun) {
+          const shot = burst.interval ? Math.floor((Math.min(burst.elapsed, burst.lastShot) + 1e-6) / burst.interval) : 0;
+          leftKick = Boolean(burst.leftFirst) !== Boolean(shot % 2);
+        }
         burst.elapsed += dt;
       }
       weight += (targetWeight - weight) * (1 - Math.exp(-dt * (targetWeight > weight ? 48 : 27)));
       if (targetWeight === 0 && weight < .01) burst = null;
-      // The minigun's support hand stays on the gun through idle, walking
-      // and walk-stop. Only aim and recoil depend on the firing envelope.
-      carryWeight = profile.support && !(actor?.hp <= 0) ? Math.min(.94, carryWeight + dt * 9) : 0;
+      // Keep both grips through idle, walking and walking to a stop.
+      carryWeight = profile.twin && !(actor?.hp <= 0) ? Math.min(.94, carryWeight + dt * 9) : 0;
       const poseWeight = weight + carryWeight * (1 - weight);
       const targetPitch = (profile.carryPitch ?? REST_PITCH) * (1 - weight) - recoil * profile.lift * weight;
       pitch += (targetPitch - pitch) * Math.min(1, dt * 38);
-      if (poseWeight > .01) pose?.apply(profile, poseWeight, recoil, pitch);
-      model.getWorldQuaternion(facing);
-      hand.getWorldQuaternion(wrist);
-      holder.quaternion.copy(wrist.invert().multiply(facing).multiply(tilt.setFromAxisAngle(side, pitch)));
-      const rotor = guns[shown].getObjectByName('Rotor');
-      rotorSpeed += ((rotor ? targetWeight * ROTOR_SPEED : 0) - rotorSpeed) * Math.min(1, dt * 16);
-      if (rotor) rotor.rotation.z += dt * rotorSpeed;
+      if (poseWeight > .01) pose?.apply(profile, poseWeight, recoil, pitch, leftKick);
+      model.getWorldQuaternion(facing).multiply(tilt.setFromAxisAngle(side, pitch));
+      alignHolder(hand, holder);
+      if (leftHolder?.visible) alignHolder(leftHand, leftHolder);
+      rotorSpeed += ((profile.twin ? targetWeight * ROTOR_SPEED : 0) - rotorSpeed) * Math.min(1, dt * 16);
+      if (profile.twin && rightRotor) rightRotor.rotation.z += dt * rotorSpeed;
+      if (profile.twin && leftRotor) leftRotor.rotation.z -= dt * rotorSpeed;
     },
   };
 }
