@@ -12,7 +12,7 @@ export function createTransformModels({ THREE, loader, clone, enableCrimson = fa
     if (!formIds.has(id) || assets.has(id)) return;
     const entry = {};
     assets.set(id, entry);
-    loader.loadAsync(modelUrl(`./assets/3d/${id}/transform/motions.glb?v=${id === 'crimson' ? 1 : 2}`)).then(asset => {
+    loader.loadAsync(modelUrl(`./assets/3d/${id}/transform/motions.glb?v=2`)).then(asset => {
       if (!MOTIONS.every(name => asset.animations.some(clip => clip.name === name))) {
         throw new Error('Transform model is missing motion clips');
       }
