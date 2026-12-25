@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=143";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=144";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -74,7 +74,7 @@ import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=2';
-import { createTanBullet } from './visuals/tan-visuals.js?v=1';
+import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=2';
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=6';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
@@ -3986,6 +3986,7 @@ const salmonBattleVisuals = createSalmonVisuals(scene,groundHeightAt);
 const raspberryVisuals = createRaspberryVisuals(scene, groundHeightAt);
 const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
 const brownVisuals = createBrownVisuals(scene, groundHeightAt);
+const tanPracticeVisuals = createTanPracticeVisuals(scene, groundHeightAt);
 let enginePractice = null;
 function playPlayerSkinEffect(kind) {
   const id = betaState.selectedCharacter;
@@ -9666,6 +9667,7 @@ function drawAllyGuard(event) {
 function clearEnginePractice() {
   enginePractice?.world.clear();
   enginePractice=null;
+  tanPracticeVisuals.clear();
   if (!beta6Combat) { blackWhiteVisuals.clear(); brownVisuals.clear(); }
 }
 
@@ -9729,6 +9731,7 @@ function updateEnginePractice(dt) {
   if (wasAdvancing) { player.position.x = actor.x; player.position.z = actor.z; }
   blackWhiteVisuals.update(world,true);
   brownVisuals.update(world, camera, true);
+  tanPracticeVisuals.update(world);
   betaGadgetUi().updateButton(actor,world.time);
   updateCrimsonUltimateGauge();
 }

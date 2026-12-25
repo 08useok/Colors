@@ -63,4 +63,9 @@ assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.
     assert(file.length < 200_000, name);
   }
 }
+{ // The practice arena draws his bullets itself: they must be updated there and cleared with it.
+  const page = fs.readFileSync(new URL('../src/beta-season.js', import.meta.url), 'utf8');
+  const body = name => page.slice(page.indexOf('function ' + name + '('), page.indexOf('\n}', page.indexOf('function ' + name + '(')));
+  assert(body('updateEnginePractice').includes('tanPracticeVisuals.update(world)')); assert(body('clearEnginePractice').includes('tanPracticeVisuals.clear()'));
+}
 console.log('PASS Tan: five guns, gun change, minigun gauge and overdrive, 시험 사격, aim guide');
