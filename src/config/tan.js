@@ -7,7 +7,7 @@ export const TAN_GUNS = [
   { name: '권총', perk: '치고 빠지기', maxAmmo: 3, reloadDuration: 1.1, attackCooldown: .45, attackRange: 10, attackPerceptionMinRange: 9,
     bulletSpeed: 34, damage: 2000, count: 1, hasteDuration: 1.5, hasteSpeed: .2 },
   { name: '기관단총', perk: '빠른 장전', maxAmmo: 3, reloadDuration: .7, attackCooldown: .4, attackRange: 9, attackPerceptionMinRange: 8,
-    bulletSpeed: 34, damage: 700, count: 4, interval: .06 },
+    bulletSpeed: 34, damage: 800, count: 4, interval: .06, quickReload: true },
   { name: '산탄총', perk: '밀쳐내기', maxAmmo: 2, reloadDuration: 1.4, attackCooldown: .7, attackRange: 6, attackPerceptionMinRange: 4,
     bulletSpeed: 32, damage: 1200, count: 5, spread: Math.PI / 6, pushHits: 3, pushDistance: 1.5 },
   { name: '돌격소총', perk: '관통', maxAmmo: 3, reloadDuration: 1.3, attackCooldown: .55, attackRange: 11, attackPerceptionMinRange: 10,
@@ -27,11 +27,11 @@ export const TAN = {
   description: '궁극기로 총을 바꿔 가며 강해지고, 단계가 높아질수록 탱커를 잘 잡는 원거리 딜러입니다.',
   basicAttack: { name: '다섯 자루의 총', description: '권총으로 시작해 기관단총, 산탄총, 돌격소총, 미니건 순서로 바뀝니다. 권총은 맞히면 1.5초 동안 20% 빨라지고, 기관단총은 재장전이 빠릅니다. 산탄총은 3발 이상 맞은 적을 밀어내고, 돌격소총은 적 1명을 관통합니다. 미니건은 누르고 있는 동안 계속 쏘며, 상대 최대 체력의 1%를 발마다 더하고 피해 감소를 절반만 적용합니다.' },
   ultimate: {
-    name: '총기 개조', chargeRequired: 3, overdriveDuration: 5,
-    description: '다음 단계의 총으로 바꾸고 탄약을 가득 채웁니다. 이미 미니건이면 5초 동안 느려지지 않고 게이지도 줄지 않습니다. 쓰러지면 한 단계 내려갑니다. 적에게 일반 공격을 3회 맞히면 충전되며, 미니건은 12발 적중을 1회로 셉니다.',
+    name: '총기 개조', chargeRequired: 2, overdriveDuration: 5,
+    description: '다음 단계의 총으로 바꾸고 탄약을 가득 채웁니다. 이미 미니건이면 5초 동안 느려지지 않고 게이지도 줄지 않습니다. 쓰러지면 한 단계 내려갑니다. 적에게 일반 공격을 2회 맞히면 충전되며, 미니건은 12발 적중을 1회로 셉니다.',
   },
   gadget: {
     name: '시험 사격', kind: 'empowerAttack', effect: 'testFire', cooldown: 15, topDamageBonus: .3, topBullets: 12,
-    summary: '다음 일반 공격 한 번을 한 단계 높은 총으로 쏩니다. 이미 미니건이면 다음 12발의 피해가 30% 증가합니다.',
+    summary: '다음 일반 공격 한 번을 한 단계 높은 총으로 쏩니다. 이미 미니건이면 다음 12발의 피해가 30% 증가합니다. 탄약을 쓰지 않고, 궁극기는 충전되지 않습니다.',
   },
 };

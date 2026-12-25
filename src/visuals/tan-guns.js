@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TAN_GUNS } from '../config/tan.js?v=2';
+import { TAN_GUNS } from '../config/tan.js?v=3';
 
 // Tan's five guns, in TAN_GUNS order. Each GLB has its origin at the grip, the barrel along +z and up along +y.
 export const TAN_GUN_MODELS = ['pistol', 'smg', 'shotgun', 'assault-rifle', 'minigun'].map(name => `./assets/3d/tan/weapons/${name}.glb?v=1`);

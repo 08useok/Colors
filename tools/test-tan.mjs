@@ -11,7 +11,7 @@ const make = (options = {}) => {
   const run = seconds => { for (let i = 0; i < Math.round(seconds * 60); i++) world.update(1 / 60); };
   return { world, events, still, run };
 };
-{ // Pistol: one bullet, one charge, 20% faster for 1.5 s after a hit. Three hits fill the ultimate, which moves one gun up.
+{ // Pistol: one bullet, one charge, 20% faster for 1.5 s after a hit. Two hits fill the ultimate, which moves one gun up.
   const { world, events, still, run } = make(), a = still('tan', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp;
   assert.equal(a.ammo, 3); assert(world.fire(a, foe, 0)); run(.3);
   assert.equal(hp - foe.hp, PISTOL.damage); assert.equal(a.charge, 1); assert.equal(+world.gunSpeed(a).toFixed(2), 1.2); run(1.6); assert.equal(world.gunSpeed(a), 1);
@@ -52,6 +52,23 @@ const make = (options = {}) => {
   const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 1 }), foe = still('crimson', { team: 'b', x: 2 }), hp = foe.hp;
   assert(world.gadget(a)); assert.equal(a.empoweredAttack, 'testFire'); world.fire(a, foe, 0); run(.6);
   assert.equal(hp - foe.hp, SHOTGUN.damage * 5); assert.equal(a.gunStage, 1); assert.equal(a.empoweredAttack, null);
+  assert.equal(a.charge, 0); assert.equal(a.ammo, SMG.maxAmmo); assert(Math.abs(foe.x - 3.5) < .05); // no charge, no ammo, the shotgun's push
+}
+{ // It works with an empty magazine; the pistol's trial of the SMG reloads the next round at the SMG's speed, once.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', ammo: 0 }), foe = still('crimson', { team: 'b', x: 5 });
+  assert(!world.fire(a, foe, 0)); assert(world.gadget(a)); assert(world.fire(a, foe, 0)); assert.equal(a.ammo, 0);
+  run(PISTOL.attackCooldown + SMG.reloadDuration + .05); assert.equal(a.ammo, 1); run(SMG.reloadDuration + .05); assert.equal(a.ammo, 1); run(.4); assert.equal(a.ammo, 2); assert.equal(a.charge, 0);
+}
+{ // Rifle in hand: one second of minigun bullets with their max-health share; none of them charges.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 3 }), foe = still('crimson', { team: 'b', x: 4 }), hp = foe.hp = 30000;
+  world.gadget(a); world.fire(a, foe, 0); run(1.5);
+  assert.equal(Math.round(hp - foe.hp), 12 * (600 + foe.d.maxHealth * .01)); assert.equal(a.charge, 0); assert.equal(a.ammo, RIFLE.maxAmmo);
+}
+{ // Minigun in hand: 12 bullets at +30%, free and without charge; the 13th is an ordinary one.
+  const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 4 }), foe = still('crimson', { team: 'b', x: 4 }), hp = foe.hp = 30000;
+  world.gadget(a); let shots = 0; for (let i = 0; i < 600 && shots < 12; i++) { if (world.fire(a, foe, 0)) shots++; if (shots < 12) world.update(1 / 60); }
+  assert.equal(a.ammo, 48); run(.4); assert.equal(a.charge, 0); assert.equal(Math.round(hp - foe.hp), Math.round(12 * (600 * 1.3 + foe.d.maxHealth * .01)));
+  assert(world.fire(a, foe, 0)); assert.equal(a.ammo, 47); run(.4); assert(a.charge > 0);
 }
 assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.equal(attackGuide('tan', TAN)[0].range, PISTOL.attackRange);
 { // Each gun has a model with a grip and a muzzle, light enough to need no copy in assets/3d-lite; the minigun has a rotor.

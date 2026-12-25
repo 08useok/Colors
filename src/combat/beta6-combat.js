@@ -93,7 +93,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const { perk, name, ...gun } = a.d.guns[a.gunStage];
     const base = { ...a.d };
     for (const old of a.d.guns) for (const key of Object.keys(old)) delete base[key]; // nothing of the previous gun stays behind
-    a.d = { ...base, ...gun, gunName: name }; a.ammo = ammo ?? gun.maxAmmo; a.reload = 0;
+    a.d = { ...base, ...gun, gunName: name }; a.ammo = ammo ?? gun.maxAmmo; a.reload = 0; a.quickReload = null; a.boostedBullets = 0;
   }
   const gunOf = a => a.d.guns?.[a.gunStage] ?? null;
   const firingStream = a => !!gunOf(a)?.stream && time < (a.streamUntil ?? 0);
@@ -102,17 +102,19 @@ export function createBeta6Combat(definitions, options = {}) {
     const gun = gunOf(a); if (!gun) return 1;
     return (time < (a.hasteUntil ?? 0) ? 1 + a.hasteSpeed : 1) * (firingStream(a) && time >= (a.overdriveUntil ?? 0) ? 1 - gun.firingSlow : 1);
   }
+  // 시험 사격 spends no ammo: the borrowed gun's shot, or the minigun's boosted bullets.
+  const trialShot = a => a.empoweredAttack === 'testFire' || (!!gunOf(a)?.stream && a.boostedBullets > 0);
   function fireGun(a, yaw, d) {
     const testFire = a.empoweredAttack === 'testFire', top = a.d.guns.length - 1;
     let gun = gunOf(a);
     if (testFire) {
       a.empoweredAttack = null;
-      if (a.gunStage < top) gun = a.d.guns[a.gunStage + 1]; else a.boostedBullets = a.g?.topBullets ?? 12;
+      if (a.gunStage < top) { gun = a.d.guns[a.gunStage + 1]; if (gun.quickReload) a.quickReload = gun.reloadDuration; } else a.boostedBullets = a.g?.topBullets ?? 12;
     }
     const token = { hits: 0, charged: false, pushes: new Map() }, held = gunOf(a).stream;
     const bullet = offset => {
       const boosted = held && a.boostedBullets > 0; if (boosted) a.boostedBullets--;
-      shot(a, yaw + offset, gun.bulletSpeed, gun.attackRange, gun.damage * (boosted ? 1 + (a.g?.topDamageBonus ?? 0) : 1), { kind: 'tanBullet', gun, token, radius: d.bulletRadius, pierceLeft: gun.pierce ?? 0 });
+      shot(a, yaw + offset, gun.bulletSpeed, gun.attackRange, gun.damage * (boosted ? 1 + (a.g?.topDamageBonus ?? 0) : 1), { kind: 'tanBullet', gun, token, radius: d.bulletRadius, pierceLeft: gun.pierce ?? 0, noCharge: testFire || boosted });
     };
     // Trying the minigun with the rifle in hand: one second of fire from a single trigger pull.
     const count = gun.stream && !held ? gun.hitsPerCharge : gun.count, interval = gun.stream && !held ? gun.attackCooldown : gun.interval ?? 0;
@@ -588,7 +590,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
     // Blue 오토 트래커 (12.17): auto shots spend no ammo (and charge no ultimate, see below).
-    const freeShot = !!homingTarget && !!a.g?.freeAmmo;
+    const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || trialShot(a);
     if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     const d = a.d, id = a.id;
     const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.gearSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
@@ -1096,7 +1098,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
       if (a.automatic && target) cast(a, target);
       if (a.leap) continue;
-      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next + (a.d.reloadDelay ?? 0)) { a.reload += dt; if (a.reload >= a.d.reloadDuration) { a.ammo++; a.reload -= a.d.reloadDuration; } }
+      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next + (a.d.reloadDelay ?? 0)) { const need = Math.min(a.d.reloadDuration, a.quickReload ?? Infinity); a.reload += dt; if (a.reload >= need) { a.ammo++; a.reload -= need; a.quickReload = null; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;
       if (!a.automatic) continue;
       if (!target) {
@@ -1273,7 +1275,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
         if (p.kind === 'tanBullet' && isFighter(b)) {
           // One charge per trigger pull (12 minigun bullets count as one). Minigun bullets also take a share of the target's max health.
-          if (p.gun.stream) award = 1 / p.gun.hitsPerCharge; else if (p.token.charged) award = 0; else p.token.charged = true;
+          if (p.noCharge) award = 0; else if (p.gun.stream) award = 1 / p.gun.hitsPerCharge; else if (p.token.charged) award = 0; else p.token.charged = true;
           if (p.gun.maxHealthShare) amount += b.d.maxHealth * p.gun.maxHealthShare / (a.powerMultiplier || 1);
         }
         if (p.chargeScale) award *= p.chargeScale;

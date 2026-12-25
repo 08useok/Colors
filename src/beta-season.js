@@ -49,8 +49,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=146";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=94";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=147";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=95";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -74,9 +74,9 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
-import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=2';
+import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=3';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=2';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=6';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=7';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
@@ -8751,7 +8751,7 @@ function updateTanTrigger() {
   const actor = tanActor();
   if (!actor?.d.stream || !modal.classList.contains("hidden")) { tanTrigger.held = false; return; }
   if (goldRushState.mode === "soccer" && goldRushState.active && soccerState.holder?.type === "player") return;
-  if (actor.ammo < 1) return;
+  if (actor.ammo < 1 && actor.empoweredAttack !== 'testFire' && !(actor.boostedBullets > 0)) return; // 시험 사격 needs no gauge
   const count = actor.attackCount;
   performCharacterAttack({ manualAim: !tanTrigger.button && (holdAiming || manualAimActive) });
   if (actor.attackCount > count) tanTrigger.fired = true;
