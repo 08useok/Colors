@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=138";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=139";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=93";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -73,9 +73,9 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
-import { TAN, TAN_MODEL } from './config/tan.js?v=2';
+import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=2';
 import { createTanBullet } from './visuals/tan-visuals.js?v=1';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=1';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=2';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
@@ -2292,8 +2292,9 @@ function updateCharacterMotion(isMoving, dt) {
   const motion = activeCharacterMotion;
   if (!motion) return;
   if (motion.skinMotion) {
+    motion.heldGun?.restorePose();
     motion.skinMotion.update(dt, isMoving);
-    motion.heldGun?.update(dt, { actor: tanActor(), firing: motion.skinMotion.current === 'Attack' });
+    motion.heldGun?.update(dt, { actor: tanActor() });
     canvas.dataset.motionState = isMoving ? 'looping' : 'idle';
     return;
   }
@@ -2389,9 +2390,7 @@ let modelHeldPoseId = null;
 
 function startModelAttackMotion(characterId = betaState.selectedCharacter) {
   const ultimate = String(characterId).endsWith('Ultimate');
-  // Let Tan's current firing motion finish during a rapid-fire burst.
-  const restart = characterId !== 'tan' || !tanActor()?.d.stream;
-  activeCharacterMotion?.skinMotion?.cue(ultimate, { restart });
+  if (characterId !== 'tan' || !activeCharacterMotion?.heldGun) activeCharacterMotion?.skinMotion?.cue(ultimate);
   if (lobbyTransformed()) transformModels.cue(lobbyTransformActor, String(characterId).endsWith("Ultimate") ? "Ultimate" : "Attack", clock.elapsedTime);
   if (!MODEL_ATTACK_POSES[characterId] && !RIG_ATTACK_PROFILES[characterId]) return;
   modelAttackMotionTime = 0;
@@ -2991,8 +2990,11 @@ function renderCharacterPoseBar(pose) {
   const status = modalContent.querySelector("[data-character-pose-status]");
   const actions = modalContent.querySelector("[data-character-pose-actions]");
   if (status) status.textContent = pose.status;
-  if (actions) actions.innerHTML = Object.keys(pose.clips).filter((key) => key !== "idle")
-    .map((key) => `<button type="button" data-character-pose-play="${key}">${key === "attack" ? "공격" : "궁극기"}</button>`).join("");
+  if (!actions) return;
+  actions.innerHTML = pose.heldGun
+    ? TAN_GUNS.map((gun, stage) => `<button type="button" data-character-pose-play="gun-${stage}">${gun.name}</button>`).join("")
+    : Object.keys(pose.clips).filter((key) => key !== "idle")
+      .map((key) => `<button type="button" data-character-pose-play="${key}">${key === "attack" ? "공격" : "궁극기"}</button>`).join("");
 }
 
 function mountCharacterPose(characterId) {
@@ -3056,8 +3058,9 @@ function mountCharacterPose(characterId) {
     if (characterPose !== pose) return;
     pose.frameId = requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.05);
+    pose.heldGun?.restorePose();
     pose.mixer?.update(delta);
-    pose.heldGun?.update(delta, { firing: (pose.attack?.isRunning() && pose.attack.getEffectiveWeight() > .3) ?? false });
+    pose.heldGun?.update(delta, { actor: pose.previewFighter });
     // Ease back to facing the camera after a drag.
     if (!dragging) pivot.rotation.y *= Math.pow(0.04, delta);
     renderer.render(scene, camera);
@@ -3130,10 +3133,15 @@ function mountCharacterPose(characterId) {
 }
 
 function playCharacterPose(key) {
-  const pose = characterPose, clip = pose?.clips[key];
+  const pose = characterPose;
+  if (pose?.heldGun && key.startsWith("gun-")) {
+    pose.previewFighter = { gunStage: Number(key.slice(4)) };
+    pose.heldGun.fire(pose.previewFighter, { preview: true });
+    return;
+  }
+  const clip = pose?.clips[key];
   if (!pose?.mixer || !clip) return;
   const action = pose.mixer.clipAction(clip);
-  if (key === 'attack') pose.attack = action;
   action.setLoop(THREE.LoopOnce, 1);
   action.clampWhenFinished = true;
   pose.base?.fadeOut(0.15);
@@ -8216,8 +8224,9 @@ function updateBetaBotModel(bot, dt, concealed = false) {
   if (!bot.model) { bot.mixer?.update(dt); return; }
   const moving = !bot.dead && bot.mesh.position.distanceToSquared(bot.previousModelPosition) > 1e-6;
   if (bot.salmonMotion) bot.salmonMotion.update(dt,moving);
+  bot.heldGun?.restorePose();
   if (bot.skinMotion) bot.skinMotion.update(dt,moving);
-  bot.heldGun?.update(dt, { actor: bot.combatActor, firing: bot.skinMotion?.current === 'Attack' });
+  bot.heldGun?.update(dt, { actor: bot.combatActor });
   if (bot.walkAction) {
     bot.walkAction.paused = !moving;
     if (!moving && bot.modelMoving) bot.mixer.setTime(0);
@@ -8462,7 +8471,7 @@ function processBeta6CombatEvent(event) {
       }
       if (event.type === "attack") {
         const a = event.owner;
-        a.bot?.skinMotion?.cue(false, { restart: a.id !== 'tan' || !a.d.stream });
+        if (!a.bot?.heldGun) a.bot?.skinMotion?.cue(false);
         if(a.id==='black')createBlackStrikeArea(new THREE.Vector3(a.x,groundHeightAt(a.x,a.z)+.05,a.z),Math.PI/2-a.angle,a.d);
         transformModels.cue(a, 'Attack', event.time);
         if (a.bot) { a.bot.modelAttackTime = 0; a.bot.modelUltimateMotion = false; if (a.bot.model) a.bot.model.userData.betaAttackVariant = a.index % 2; }
@@ -8635,6 +8644,14 @@ function tanActor() {
   const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
   return actor?.id === "tan" ? actor : null;
 }
+
+function cueTanFire(event) {
+  if (event.type !== 'attack' || event.kind !== 'tan') return;
+  const actor = event.owner;
+  const gun = actor.bot ? actor.bot.heldGun : activeCharacterMotion?.heldGun;
+  // The engine emits this before it consumes 시험 사격.
+  gun?.fire(actor);
+}
 // A fallen Tan comes back one gun lower; a surviving one keeps his gun for the next Knockout round.
 const tanStageAfter = (actor, fallen) => actor?.id === "tan" ? { gunStage: Math.max(0, actor.gunStage - (fallen ? 1 : 0)) } : {};
 const carriedGun = gauges => gauges?.gunStage === undefined ? {} : { gunStage: gauges.gunStage };
@@ -8728,7 +8745,10 @@ function startBeta6BotCombat(carried = null) {
       return (goldRushState.mode === "chopWood" && (Math.abs(x) > 15-radius || Math.abs(z) > 30-radius)) || floor < -5 || geometry.some(s => s.top > floor + .5 && Math.abs(x - s.x) < s.halfW + radius && Math.abs(z - s.z) < s.halfD + radius);
     },
     bushAt: (x,z)=>activeEventLayout?.bushes.some(r=>insideMapRect(x,z,r)) ?? false,
-    onEvent(event) { beta6PendingEvents.push(event); }
+    onEvent(event) {
+      cueTanFire(event);
+      beta6PendingEvents.push(event);
+    }
   });
   beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
   for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
@@ -9649,6 +9669,7 @@ function syncEnginePractice() {
       breakWallsAt: MAROON_AVAILABLE ? breakMaroonWallsAt : undefined,
       blocked:(x,z,r=.1)=>groundHeightAt(x,z)<-5||getArenaSolids().some(s=>s.top>groundHeightAt(x,z)+.5&&Math.abs(x-s.x)<s.halfW+r&&Math.abs(z-s.z)<s.halfD+r),
       onEvent(event) {
+        cueTanFire(event);
         if (event.type === 'maroonPunch') drawMaroonPunch(event);
         if (event.type.startsWith("station")) drawBrownEvent(event);
         if (event.type === "gunChange") drawTanEvent(event);
