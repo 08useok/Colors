@@ -45,6 +45,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
       ],
       fix: [
         { target: '「낮음」·「모바일」 모델', scope: '정식', text: '퀄리티 「낮음」과 「모바일」에서 민트, 애저, 솜사탕 핑크의 등이 비어 보이던 문제를 수정했습니다.' },
+        { target: '크리스탈 모델', scope: '정식', text: '크리스탈을 뒤에서 볼 때 팔 일부가 비어 보이고 머리에 검은 금이 보이던 문제를 수정했습니다.' },
       ],
     } },
     { date: '2026.12.26', testOnly: true, sections: {

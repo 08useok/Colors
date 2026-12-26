@@ -36,7 +36,7 @@ export const LITE_MODELS = {
   'black/normal/classic-locomotion.glb': 'ba320591',
   'white/normal/classic-locomotion.glb': 'e981c1dd',
   'raspberry/berry-bow/classic-locomotion.glb': 'a5f5c141',
-  'crystal/normal/classic-locomotion.glb': '82d6d8ae',
+  'crystal/normal/classic-locomotion.glb': '36bb07bd',
   'lavender/normal/classic-locomotion.glb': '20c3c057',
   'salmon/normal/classic-locomotion.glb': '411cea5f',
   'red/skins/christmas-santa/classic-locomotion.glb': '10de370a',

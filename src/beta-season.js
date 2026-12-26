@@ -2143,7 +2143,7 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
     .map((skins) => skins[characterId])
     .find((skin) => skin?.skinId === selectedSkinId);
   if (CLASSIC_LOCOMOTION[characterId] && !customModelSkin && !cottonCandyPink) {
-    const path=`./assets/3d/${CLASSIC_LOCOMOTION[characterId]}?v=1`;
+    const path=`./assets/3d/${CLASSIC_LOCOMOTION[characterId]}?v=${characterId === 'crystal' ? 2 : 1}`;
     return {authoredSkin:true,usesFbxMotion:false,paths:{start:path,loop:path,stop:path},motionLoader:characterLoader};
   }
   const modelCharacterId = characterId === "ivory" && selectedSkinId === "beta2_ivory_shopkeeper"
@@ -3376,7 +3376,7 @@ function renderAssetShowroom() {
       ['black','블랙'],['white','화잇'],
     ].map(([id,name]) => `<article class="beta-card"><h3>${name}</h3><p>남성 기본형 · 모션 미리보기</p>${[
       ['Idle','대기'],['Walk','걷기'],['Attack','일반공격'],['Ultimate','궁극기'],
-    ].map(([clip,label]) => `<button data-view-glb="assets/3d/${id}/normal/classic-locomotion.glb?v=1" data-view-glb-name="${name} · ${label}" data-view-clip="${clip}">${label} 보기</button>`).join('')}</article>`).join('')}</div>`);
+    ].map(([clip,label]) => `<button data-view-glb="assets/3d/${id}/normal/classic-locomotion.glb?v=${id === 'crystal' ? 2 : 1}" data-view-glb-name="${name} · ${label}" data-view-clip="${clip}">${label} 보기</button>`).join('')}</article>`).join('')}</div>`);
     modalContent.insertAdjacentHTML("beforeend", `<h2>시즌 8 할로윈 스킨 · 실제 FBX 4종</h2><div class="beta-grid">${Object.entries(SEASON8_MODEL_SKINS).map(([id, model]) => {
       const skin = SKINS[model.skinId];
       return `<article class="beta-card"><span class="rarity epic">HALLOWEEN · FBX</span><h3>${getSkinName(skin)}</h3><p>상점 보유 · 캐릭터에서 장착 · 실제 걷기 애니메이션</p><button data-view-glb="assets/3d/${model.folder}/walk-m1s.fbx" data-view-glb-name="${getSkinName(skin)}">스킨 모델 보기</button></article>`;
@@ -12179,6 +12179,3 @@ new ResizeObserver(() => {
 }).observe(betaHeader);
 modelLoading.ready();
 animate();
-
-
-

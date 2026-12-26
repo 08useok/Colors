@@ -39,5 +39,6 @@ for (const file of Object.keys(OPTIMIZED_MODELS)) {
 // See-through materials do not write depth: an FBX copy marked that way shows its far side through its back.
 for (const dir of ['3d-lite', '3d-opt']) for (const file of Object.keys(dir === '3d-lite' ? LITE_MODELS : OPTIMIZED_MODELS)) if (file.endsWith('.fbx'))
   assert.ok(json(`${dir}/${file.replace(/\.fbx$/, '.glb')}`).materials.every(m => (m.alphaMode ?? 'OPAQUE') === 'OPAQUE'), file);
+for (const dir of ['3d', '3d-lite']) assert.ok(json(`${dir}/crystal/normal/classic-locomotion.glb`).materials.every(m => (m.alphaMode ?? 'OPAQUE') === 'OPAQUE'), `${dir} crystal`);
 for (const page of ['index.html', 'official.html']) assert.match(fs.readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), /<option value="mobile">모바일<\/option>/, page);
 console.log(`PASS graphics quality: ${Object.keys(LITE_MODELS).length} light, ${Object.keys(OPTIMIZED_MODELS).length} reduced models`);
