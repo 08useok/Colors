@@ -12,7 +12,7 @@ export function createTanBullet(gun) {
 }
 
 // The practice arena has no shared projectile drawing, so Tan's bullets are drawn here (matches use createTanBullet directly).
-export function createTanPracticeVisuals(scene, groundHeightAt) {
+export function createTanPracticeVisuals(scene, groundHeightAt, createBullet = p => createTanBullet(p.gun)) {
   const meshes = new Map();
   function dispose(mesh) {
     scene.remove(mesh);
@@ -25,7 +25,7 @@ export function createTanPracticeVisuals(scene, groundHeightAt) {
         visible.add(p.key);
         let mesh = meshes.get(p.key);
         if (!mesh) {
-          mesh = createTanBullet(p.gun); mesh.rotation.y = Math.PI / 2 - p.yaw;
+          mesh = createBullet(p); mesh.rotation.y = Math.PI / 2 - p.yaw;
           mesh.userData.launchY = groundHeightAt(p.origin.x, p.origin.z) + 1.3; // the same height as in a match
           meshes.set(p.key, mesh); scene.add(mesh);
         }

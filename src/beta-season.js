@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=153";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=154";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=97";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -64,30 +64,31 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } from "./official/ranked-net.js?v=5";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=8";
+import { createTransformModels } from "./visuals/transform-models.js?v=9";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=3";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
-import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
+import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=9';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
 import { BROWN, BROWN_MODEL } from './config/brown.js?v=6';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=3';
-import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=2';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=7';
+import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=8';
+import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=6";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=6";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=7";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=7";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=6";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=4";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=7";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=5";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
 
@@ -518,6 +519,7 @@ const BETA_SEASON_ACTIVE = true;
 // Maroon's model skins open with the character and stay available after the theme ends.
 const seasonModelSkinAvailable = skin => (IS_OFFICIAL_TEST || !skin.testOnly)
   && (skin.character !== "maroon" || MAROON_AVAILABLE);
+const wornModelSkin = (characterId, skinId) => { const skin = seasonSkinModel(characterId, skinId); return skin && seasonModelSkinAvailable(skin) ? skin : null; };
 const officialModelSkins = IS_OFFICIAL_SEASON ? Object.values(SEASON_SKIN_MODELS).filter(seasonModelSkinAvailable) : [];
 // Main Champions winner crown (Purple): known to the official skin table so a carried-over crown survives loading.
 if (IS_OFFICIAL_SEASON) {
@@ -1147,6 +1149,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const skinEffects = createSkinEffects(scene);
+const lightGraphics = () => Boolean(GRAPHICS_QUALITY[gameSettings.quality].lightModels);
+const factoryEffects = createFactorySkinEffects(scene, (x, z) => groundHeightAt(x, z), lightGraphics);
+// 'tools' (공장장 탄), 'welding' (용접공 블랙) or undefined. Only the player wears skins.
+const playerSkinLook = () => wornModelSkin(betaState.selectedCharacter, betaState.selectedSkins[betaState.selectedCharacter])?.effect;
+const tanGunStage = gun => Math.max(0, TAN_GUNS.findIndex(item => item.name === gun.name));
 const seasonSkyColor = IS_CHAMPIONS_THEME ? 0x121a33 : IS_BETA7_TEST ? 0xd59a52 : IS_BETA6_TEST ? 0x54bfe8 : IS_BETA5_TEST ? 0x91dfff : 0x8ac9dc;
 scene.background = new THREE.Color(seasonSkyColor);
 scene.fog = new THREE.FogExp2(seasonSkyColor, IS_BETA8_TEST ? 0.006 : IS_BETA5_TEST ? 0.009 : 0.012);
@@ -2180,13 +2187,13 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
 }
 
 // Tan holds the gun of his current stage. Every other character has none, and a failed load leaves him empty-handed.
-const heldGunModels = characterId => characterId !== "tan" ? Promise.resolve(null)
-  : loadTanGuns().catch(error => { console.warn("Tan's guns failed to load", error); return null; });
+const heldGunModels = (characterId, skinId) => characterId !== "tan" ? Promise.resolve(null)
+  : loadTanGuns(wornModelSkin(characterId, skinId)?.guns).catch(error => { console.warn("Tan's guns failed to load", error); return null; });
 
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
   if (skinSource.authoredSkin) {
-    Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId)]).then(([asset, guns]) => {
+    Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId, betaState.selectedSkins[characterId])]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
       const model = prepareSeasonSkin(asset.scene);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
@@ -2394,6 +2401,7 @@ let modelHeldPoseId = null;
 function startModelAttackMotion(characterId = betaState.selectedCharacter) {
   const ultimate = String(characterId).endsWith('Ultimate');
   if (characterId !== 'tan' || !activeCharacterMotion?.heldGun) activeCharacterMotion?.skinMotion?.cue(ultimate);
+  if (activeCharacterMotion?.skinMotion && playerSkinLook() === 'welding') factoryEffects.punch(activeCharacterModel, ultimate);
   if (lobbyTransformed()) transformModels.cue(lobbyTransformActor, String(characterId).endsWith("Ultimate") ? "Ultimate" : "Attack", clock.elapsedTime);
   if (!MODEL_ATTACK_POSES[characterId] && !RIG_ATTACK_PROFILES[characterId]) return;
   modelAttackMotionTime = 0;
@@ -2538,6 +2546,7 @@ function selectCharacter(id) {
 
 function applySelectedSkinVisual() {
   skinEffects.clear();
+  factoryEffects.clear();
   const character = CHARACTERS.find((item) => item.id === betaState.selectedCharacter);
   const skinId = betaState.selectedSkins[betaState.selectedCharacter] || "";
   const skinColors = {
@@ -3065,6 +3074,7 @@ function mountCharacterPose(characterId) {
     pose.heldGun?.restorePose();
     pose.mixer?.update(delta);
     pose.heldGun?.update(delta, { actor: pose.previewFighter });
+    pose.effects?.update(delta);
     // Ease back to facing the camera after a drag.
     if (!dragging) pivot.rotation.y *= Math.pow(0.04, delta);
     renderer.render(scene, camera);
@@ -3072,7 +3082,7 @@ function mountCharacterPose(characterId) {
   animate();
 
   const source = getCharacterMotionSource(characterId, skinId);
-  Promise.all([source.motionLoader.loadAsync(source.paths.stop), heldGunModels(characterId)]).then(([asset, guns]) => {
+  Promise.all([source.motionLoader.loadAsync(source.paths.stop), heldGunModels(characterId, skinId)]).then(([asset, guns]) => {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
@@ -3120,6 +3130,9 @@ function mountCharacterPose(characterId) {
     holder.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
     pivot.add(holder);
     pose.heldGun = guns && attachTanGuns(model, guns);
+    pose.model = model;
+    pose.look = wornModelSkin(characterId, skinId)?.effect;
+    if (pose.look) pose.effects = createFactorySkinEffects(scene, () => 0, lightGraphics);
     mixer.addEventListener("finished", (event) => {
       if (event.action === pose.base || !pose.base) return;
       event.action.fadeOut(0.2);
@@ -3148,6 +3161,9 @@ function playCharacterPose(key) {
   if (pose?.heldGun && key.startsWith("gun-")) {
     pose.previewFighter = { gunStage: Number(key.slice(4)) };
     pose.heldGun.fire(pose.previewFighter, { preview: true });
+    const { gunStage } = pose.previewFighter, gun = TAN_GUNS[gunStage];
+    if (gun.stream) pose.effects?.previewShots(pose.heldGun, gunStage, gun.hitsPerCharge, gun.attackCooldown);
+    else pose.effects?.previewShots(pose.heldGun, gunStage, gun.interval ? gun.count : 1, gun.interval ?? 0);
     return;
   }
   const clip = pose?.clips[key];
@@ -3157,6 +3173,7 @@ function playCharacterPose(key) {
   action.clampWhenFinished = true;
   pose.base?.fadeOut(0.15);
   action.reset().fadeIn(0.15).play();
+  if (pose.look === 'welding') { pose.effects.clear(); pose.effects.punch(pose.model, key === 'ultimate'); }
 }
 
 function renderShop() {
@@ -3989,10 +4006,16 @@ const salmonBattleVisuals = createSalmonVisuals(scene,groundHeightAt);
 const raspberryVisuals = createRaspberryVisuals(scene, groundHeightAt);
 const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
 const brownVisuals = createBrownVisuals(scene, groundHeightAt);
-const tanPracticeVisuals = createTanPracticeVisuals(scene, groundHeightAt);
+const tanPracticeVisuals = createTanPracticeVisuals(scene, groundHeightAt, p => playerSkinLook() === 'tools' ? createFactoryBullet(tanGunStage(p.gun)) : createTanBullet(p.gun));
 let enginePractice = null;
+function updateFactoryEffects(dt) {
+  const world = beta6Combat ?? enginePractice?.world, actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
+  if (world && actor && playerSkinLook() === 'tools') factoryEffects.watchBullets(world, actor, activeCharacterMotion?.heldGun, tanGunStage);
+  factoryEffects.update(dt);
+}
 function playPlayerSkinEffect(kind) {
   const id = betaState.selectedCharacter;
+  if (playerSkinLook()) return true; // this skin draws its own effects
   return skinEffects.burst(id,betaState.selectedSkins[id],kind,player.position);
 }
 let purpleJumpState = null;
@@ -8141,6 +8164,7 @@ function clearBeta6RoundCombat() {
   brownVisuals.clear();
   clearEnginePractice();
   skinEffects.clear();
+  factoryEffects.clear();
   if (beta6PlayerActor?.id === "green") setPlayerConcealedVisual(false);
   beta6PendingEvents.length = 0;
   beta6AttackVisualQueue.length = 0;
@@ -8833,7 +8857,7 @@ function createBeta6ProjectileMesh(projectile, color) {
     coin.rotation.x = Math.PI / 2; coin.userData.beta6Spin = true; return coin;
   }
   if (projectile.kind==='whiteBottle') return createWhiteBottle(projectile.ultimate);
-  if (projectile.kind === 'tanBullet') { const bullet = createTanBullet(projectile.gun); bullet.userData.beta6Oriented = true; return bullet; }
+  if (projectile.kind === 'tanBullet') { const bullet = projectile.owner === beta6PlayerActor && playerSkinLook() === 'tools' ? createFactoryBullet(tanGunStage(projectile.gun)) : createTanBullet(projectile.gun); bullet.userData.beta6Oriented = true; return bullet; }
   if (projectile.kind === 'gear') { const gear = createBrownGear(projectile.radius); gear.userData.beta6Spin = true; return gear; }
   const kind = projectile.kind;
   const ownerId = projectile.owner?.id;
@@ -12129,6 +12153,7 @@ function animate() {
   }
   updateLocation();
   updateBossHealthHud();
+  updateFactoryEffects(dt); // after the character moved: flashes sit on the fist or barrel
   renderer.render(scene, camera);
 }
 

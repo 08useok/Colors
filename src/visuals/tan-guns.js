@@ -4,7 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAN_GUNS } from '../config/tan.js?v=3';
 
 // Tan's five guns, in TAN_GUNS order. Each GLB has its origin at the grip, the barrel along +z and up along +y.
+// The factory set belongs to the 공장장 탄 skin and has the same grip, so both share the firing poses.
 export const TAN_GUN_MODELS = ['pistol', 'smg', 'shotgun', 'assault-rifle', 'minigun'].map(name => `./assets/3d/tan/weapons/${name}.glb?v=1`);
+const GUN_SETS = {
+  standard: TAN_GUN_MODELS,
+  factory: ['nail-gun', 'drill', 'paint-sprayer', 'rivet-gun', 'bolt-cannon'].map(name => `./assets/3d/tan/skins/factory-boss/guns/${name}.glb?v=1`),
+};
 
 const GUN_SCALE = 1.3, PALM = .06;   // model units, before the character is scaled to game size
 const REST_PITCH = .4, ROTOR_SPEED = 26;
@@ -140,6 +145,7 @@ function joinParts(source) {
   if (rotor) { rotor.name = 'Rotor'; rotorNode.matrixWorld.decompose(rotor.position, rotor.quaternion, rotor.scale); root.add(rotor); }
   const groups = new Map();
   source.traverse(part => {
+    if (part.name === 'Muzzle') root.userData.muzzle = part.getWorldPosition(new THREE.Vector3()).toArray();
     if (!part.isMesh) return;
     let spins = false;
     part.traverseAncestors(parent => { if (parent === rotorNode) spins = true; });
@@ -153,11 +159,11 @@ function joinParts(source) {
   return root;
 }
 
-let loading = null;
-export function loadTanGuns() {
-  loading ??= Promise.all(TAN_GUN_MODELS.map(async url => joinParts((await new GLTFLoader().loadAsync(url)).scene)))
-    .catch(error => { loading = null; throw error; });
-  return loading;
+const loading = new Map();
+export function loadTanGuns(set = 'standard') {
+  if (!loading.has(set)) loading.set(set, Promise.all(GUN_SETS[set].map(async url => joinParts((await new GLTFLoader().loadAsync(url)).scene)))
+    .catch(error => { loading.delete(set); throw error; }));
+  return loading.get(set);
 }
 
 // Layer the firing pose over the walk/idle mixer, keeping foot motion active.
@@ -182,7 +188,7 @@ export function attachTanGuns(model, templates) {
   const minigun = guns.length - 1;
   const leftHolder = leftHand && makeHolder(leftHand);
   const leftGun = leftHolder && copyGun(templates[minigun]);
-  const rightRotor = guns[minigun].getObjectByName('Rotor'), leftRotor = leftGun?.getObjectByName('Rotor');
+  const rotors = guns.map(gun => gun.getObjectByName('Rotor')), leftRotor = leftGun?.getObjectByName('Rotor');
   if (leftGun) {
     leftHolder.add(leftGun);
     leftGun.scale.setScalar(TWIN_MINIGUN_SCALE);
@@ -190,7 +196,7 @@ export function attachTanGuns(model, templates) {
   }
   const facing = new THREE.Quaternion(), wrist = new THREE.Quaternion(), tilt = new THREE.Quaternion(), side = new THREE.Vector3(1, 0, 0);
   const pose = createFirePose(model, hand, leftHand);
-  let pitch = REST_PITCH, shown = -1, burst = null, change = null, weight = 0, carryWeight = 0, rotorSpeed = 0;
+  let pitch = REST_PITCH, shown = -1, burst = null, change = null, weight = 0, carryWeight = 0, rotorSpeed = 0, firingLeft = false;
   function show(stage) {
     if (stage === shown) return;
     shown = stage;
@@ -202,8 +208,17 @@ export function attachTanGuns(model, templates) {
     gunHolder.quaternion.copy(wrist.invert().multiply(facing));
   }
   show(0);
+  const heldGun = left => left && leftGun ? leftGun : guns[shown];
   return {
     get stage() { return shown; },
+    // Which barrel fired last (the twin miniguns take turns), and where that barrel ends in the world.
+    get firingLeft() { return firingLeft; },
+    muzzle(target, left = false) {
+      const gun = heldGun(left);
+      gun.updateWorldMatrix(true, false);
+      return target.fromArray(gun.userData.muzzle ?? [0, .09, .2]).applyMatrix4(gun.matrixWorld);
+    },
+    muzzleDirection(target, left = false) { return target.set(0, 0, 1).transformDirection(heldGun(left).matrixWorld); },
     restorePose() { pose?.restore(); },
     changeGun(actor, overdrive = false) {
       change = { actor, stage: actor.gunStage, overdrive, elapsed: 0 };
@@ -254,6 +269,7 @@ export function attachTanGuns(model, templates) {
         }
         burst.elapsed += dt;
       }
+      if (burst) firingLeft = leftKick;
       weight += (targetWeight - weight) * (1 - Math.exp(-dt * (targetWeight > weight ? 48 : 27)));
       if (targetWeight === 0 && weight < .01) burst = null;
       // Keep both grips through idle, walking and walking to a stop.
@@ -273,8 +289,8 @@ export function attachTanGuns(model, templates) {
         alignHolder(leftHand, leftHolder);
       }
       const spool = Math.max(transition?.spool ?? 0, targetWeight);
-      rotorSpeed += ((profile.twin ? spool * ROTOR_SPEED : 0) - rotorSpeed) * Math.min(1, dt * 16);
-      if (profile.twin && rightRotor) rightRotor.rotation.z += dt * rotorSpeed;
+      rotorSpeed += ((rotors[gunStage] ? spool * ROTOR_SPEED : 0) - rotorSpeed) * Math.min(1, dt * 16);
+      if (rotors[gunStage]) rotors[gunStage].rotation.z += dt * rotorSpeed;
       if (profile.twin && leftRotor) leftRotor.rotation.z -= dt * rotorSpeed;
     },
   };

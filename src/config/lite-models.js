@@ -47,6 +47,8 @@ export const LITE_MODELS = {
   'maroon/normal/model-motions.glb': 'cf8e2c0e',
   'tan/normal/model-motions-60k.glb': '690304c4',
   'maroon/skins/golden-belt/skin-rigged.glb': '1f63fcb4',
+  'tan/skins/factory-boss/skin-rigged.glb': '4089c728',
+  'black/skins/welder/skin-rigged.glb': 'c40a71d7',
   'orange/transform/motions.glb': 'ac131276',
   'chartreuse/transform/motions.glb': '25800289',
   'crimson/transform/motions.glb': '447f38f8',

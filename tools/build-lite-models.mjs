@@ -26,7 +26,7 @@ export const SOURCES = [
   ...['red', 'green', 'blue', 'orange', 'yellow', 'cyan', 'purple', 'pink', 'ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))),
   ...['black/normal', 'white/normal', 'raspberry/berry-bow', 'crystal/normal', 'lavender/normal', 'salmon/normal',
     'red/skins/christmas-santa', 'green/skins/christmas-elf', 'raspberry/skins/champions', 'salmon/skins/champions'].map(dir => `${dir}/classic-locomotion.glb`),
-  'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb',
+  'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb', 'tan/skins/factory-boss/skin-rigged.glb', 'black/skins/welder/skin-rigged.glb',
   'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'crimson/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
   'environment/beta-wall/wall.glb', 'environment/beta-stairs/stairs.glb', 'environment/beta-obelisk/obelisk.glb',
   ...['mint/normal', 'azure/normal', 'pink/skins/cotton-candy'].flatMap(dir => fbx(walk3(dir))),
