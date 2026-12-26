@@ -33,7 +33,7 @@ export const LITE_MODELS = {
   'ivory/skin-shopkeeper/walk-m1s.glb': 'b8895192',
   'ivory/skin-shopkeeper/walk-m2l.glb': 'c7a4e0a1',
   'ivory/skin-shopkeeper/walk-m3e.glb': 'a75afc64',
-  'black/normal/classic-locomotion.glb': 'ba320591',
+  'black/normal/classic-locomotion.glb': 'f6477e06',
   'white/normal/classic-locomotion.glb': 'e981c1dd',
   'raspberry/berry-bow/classic-locomotion.glb': 'a5f5c141',
   'crystal/normal/classic-locomotion.glb': '36bb07bd',

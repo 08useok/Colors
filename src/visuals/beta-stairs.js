@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelUrl } from './model-quality.js?v=3';
+import { modelUrl } from './model-quality.js?v=4';
 import { BETA_STAIRS_PROFILE } from '../config/beta-stairs-profile.js';
 let stairsPromise;
 function loadStairs(){

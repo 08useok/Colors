@@ -1,11 +1,11 @@
-// 브라운 GLB에 Attack(톱니 던지기)·Ultimate(회복 장치 설치) 모션을 넣는다.
-// 사용: node tools/author-brown-motions.mjs <입력.glb> <출력.glb>  (다시 실행하면 두 모션만 새로 쓴다)
+// 브라운(톱니 던지기·회복 장치 설치)과 블랙(그림자 주먹·3연타)의 Attack·Ultimate 모션을 GLB에 넣는다.
+// 사용: node tools/author-motions.mjs <brown|black> <입력.glb> <출력.glb>  (다시 실행하면 두 모션만 새로 쓴다)
 // 자세는 Idle 첫 프레임을 기준으로 월드 방향으로 적고, 발은 두 마디 IK로 제자리에 고정한다. 앞은 +Z, 오른손은 -X.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const req = createRequire(process.env.GLTF_ROOT ?? import.meta.url);
 const { NodeIO } = await import(pathToFileURL(req.resolve('@gltf-transform/core')));
-const [input, output] = process.argv.slice(2), FPS = 30;
+const [who, input, output] = process.argv.slice(2), FPS = 30;
 
 const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, s) => a.map(v => v * s);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -19,7 +19,7 @@ const slerp = (a, b, t) => { let d = dot(a, b); if (d < 0) { b = mul(b, -1); d =
 const turn = (pitch = 0, yaw = 0, roll = 0) => qm(qm(axis([0, 1, 0], yaw), axis([1, 0, 0], pitch)), axis([0, 0, 1], roll));
 
 const io = new NodeIO(), doc = await io.read(input), root = doc.getRoot();
-for (const a of root.listAnimations()) if (['Attack', 'Ultimate'].includes(a.getName())) { for (const s of a.listSamplers()) { const o = s.getOutput(); s.dispose(); o?.dispose(); } a.dispose(); }
+for (const a of root.listAnimations()) if (['Attack', 'Ultimate'].includes(a.getName())) { for (const s of a.listSamplers()) { const o = s.getOutput(); s.dispose(); if (o && !o.listParents().some(p => p !== root)) o.dispose(); } a.dispose(); }
 const joints = root.listSkins()[0].listJoints(), J = Object.fromEntries(joints.map(j => [j.getName(), j]));
 const parent = Object.fromEntries(joints.flatMap(p => p.listChildren().map(c => [c.getName(), p.getName()])));
 const rest = {};
@@ -66,6 +66,7 @@ function clip(name, duration, keys) {
     anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(j).setTargetPath(path).setSampler(s));
   }
 }
+if (who === 'brown') {
 // 톱니는 누르는 순간 나가므로 젖힌 자세에서 바로 시작해 0.07초에 팔을 뻗는다.
 clip('Attack', .5, [
   { at: 0, drop: .012, pelvis: [0, -.2], chest: [-.06, -.5], head: [0, -.05], armR: [-.9, .3, -.3], foreR: [-.6, .8, 0], armL: [.35, -.15, .9], foreL: [-.1, .1, 1] },
@@ -83,5 +84,26 @@ clip('Ultimate', .9, [
   { at: .5333, drop: .09, shift: -.02, pelvis: [.29], chest: [.6], head: [.1], armR: [-.22, -.62, .77], foreR: [.12, -.75, .7], armL: [.22, -.62, .77], foreL: [-.12, -.75, .7] },
   { at: .9, idle: true },
 ]);
+} else if (who === 'black') {
+// 판정은 누르는 순간이라 주먹을 젖힌 자세에서 시작해 0.07초에 온몸으로 뻗고, 앞을 크게 가로지른다.
+clip('Attack', .5, [
+  { at: 0, drop: .015, pelvis: [0, -.25], chest: [-.05, -.6], head: [0, .1], armR: [-1, .35, -.25], foreR: [-.75, .55, .3], armL: [.45, -.3, .8], foreL: [-.2, .1, 1] },
+  { at: .0667, drop: .04, shift: .02, pelvis: [.08, .15], chest: [.18, .4], head: [.02, -.05], armR: [-.25, .1, 1], foreR: [-.1, .05, 1], armL: [.85, -.35, -.3], foreL: [.7, .1, -.1] },
+  { at: .1667, drop: .05, shift: .025, pelvis: [.1, .3], chest: [.24, .75], head: [.02, -.15], armR: [.5, -.1, .85], foreR: [.9, -.05, .4], armL: [.8, -.4, -.6], foreL: [.7, .05, -.5] },
+  { at: .2667, drop: .035, shift: .018, pelvis: [.07, .22], chest: [.18, .55], head: [.02, -.08], armR: [.35, -.4, .8], foreR: [.7, -.3, .5], armL: [.75, -.55, -.35], foreL: [.5, -.4, -.1] },
+  { at: .5, idle: true },
+]);
+// 적 뒤로 이동한 뒤 0 / 0.2 / 0.4초에 맞는다: 오른손 훅, 왼손 훅, 두 팔을 들어 올려 내려치기.
+clip('Ultimate', .9, [
+  { at: 0, drop: .02, pelvis: [0, -.25], chest: [-.05, -.6], head: [0, .1], armR: [-1, .3, -.2], foreR: [-.6, .5, .5], armL: [.5, -.2, .8], foreL: [-.2, .4, .9] },
+  { at: .0667, drop: .045, shift: .02, pelvis: [.08, .25], chest: [.15, .55], head: [.02, -.1], armR: [.05, .1, 1], foreR: [.8, .1, .6], armL: [.9, -.1, -.4], foreL: [.6, .45, .2] },
+  { at: .1333, drop: .035, shift: .015, pelvis: [.05, .25], chest: [.1, .6], head: [.02, -.1], armR: [.3, -.3, .8], foreR: [.4, .3, .8], armL: [1, .25, -.2], foreL: [.6, .5, .5] },
+  { at: .2333, drop: .045, shift: .02, pelvis: [.08, -.25], chest: [.15, -.55], head: [.02, .1], armR: [-.9, -.1, -.4], foreR: [-.6, .45, .2], armL: [-.05, .1, 1], foreL: [-.8, .1, .6] },
+  { at: .3333, drop: 0, shift: -.01, pelvis: [-.08], chest: [-.28], head: [-.12], armR: [-.55, 1, .1], foreR: [-.15, 1, -.1], armL: [.55, 1, .1], foreL: [.15, 1, -.1] },
+  { at: .4333, drop: .085, shift: .01, pelvis: [.24], chest: [.52], head: [-.1], armR: [-.2, -.35, 1], foreR: [.1, -.5, .9], armL: [.2, -.35, 1], foreL: [-.1, -.5, .9] },
+  { at: .5667, drop: .08, shift: .01, pelvis: [.22], chest: [.48], head: [-.08], armR: [-.3, -.5, .85], foreR: [0, -.6, .8], armL: [.3, -.5, .85], foreL: [0, -.6, .8] },
+  { at: .9, idle: true },
+]);
+} else throw new Error('brown 또는 black을 골라 주세요');
 await io.write(output, doc);
 console.log(root.listAnimations().map(a => `${a.getName()} ${a.listChannels().length}`).join(', '));

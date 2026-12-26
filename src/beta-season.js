@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=152";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=153";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=97";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -64,7 +64,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } from "./official/ranked-net.js?v=5";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=7";
+import { createTransformModels } from "./visuals/transform-models.js?v=8";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=3";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
@@ -83,11 +83,11 @@ import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=5";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=5";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=6";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=6";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=5";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=3";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=6";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=4";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
 
@@ -2143,7 +2143,7 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
     .map((skins) => skins[characterId])
     .find((skin) => skin?.skinId === selectedSkinId);
   if (CLASSIC_LOCOMOTION[characterId] && !customModelSkin && !cottonCandyPink) {
-    const path=`./assets/3d/${CLASSIC_LOCOMOTION[characterId]}?v=${characterId === 'crystal' ? 2 : 1}`;
+    const path=`./assets/3d/${CLASSIC_LOCOMOTION[characterId]}?v=${['black', 'crystal'].includes(characterId) ? 2 : 1}`;
     return {authoredSkin:true,usesFbxMotion:false,paths:{start:path,loop:path,stop:path},motionLoader:characterLoader};
   }
   const modelCharacterId = characterId === "ivory" && selectedSkinId === "beta2_ivory_shopkeeper"
