@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=50";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=151";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=152";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=97";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -64,7 +64,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } from "./official/ranked-net.js?v=5";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=6";
+import { createTransformModels } from "./visuals/transform-models.js?v=7";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=3";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
@@ -72,7 +72,7 @@ import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
 import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=8';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=6';
-import { BROWN, BROWN_MODEL, BROWN_TEST_MODEL } from './config/brown.js?v=5';
+import { BROWN, BROWN_MODEL } from './config/brown.js?v=6';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=3';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=2';
@@ -83,11 +83,11 @@ import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=4";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=4";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=5";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=5";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=4";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=2";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=5";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=3";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
 
@@ -2130,12 +2130,11 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  const brownModel = IS_OFFICIAL_TEST ? BROWN_TEST_MODEL : BROWN_MODEL;
-  const baseModel = BROWN_AVAILABLE && characterId === "brown" ? brownModel
+  const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL : null;
   if (baseModel) {
-    const version = baseModel === BROWN_TEST_MODEL || baseModel === BROWN_MODEL ? 3 : baseModel === MAROON_MODEL ? 2 : 1;
+    const version = baseModel === BROWN_MODEL ? 3 : baseModel === MAROON_MODEL ? 2 : 1;
     const path = "./assets/3d/" + baseModel + "?v=" + version;
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }

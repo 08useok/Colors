@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { modelUrl, setLightModels, lightFbxLoader } from '../src/visuals/model-quality.js';
 import { LITE_MODELS } from '../src/config/lite-models.js';
+import { OPTIMIZED_MODELS } from '../src/config/optimized-models.js';
 
 const red = './assets/3d/red/walk-m1s.glb?v=1', mint = 'https://x.test/Colors/assets/3d/mint/normal/walk-m2l.fbx?v=3';
 assert.equal(modelUrl(red), red, '중간·높음은 원본');
+assert.equal(modelUrl(mint), `https://x.test/Colors/assets/3d-opt/mint/normal/walk-m2l.glb?v=${OPTIMIZED_MODELS['mint/normal/walk-m2l.fbx']}`, '면이 많은 모델은 중간·높음에서도 줄인 모델');
 setLightModels(true);
 assert.equal(modelUrl(red), `./assets/3d-lite/red/walk-m1s.glb?v=${LITE_MODELS['red/walk-m1s.glb']}`);
 assert.equal(modelUrl(mint), `https://x.test/Colors/assets/3d-lite/mint/normal/walk-m2l.glb?v=${LITE_MODELS['mint/normal/walk-m2l.fbx']}`);
@@ -27,5 +29,15 @@ for (const file of Object.keys(LITE_MODELS)) {
   if (file.endsWith('.fbx')) { assert.ok(json(lite).skins.length && json(lite).animations.length, file); continue; }
   assert.deepEqual(clips(json(lite)), clips(json(`3d/${file}`)), file); assert.deepEqual(joints(json(lite)), joints(json(`3d/${file}`)), file);
 }
+const triangles = j => j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices].count / 3, 0);
+for (const file of Object.keys(OPTIMIZED_MODELS)) {
+  const opt = `3d-opt/${file.replace(/\.fbx$/, '.glb')}`, made = json(opt);
+  assert.ok(triangles(made) <= 34000, file); assert.ok(LITE_MODELS[file], `${file}: 낮음·모바일용도 있어야 한다`);
+  if (file.endsWith('.fbx')) { assert.ok(made.skins.length && made.animations.length, file); continue; }
+  assert.deepEqual(clips(made), clips(json(`3d/${file}`)), file); assert.deepEqual(joints(made), joints(json(`3d/${file}`)), file);
+}
+// See-through materials do not write depth: an FBX copy marked that way shows its far side through its back.
+for (const dir of ['3d-lite', '3d-opt']) for (const file of Object.keys(dir === '3d-lite' ? LITE_MODELS : OPTIMIZED_MODELS)) if (file.endsWith('.fbx'))
+  assert.ok(json(`${dir}/${file.replace(/\.fbx$/, '.glb')}`).materials.every(m => (m.alphaMode ?? 'OPAQUE') === 'OPAQUE'), file);
 for (const page of ['index.html', 'official.html']) assert.match(fs.readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), /<option value="mobile">모바일<\/option>/, page);
-console.log(`PASS graphics quality: ${Object.keys(LITE_MODELS).length} light models`);
+console.log(`PASS graphics quality: ${Object.keys(LITE_MODELS).length} light, ${Object.keys(OPTIMIZED_MODELS).length} reduced models`);

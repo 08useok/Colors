@@ -16,6 +16,6 @@ window.exportFbx = async url => {
   const root = await new FBXLoader(manager).loadAsync(url); await loaded;
   const strays = []; root.traverse(p => { if (/^icosphere/i.test(p.name) || p.isLight || p.isCamera) strays.push(p); }); strays.forEach(p => p.removeFromParent());
   root.traverse(p => { if (p.isMesh) for (const key of Object.keys(p.geometry.attributes)) if (/^uv[1-9]|^color/.test(key)) p.geometry.deleteAttribute(key); });
-  return new GLTFExporter().parseAsync(root, { binary: true, animations: root.animations, onlyVisible: false, maxTextureSize: 1024 });
+  return new GLTFExporter().parseAsync(root, { binary: true, animations: root.animations, onlyVisible: false, maxTextureSize: 2048 });
 };
 </script>

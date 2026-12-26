@@ -1,0 +1,20 @@
+// Made by tools/build-lite-models.mjs — do not edit. Source under assets/3d → its hash when assets/3d-opt was built.
+export const OPTIMIZED_MODELS = {
+  'ivory/walk-m1s.glb': '54dd63b7',
+  'ivory/walk-m2l.glb': '269a7e89',
+  'ivory/walk-m3e.glb': '508d33da',
+  'chartreuse/walk-m1s.glb': 'bf791bc0',
+  'chartreuse/walk-m2l.glb': '74900d1f',
+  'chartreuse/walk-m3e.glb': '3a2e204b',
+  'ivory/skin-shopkeeper/walk-m1s.glb': 'b8895192',
+  'ivory/skin-shopkeeper/walk-m2l.glb': 'c7a4e0a1',
+  'ivory/skin-shopkeeper/walk-m3e.glb': 'a75afc64',
+  'raspberry/berry-bow/classic-locomotion.glb': 'a5f5c141',
+  'tan/normal/model-motions-60k.glb': '690304c4',
+  'crimson/transform/motions.glb': '447f38f8',
+  'mint/normal/walk-m1s.fbx': '1c0656a3',
+  'mint/normal/walk-m2l.fbx': '265e7755',
+  'mint/normal/walk-m3e.fbx': '40c1fc05',
+  'ivory/skins/skeleton/walk-m1s.fbx': '8b5f0e32',
+  'lavender/skins/ghost-bride/walk-m1s.fbx': '9c742f95',
+};

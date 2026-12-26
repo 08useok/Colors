@@ -1,6 +1,5 @@
 // Brown (정식 시즌 1-3, public release 2027-02-02 00:00 KST; test page before that). See specs/characters/brown.md.
 export const BROWN_MODEL = 'brown/normal/model-motions.glb';
-export const BROWN_TEST_MODEL = 'brown/normal/model-motions-60k.glb';
 
 export const BROWN = {
   maxHealth: 8000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.4, attackCooldown: .6,

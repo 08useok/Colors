@@ -1,4 +1,7 @@
-// 낮음·모바일 그래픽용 가벼운 모델을 만든다: assets/3d/... → assets/3d-lite/... , 목록은 src/config/lite-models.js.
+// 면을 줄인 모델을 만든다. 원본(assets/3d)은 그대로 둔다.
+//   낮음·모바일용: assets/3d-lite, 목록은 src/config/lite-models.js
+//   중간·높음용(면이 5만 개가 넘는 모델만): assets/3d-opt, 목록은 src/config/optimized-models.js
+//     면은 Blender의 Decimate로 줄인다(tools/decimate-models.py). Blender 위치가 다르면 BLENDER=<blender.exe>로 알려 준다.
 //   node tools/build-lite-models.mjs            바뀐 원본만 다시 만든다
 //   node tools/build-lite-models.mjs --check    원본이 바뀌었는데 다시 만들지 않은 모델이 있으면 실패한다
 // FBX 원본은 먼저 GLB로 바꿔 둔다: 정적 서버로 tools/lite-fbx-export.html을 열고 exportFbx(주소)의 결과를
@@ -7,11 +10,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(root, 'assets/3d'), OUT = path.join(root, 'assets/3d-lite'), LIST = path.join(root, 'src/config/lite-models.js');
+const SRC = path.join(root, 'assets/3d');
 const walk3 = dir => ['m1s', 'm2l', 'm3e'].map(m => `${dir}/walk-${m}`);
 const glb = list => list.map(f => `${f}.glb`), fbx = list => list.map(f => `${f}.fbx`);
 // Every model the official season can load.
@@ -19,8 +26,8 @@ export const SOURCES = [
   ...['red', 'green', 'blue', 'orange', 'yellow', 'cyan', 'purple', 'pink', 'ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))),
   ...['black/normal', 'white/normal', 'raspberry/berry-bow', 'crystal/normal', 'lavender/normal', 'salmon/normal',
     'red/skins/christmas-santa', 'green/skins/christmas-elf', 'raspberry/skins/champions', 'salmon/skins/champions'].map(dir => `${dir}/classic-locomotion.glb`),
-  'brown/normal/model-motions.glb', 'brown/normal/model-motions-60k.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb',
-  'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
+  'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb',
+  'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'crimson/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
   'environment/beta-wall/wall.glb', 'environment/beta-stairs/stairs.glb', 'environment/beta-obelisk/obelisk.glb',
   ...['mint/normal', 'azure/normal', 'pink/skins/cotton-candy'].flatMap(dir => fbx(walk3(dir))),
   ...fbx(['cyan/skins/aqua-scout', 'chartreuse/skins/pufferfish-boy', 'orange/skins/citrus-luau-buddy', 'azure/skins/blue-wave-buddy',
@@ -33,21 +40,40 @@ for (const f of walk3('mint/normal')) TRIANGLES[f + '.fbx'] = 20000;
 for (const f of walk3('azure/normal')) TRIANGLES[f + '.fbx'] = 16000;
 // At 10,000 a dark gap opens on the forearm.
 TRIANGLES['maroon/normal/model-motions.glb'] = 12500;
-const DEFAULT_TRIANGLES = 10000, TEXTURE = 512;
-const hash = file => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
-const { LITE_MODELS: known } = fs.existsSync(LIST) ? await import(pathToFileURL(LIST)) : { LITE_MODELS: {} };
+// Over 50,000 triangles; 30,000 is what most characters have.
+export const HEAVY = [
+  ...['ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))), 'raspberry/berry-bow/classic-locomotion.glb',
+  'tan/normal/model-motions-60k.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
+];
+// Meshes left as they are: raspberry's body tears open when reduced, and her smooth head has plenty to spare.
+const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'] };
+// Reduced with meshoptimizer, not Blender: their textures are cut into tiny pieces, and Blender's Decimate
+// pulls faces across the cuts, which leaves dark specks.
+const SPLIT_TEXTURE = /^(mint\/|ivory\/skins\/skeleton\/|lavender\/skins\/ghost-bride\/)/;
+const PROFILES = [
+  { dir: 'assets/3d-lite', list: 'src/config/lite-models.js', name: 'LITE_MODELS', sources: SOURCES, triangles: f => TRIANGLES[f] ?? 10000, texture: 512, quality: 82, error: .05 },
+  { dir: 'assets/3d-opt', list: 'src/config/optimized-models.js', name: 'OPTIMIZED_MODELS', sources: HEAVY, triangles: f => KEEP[f] ? 34000 : 30000, texture: 2048, quality: 90, error: .02, blender: f => !SPLIT_TEXTURE.test(f) },
+];
+// The hash is also the ?v= players' browsers cache by: raise FBX_BUILD when the way FBX copies are made changes.
+const FBX_BUILD = '2';
+const hash = file => crypto.createHash('sha1').update(fs.readFileSync(file)).update(file.endsWith('.fbx') ? FBX_BUILD : '').digest('hex').slice(0, 8);
 const outName = f => f.replace(/\.fbx$/, '.glb');
-const stale = SOURCES.filter(f => known[f] !== hash(path.join(SRC, f)) || !fs.existsSync(path.join(OUT, outName(f))));
+for (const p of PROFILES) {
+  p.out = path.join(root, p.dir); p.file = path.join(root, p.list);
+  p.known = fs.existsSync(p.file) ? (await import(pathToFileURL(p.file)))[p.name] : {};
+  p.stale = p.sources.filter(f => p.known[f] !== hash(path.join(SRC, f)) || !fs.existsSync(path.join(p.out, outName(f))));
+}
 
 if (process.argv.includes('--check')) {
+  const stale = PROFILES.flatMap(p => p.stale.map(f => `${p.dir}: ${f}`));
   if (stale.length) { console.error(`FAIL 가벼운 모델을 다시 만들어야 합니다 (node tools/build-lite-models.mjs):\n  ${stale.join('\n  ')}`); process.exit(1); }
-  console.log(`PASS lite models: ${SOURCES.length} files match their sources`);
+  console.log(`PASS lite models: ${SOURCES.length} + ${HEAVY.length} files match their sources`);
 } else {
   const { NodeIO } = await import('@gltf-transform/core'), { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
   const F = await import('@gltf-transform/functions'), sharp = (await import('sharp')).default;
   const load = createRequire(process.env.MESHOPT_FROM ? path.join(process.env.MESHOPT_FROM, 'x.js') : import.meta.url);
   const { MeshoptSimplifier } = load('meshoptimizer'); await MeshoptSimplifier.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), made = { ...known };
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const count = p => (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3;
   // The rigs carry one empty shape key (every offset and weight is 0). Without it the vertices weld and shrink.
   const dropEmptyTargets = doc => {
@@ -72,32 +98,79 @@ if (process.argv.includes('--check')) {
     keys.forEach((k, i) => { const s = sum.get(k), l = Math.hypot(...s) || 1; out.set(s.map(x => x / l), i * 3); });
     p.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(out).setBuffer(doc.getRoot().listBuffers()[0]));
   };
-  const build = async file => {
-    const isFbx = file.endsWith('.fbx'), src = path.join(SRC, file), out = path.join(OUT, outName(file));
-    const input = isFbx ? path.join(process.env.LITE_FBX_DIR ?? '', file.replaceAll('/', '__').replace(/\.fbx$/, '.glb')) : src;
-    const want = TRIANGLES[file] ?? DEFAULT_TRIANGLES;
+  const source = file => file.endsWith('.fbx') ? path.join(process.env.LITE_FBX_DIR ?? '', file.replaceAll('/', '__').replace(/\.fbx$/, '.glb')) : path.join(SRC, file);
+  // What Blender gets: the same meshes on a plain skeleton (every bone at the origin, named by number),
+  // so that no bind pose can move the vertices on the way in or out.
+  const plainRig = async (file, target, keep = []) => {
+    const doc = await io.read(file), root = doc.getRoot();
+    root.listAnimations().forEach(a => a.dispose());
+    const meshes = root.listNodes().filter(n => n.getMesh()).map(n => ({ mesh: n.getMesh(), kept: keep.includes(n.getName()), count: n.getSkin().listJoints().length }));
+    root.listSkins().forEach(s => s.dispose()); root.listNodes().forEach(n => n.dispose());
+    const scene = root.listScenes()[0];
+    meshes.forEach(({ mesh, kept, count }, m) => {
+      const skin = doc.createSkin();
+      for (let j = 0; j < count; j++) { const bone = doc.createNode(`m${m}_${j}`); scene.addChild(bone); skin.addJoint(bone); }
+      scene.addChild(doc.createNode(`${kept ? 'keep' : 'mesh'}${m}`).setMesh(mesh).setSkin(skin));
+      for (const p of mesh.listPrimitives()) p.listTargets().forEach(t => p.removeTarget(t));
+    });
+    await io.write(target, doc);
+  };
+  // Puts the mesh Blender reduced into the original document, which keeps its own skeleton, clips and materials.
+  const transplant = async (doc, reducedFile) => {
+    const reduced = (await io.read(reducedFile)).getRoot(), buffer = doc.getRoot().listBuffers()[0];
+    const parts = root => root.listNodes().filter(n => n.getMesh()).flatMap(node => node.getMesh().listPrimitives().map(prim => ({ prim, skin: node.getSkin(), key: prim.getMaterial()?.getName() })));
+    const from = new Map(parts(reduced).map(p => [p.key, p])), to = parts(doc.getRoot());
+    if (from.size !== to.length || parts(reduced).length !== to.length) throw new Error(`${reducedFile}: 메시 구성이 원본과 다릅니다`);
+    for (const { prim, skin, key } of to) {
+      const src = from.get(key), joint = src.skin.listJoints().map(j => Number(j.getName().split('_')[1])), count = skin.listJoints().length;
+      if (joint.some(j => !(j < count))) throw new Error(`${reducedFile}: 뼈 번호가 원본과 다릅니다`);
+      const copy = a => doc.createAccessor().setType(a.getType()).setArray(a.getArray().slice()).setNormalized(a.getNormalized()).setBuffer(buffer);
+      for (const name of prim.listSemantics()) prim.setAttribute(name, null);
+      for (const name of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) prim.setAttribute(name, copy(src.prim.getAttribute(name)));
+      const joints = prim.getAttribute('JOINTS_0'); joints.setArray(Uint16Array.from(joints.getArray(), j => joint[j]));
+      prim.setIndices(copy(src.prim.getIndices()));
+    }
+  };
+  const build = async (file, profile, made) => {
+    const isFbx = file.endsWith('.fbx'), src = path.join(SRC, file), input = source(file), out = path.join(profile.out, outName(file));
+    const want = profile.triangles(file);
     let doc, prims, before;
     for (const keepNormals of [true, false]) {
       doc = await io.read(input); prims = () => doc.getRoot().listMeshes().flatMap(m => m.listPrimitives());
       before = prims().reduce((n, p) => n + count(p), 0); dropEmptyTargets(doc);
+      if (profile.blender?.(file)) await transplant(doc, path.join(profile.temp, file.replaceAll('/', '__') + '.glb'));
       if (!keepNormals) for (const p of prims()) { p.setAttribute('NORMAL', null); p.setAttribute('TANGENT', null); }
       const steps = [F.dedup({ propertyTypes: ['Accessor', 'Texture'] }), F.weld()];
-      if (before > want) steps.push(F.simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: .05 }));
+      if (before > want && !profile.blender?.(file)) steps.push(F.simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: profile.error }));
       await doc.transform(...steps);
       if (!keepNormals) for (const p of prims()) smoothNormals(doc, p);
       // Split normals can lock too many vertices; only characters (skinned) may lose their hard edges.
       if (prims().reduce((n, p) => n + count(p), 0) <= Math.max(want * 1.3, 0) || !doc.getRoot().listSkins().length) break;
     }
     // Phong materials of the FBX sources: matte, and their emissive intensity of 0 has no GLB equivalent.
-    if (isFbx) for (const m of doc.getRoot().listMaterials()) m.setEmissiveFactor([0, 0, 0]).setMetallicFactor(0).setRoughnessFactor(1);
-    const steps = [F.resample(), F.textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [TEXTURE, TEXTURE], quality: 82 }), F.prune({ keepLeaves: true, keepAttributes: true })];
+    // The exporter marks opaque FBX materials as see-through, which draws the far side over the near side.
+    if (isFbx) for (const m of doc.getRoot().listMaterials()) m.setEmissiveFactor([0, 0, 0]).setMetallicFactor(0).setRoughnessFactor(1).setAlphaMode('OPAQUE');
+    const steps = [F.resample(), F.textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [profile.texture, profile.texture], quality: profile.quality }), F.prune({ keepLeaves: true, keepAttributes: true })];
     await doc.transform(...steps);
     fs.mkdirSync(path.dirname(out), { recursive: true }); await io.write(out, doc);
     made[file] = hash(src);
     const mb = f => (fs.statSync(f).size / 1048576).toFixed(2);
     console.log(`${file}  ${Math.round(before)} → ${Math.round(prims().reduce((n, p) => n + count(p), 0))}  ${mb(src)} → ${mb(out)} MB`);
   };
-  for (const file of stale) await build(file);
-  const rows = SOURCES.map(f => `  '${f}': '${made[f]}',`).join('\n');
-  fs.writeFileSync(LIST, `// Made by tools/build-lite-models.mjs — do not edit. Source under assets/3d → its hash when assets/3d-lite was built.\nexport const LITE_MODELS = {\n${rows}\n};\n`);
+  for (const p of PROFILES) {
+    const made = { ...p.known };
+    const decimate = p.blender ? p.stale.filter(p.blender) : [];
+    if (decimate.length) {
+      p.temp = fs.mkdtempSync(path.join(os.tmpdir(), 'decimate-'));
+      const plain = f => path.join(p.temp, 'in_' + f.replaceAll('/', '__') + '.glb');
+      await Promise.all(decimate.map(f => plainRig(source(f), plain(f), KEEP[f])));
+      const jobs = Array.from({ length: 4 }, (_, i) => decimate.filter((_, k) => k % 4 === i)).filter(j => j.length);
+      await Promise.all(jobs.map(job => run(process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe', ['-b', '--factory-startup', '--python-exit-code', '1', '-P', path.join(root, 'tools/decimate-models.py'), '--',
+        ...job.flatMap(f => [String(p.triangles(f)), plain(f), path.join(p.temp, f.replaceAll('/', '__') + '.glb')])], { maxBuffer: 1e8 })));
+    }
+    for (const file of p.stale) await build(file, p, made);
+    const rows = p.sources.map(f => `  '${f}': '${made[f]}',`).join('\n');
+    if (p.temp) fs.rmSync(p.temp, { recursive: true });
+    fs.writeFileSync(p.file, `// Made by tools/build-lite-models.mjs — do not edit. Source under assets/3d → its hash when ${p.dir} was built.\nexport const ${p.name} = {\n${rows}\n};\n`);
+  }
 }

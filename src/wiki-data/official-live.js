@@ -7,9 +7,9 @@ import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyO
 import { RASPBERRY_CHARACTER } from '../config/raspberry.js?v=10';
 import { BLACK_WHITE_CHARACTERS } from '../config/black-white.js?v=1';
 import { MAROON } from '../config/maroon.js?v=6';
-import { BROWN } from '../config/brown.js?v=5';
+import { BROWN } from '../config/brown.js?v=6';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=151';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=152';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=6';
 import { gadgetStage } from '../official/progression.js?v=19';
 

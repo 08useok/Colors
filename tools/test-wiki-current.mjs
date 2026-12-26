@@ -87,7 +87,7 @@ assert.deepEqual([s12.pink.healCircleDamage,s13.pink.healCircleDamage],[2400,270
 assert.deepEqual(s11.maroon,s12.maroon,'maroon page shows release numbers before the release');
 assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutate game definitions');
 const newest=now=>officialNotes(now)[0].date;
-assert.equal(newest(at('2026-12-29')-1),'2026.12.24');assert.equal(newest(at('2026-12-29')),'2026.12.29');
+assert.equal(newest(at('2026-12-29')-1),'2026.12.26');assert.equal(newest(at('2026-12-29')),'2026.12.29');
 assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('자아분열'),'test-page notes stay out of the wiki');
 const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));
 assert(!seen(at('2026-12-28')).includes('maroon'));
