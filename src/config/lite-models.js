@@ -45,7 +45,7 @@ export const LITE_MODELS = {
   'salmon/skins/champions/classic-locomotion.glb': '0f619830',
   'brown/normal/model-motions.glb': '265a092b',
   'brown/normal/model-motions-60k.glb': '89af43f7',
-  'maroon/normal/model-motions.glb': 'a4b2846b',
+  'maroon/normal/model-motions.glb': 'cf8e2c0e',
   'tan/normal/model-motions-60k.glb': '690304c4',
   'maroon/skins/golden-belt/skin-rigged.glb': '1f63fcb4',
   'orange/transform/motions.glb': 'ac131276',

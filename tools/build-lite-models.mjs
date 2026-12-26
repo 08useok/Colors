@@ -31,6 +31,8 @@ const TRIANGLES = { 'environment/beta-wall/wall.glb': 1500, 'environment/beta-st
 // Fine at 10,000 for the others; these two lose their feet and shoulders.
 for (const f of walk3('mint/normal')) TRIANGLES[f + '.fbx'] = 20000;
 for (const f of walk3('azure/normal')) TRIANGLES[f + '.fbx'] = 16000;
+// At 10,000 a dark gap opens on the forearm.
+TRIANGLES['maroon/normal/model-motions.glb'] = 12500;
 const DEFAULT_TRIANGLES = 10000, TEXTURE = 512;
 const hash = file => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
 const { LITE_MODELS: known } = fs.existsSync(LIST) ? await import(pathToFileURL(LIST)) : { LITE_MODELS: {} };

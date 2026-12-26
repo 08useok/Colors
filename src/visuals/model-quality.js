@@ -1,4 +1,4 @@
-import { LITE_MODELS } from '../config/lite-models.js?v=1';
+import { LITE_MODELS } from '../config/lite-models.js?v=2';
 
 // Graphics quality 낮음 and 모바일 load the lightweight copies under assets/3d-lite (made by tools/build-lite-models.mjs).
 let light = false;

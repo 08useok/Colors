@@ -1,4 +1,4 @@
-import { modelUrl } from './model-quality.js?v=1';
+import { modelUrl } from './model-quality.js?v=2';
 
 const MOTIONS = ['Idle', 'Walk', 'Attack', 'Ultimate'];
 
