@@ -49,7 +49,7 @@ assert.deepEqual([BROWN.maxHealth, BROWN.gearDamage, BROWN.gearBounceRange], [80
 { // Gadget: 40% less damage for Brown alone without a station, for allies in range with one; ends after 3 s.
   const { world, still, run } = make(), a = still('brown', { team: 'a' }), ally = still('green', { team: 'a', x: 3 }), foe = still('red', { team: 'b', x: 12 });
   assert(world.gadget(a)); assert.equal(+world.damageReductionFor(a).toFixed(3), .4); assert.equal(world.damageReductionFor(ally), 0); assert(!world.gadget(a), 'on cooldown');
-  run(3.1); assert.equal(world.damageReductionFor(a), 0);
+  run(3.6); assert.equal(world.damageReductionFor(a), 0);
   a.charge = U.chargeRequired; world.cast(a, foe); a.gadgetReadyAt = 0; assert(world.gadget(a)); assert.equal(+world.damageReductionFor(ally).toFixed(3), .4);
 }
 { // The station stays put when knocked, stands when Brown falls, and leaves with him.

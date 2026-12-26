@@ -64,10 +64,10 @@ const make = (options = {}) => {
   world.gadget(a); world.fire(a, foe, 0); run(1.5);
   assert.equal(Math.round(hp - foe.hp), 12 * (600 + foe.d.maxHealth * .01)); assert.equal(a.charge, 0); assert.equal(a.ammo, RIFLE.maxAmmo);
 }
-{ // Minigun in hand: 12 bullets at +30%, free and without charge; the 13th is an ordinary one.
+{ // Minigun in hand: 15 bullets at +40%, free and without charge; the 16th is an ordinary one.
   const { world, still, run } = make(), a = still('tan', { team: 'a', gunStage: 4 }), foe = still('crimson', { team: 'b', x: 4 }), hp = foe.hp = 30000;
-  world.gadget(a); let shots = 0; for (let i = 0; i < 600 && shots < 12; i++) { if (world.fire(a, foe, 0)) shots++; if (shots < 12) world.update(1 / 60); }
-  assert.equal(a.ammo, 48); run(.4); assert.equal(a.charge, 0); assert.equal(Math.round(hp - foe.hp), Math.round(12 * (600 * 1.3 + foe.d.maxHealth * .01)));
+  world.gadget(a); let shots = 0; for (let i = 0; i < 900 && shots < 15; i++) { if (world.fire(a, foe, 0)) shots++; if (shots < 15) world.update(1 / 60); }
+  assert.equal(a.ammo, 48); run(.4); assert.equal(a.charge, 0); assert.equal(Math.round(hp - foe.hp), Math.round(15 * (600 * 1.4 + foe.d.maxHealth * .01)));
   assert(world.fire(a, foe, 0)); assert.equal(a.ammo, 47); run(.4); assert(a.charge > 0);
 }
 assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.equal(attackGuide('tan', TAN)[0].range, PISTOL.attackRange);

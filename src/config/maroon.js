@@ -15,7 +15,7 @@ export const MAROON = {
     ],
   },
   gadget: {
-    name: '카운터 가드', kind: 'guard', cooldown: 18, duration: 1.8, damageReduction: .7, counterDamage: 600,
-    summary: '1.8초 동안 받는 피해가 70% 감소합니다. 가드 중 피해를 받으면 다음에 적중하는 일반 공격 타격에 추가 피해 600이 붙습니다. 추가 피해는 한 번만 적용되며, 공격이 빗나가도 유지됩니다.',
+    name: '카운터 가드', kind: 'guard', cooldown: 17, duration: 2, damageReduction: .7, counterDamage: 800,
+    summary: '2초 동안 받는 피해가 70% 감소합니다. 가드 중 피해를 받으면 다음에 적중하는 일반 공격 타격에 추가 피해 800이 붙습니다. 추가 피해는 한 번만 적용되며, 공격이 빗나가도 유지됩니다.',
   },
 };

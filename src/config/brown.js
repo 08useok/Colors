@@ -15,7 +15,7 @@ export const BROWN = {
     description: '6타일 안에 체력 5,000인 회복 장치를 설치합니다. 반경 4.5타일 안의 아군과 브라운을 초당 1,000 회복하고 부서질 때까지 남습니다. 한 번에 1개만 둘 수 있습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.',
   },
   gadget: {
-    name: '긴급 보호', kind: 'stationGuard', cooldown: 15, duration: 3, damageReduction: .4,
-    summary: '3초 동안 브라운과 회복 장치 범위 안의 아군이 받는 피해가 40% 감소합니다. 장치가 없어도 브라운은 보호받습니다.',
+    name: '긴급 보호', kind: 'stationGuard', cooldown: 14, duration: 3.5, damageReduction: .4,
+    summary: '3.5초 동안 브라운과 회복 장치 범위 안의 아군이 받는 피해가 40% 감소합니다. 장치가 없어도 브라운은 보호받습니다.',
   },
 };

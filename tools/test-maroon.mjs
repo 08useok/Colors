@@ -43,16 +43,16 @@ function setup(options = {}) {
   nearly(world.hit(enemy, hero, 1000), 300);
   nearly(world.hit(enemy, hero, 1000), 300);
   assert(hero.counterGuardArmed);
-  advance(world, 1.81);
+  advance(world, 2.01);
   nearly(world.damageReductionFor(hero), 0);
   assert(world.fire(hero, enemy, 0));
   advance(world, .17);
   assert(hero.counterGuardArmed, 'missing the first punch keeps the counter');
   enemy.x = 2;
   advance(world, .2);
-  assert.equal(enemy.hp, 17800);
+  assert.equal(enemy.hp, 17600);
   assert.equal(hero.counterGuardArmed, false);
-  nearly(hero.gadgetReadyAt, 18);
+  nearly(hero.gadgetReadyAt, 17);
 }
 
 {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TAN_GUNS } from '../config/tan.js?v=3';
+import { TAN_GUNS } from '../config/tan.js?v=4';
 
 // Tan's five guns, in TAN_GUNS order. Each GLB has its origin at the grip, the barrel along +z and up along +y.
 // The factory set belongs to the 공장장 탄 skin and has the same grip, so both share the firing poses.

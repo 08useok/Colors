@@ -1,3 +1,4 @@
+import { GADGETS } from './gadgets.js?v=20261223';
 // Beta Season 9 emergency balance, applied on top of applyBeta8Balance on the beta page only.
 // Main Season 8 keeps the Beta 8 values. Basis: 3v3 Knockout/Gem Grab simulation
 // (tools/simulate-beta9-team-modes.mjs). Applied without counter-cycle re-verification by request;
@@ -178,7 +179,7 @@ const round100 = value => Math.round(value / 100) * 100;
 //  - White: bugs chase the nearest visible enemy at any distance (bugRange 7 → Infinity, big bug too); HP stays 6200 and the small bug bite
 //    stays 300 (both raises dropped on 2026-12-24); bottle splash 1400 → 2700 (2026-12-23).
 //  - Green: only the gadget 비열한 부메랑 changes: no mark, bonus hit or slow any more; the next basic attack (out and
-//    back) deals +100% damage and charges the ultimate 50% more. It sits on the definition (d.gadget), which the engine
+//    back) deals +130% damage and charges the ultimate 50% more. It sits on the definition (d.gadget), which the engine
 //    prefers over GADGETS.
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate uses exact values instead of the shared +20% (bottle 2800 → 6400, big bug 700 → 1300).
@@ -189,10 +190,51 @@ const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { maxHealth: 6000, needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
   white: { bugRange: Infinity, bottleDamage: 2700 },
-  green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 12, kind: 'empowerAttack', effect: 'powerThrow', damageBonus: 1, chargeBonus: .5,
-    summary: '다음 일반 공격의 피해가 100%, 적중으로 얻는 궁극기 충전량이 50% 늘어납니다. 강화된 공격을 쓸 때까지 머리 위에 표시가 뜹니다.' }) },
+  green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 11, kind: 'empowerAttack', effect: 'powerThrow', damageBonus: 1.3, chargeBonus: .5,
+    summary: '다음 일반 공격의 피해가 130%, 적중으로 얻는 궁극기 충전량이 50% 늘어납니다. 강화된 공격을 쓸 때까지 머리 위에 표시가 뜹니다.' }) },
+});
+// 1-2 gadget buff (2026-12-27, asked for by the user): every gadget recharges 1 s sooner, and its damage, effect time, range and
+// area go up. Damage reductions, Crystal's shield health and Cyan's push distance stay. Merged over GADGETS onto the definition
+// (d.gadget), which the engine prefers. Maroon, Brown and Tan carry theirs in their own files; Pink's 1-3 version is below.
+const OFFICIAL_1_2_GADGETS = Object.freeze({
+  red: { cooldown: 15, range: 5, stunDuration: 1.5,
+    summary: '조준한 방향으로 5타일 직선 충격파를 날려 처음 맞은 적을 1.5초 동안 기절시킵니다. 탄약을 쓰지 않고 피해는 없으며 벽을 통과하지 않습니다.' },
+  blue: { cooldown: 10, duration: 3.5, detectRange: 11, damageBonus: .7,
+    summary: '3.5초 동안 11타일 안의 가장 가까운 적에게 일반 공격을 자동으로 최대 2발 쏩니다. 구슬은 움직이는 적을 향해 궤도를 조금씩 고치고 피해가 70% 늘어납니다. 탄약을 쓰지 않는 대신 궁극기를 충전하지 않고, 벽 너머의 적은 조준하지 않으며 구슬도 벽을 통과하지 않습니다.' },
+  orange: { cooldown: 14, duration: 3.5, summary: '3.5초 동안 받는 피해가 70% 줄어듭니다.' },
+  yellow: { cooldown: 10, chainRange: 7, chainDamage: .5,
+    summary: '다음 전기구슬이 적중하면 7타일 안의 가장 가까운 다른 적에게 전류가 이어져 원래 피해의 50%를 줍니다. 둔화는 처음 맞은 적에게만 걸립니다.' },
+  purple: { cooldown: 10, poisonBonus: 2, poisonDpsMultiplier: 3,
+    summary: '다음 독침 공격의 독이 2초 더 오래가고, 그 독의 초당 피해가 3배가 됩니다. 독은 중첩되지 않습니다.' },
+  pink: { cooldown: 17, radius: 6, duration: 3,
+    summary: '자신과 6타일 안 아군이 3초 동안 받는 피해를 35% 줄입니다. 같은 종류의 가젯 보호는 중첩되지 않습니다.' },
+  crimson: { cooldown: 13, distance: 5,
+    summary: '조준한 방향으로 5타일 빠르게 이동합니다. 벽을 통과하지 않으며 피해·무적 효과는 없습니다.' },
+  gold: { cooldown: 18, range: 7, damage: 800,
+    summary: '전방 90도로 동전 5개를 던집니다. 사거리 7타일, 피해 800이며 대상당 1회만 맞습니다. 실제 코인과 계정 기록은 소모하지 않습니다.' },
+  ivory: { cooldown: 18, duration: 1.5, damage: 800, range: 8,
+    summary: '1.5초 안에 처음 닿는 직선 투사체 1개를 막고 발사자 쪽으로 피해 800의 반격탄을 8타일까지 보냅니다. 근접·장판·포물선 공격은 막지 않습니다.' },
+  chartreuse: { cooldown: 15, duration: 3.5,
+    summary: '3.5초 동안 받는 피해를 25% 줄입니다. 추가 피해나 군중 제어 효과는 없습니다.' },
+  cyan: { cooldown: 12, radius: 5, duration: 7,
+    summary: '7초 동안 주변에 압력 장을 펼쳐 5타일 안에 들어온 적을 30타일 밀어냅니다. 벽을 넘어 밀지 않으며 피해는 없습니다.' },
+  mint: { cooldown: 12, iceBonus: 3,
+    summary: '다음 일반 공격이 처음 적중한 대상에게 얼음 수치 3을 추가합니다. 공격 하나당 대상별 1회이며 피해는 늘지 않습니다.' },
+  azure: { cooldown: 17, radius: 7, duration: 5,
+    summary: '자신과 7타일 안 아군이 5초 동안 받는 피해를 20% 줄입니다. 같은 종류의 가젯 보호는 중첩되지 않습니다.' },
+  crystal: { cooldown: 18, duration: 3.5,
+    summary: '3.5초 동안 피해 1800을 흡수하는 개인 보호막을 만듭니다. 지형 벽은 생성하지 않으며, 재사용 시 남은 보호막과 중첩되지 않습니다.' },
+  lavender: { cooldown: 14, radius: 4, knockback: 3,
+    summary: '4타일 안의 적을 3타일 밀어냅니다. 사거리·피해·둔화는 추가하지 않으며 벽을 넘겨 밀지 않습니다.' },
+  salmon: { cooldown: 12, rangeMultiplier: 1.35,
+    summary: '다음 궁극기의 투척 사거리와 투척 속도가 35% 증가합니다. 포획 범위·피해·포획 시간은 그대로입니다.' },
+  raspberry: { cooldown: 10, distance: 5,
+    summary: '조준한 방향으로 5타일 도약해 자리를 옮깁니다. 벽을 넘지 못하고 속박 중에는 사용할 수 없습니다. 피해·무적 효과는 없습니다.' },
+  black: { cooldown: 13, distance: 6, summary: '조준한 방향으로 6타일 빠르게 이동합니다.' },
+  white: { cooldown: 20, bugs: 6, summary: '다음 일반 공격이 흰 벌레를 6마리 소환합니다.' },
 });
 function applyOfficial12Characters(characters) {
+  for (const [id, gadget] of Object.entries(OFFICIAL_1_2_GADGETS)) if (characters[id]) characters[id].gadget = { ...GADGETS[id], ...gadget };
   for (const [id, { ultimate, ...stats }] of Object.entries(OFFICIAL_1_2_CHARACTERS)) {
     if (!characters[id]) continue;
     Object.assign(characters[id], stats); if (ultimate) Object.assign(characters[id].ultimate, ultimate);
@@ -254,8 +296,8 @@ export function applyOfficial12Balance(characters) {
 //    poison while it lasts. The 1-3 version sits on the definition (d.gadget), which the engine prefers over GADGETS.
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
   pink: Object.freeze({ healCircleDamage: 2700,
-    gadget: Object.freeze({ name: '비상 하트', cooldown: 18, kind: 'allyGuard', radius: 5, duration: 2.5, damageReduction: .35, poisonImmune: true,
-      summary: '자신과 5타일 안 아군이 2.5초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
+    gadget: Object.freeze({ name: '비상 하트', cooldown: 17, kind: 'allyGuard', radius: 6, duration: 3, damageReduction: .35, poisonImmune: true,
+      summary: '자신과 6타일 안 아군이 3초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
 });
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
