@@ -31,7 +31,7 @@ export const TAN = {
     description: '다음 단계의 총으로 바꾸고 탄약을 가득 채웁니다. 이미 미니건이면 5초 동안 느려지지 않고 게이지도 줄지 않습니다. 쓰러지면 한 단계 내려갑니다. 적에게 일반 공격을 2회 맞히면 충전되며, 미니건은 12발 적중을 1회로 셉니다.',
   },
   gadget: {
-    name: '시험 사격', kind: 'empowerAttack', effect: 'testFire', cooldown: 14, topDamageBonus: .4, topBullets: 15,
-    summary: '다음 일반 공격 한 번을 한 단계 높은 총으로 쏩니다. 이미 미니건이면 다음 15발의 피해가 40% 증가합니다. 탄약을 쓰지 않고, 궁극기는 충전되지 않습니다.',
+    name: '시험 사격', kind: 'empowerAttack', effect: 'testFire', cooldown: 14, duration: 3, topDamageBonus: .4,
+    summary: '3초 동안 한 단계 높은 총을 들고 쏩니다. 이미 미니건이면 3초 동안 피해가 40% 증가합니다. 그동안 탄약을 쓰지 않고 원래 총도 장전되며, 맞히면 궁극기도 충전됩니다.',
   },
 };

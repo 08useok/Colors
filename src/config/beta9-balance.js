@@ -218,8 +218,9 @@ const OFFICIAL_1_2_GADGETS = Object.freeze({
     summary: '3.5초 동안 받는 피해를 25% 줄입니다. 추가 피해나 군중 제어 효과는 없습니다.' },
   cyan: { cooldown: 12, radius: 5, duration: 7,
     summary: '7초 동안 주변에 압력 장을 펼쳐 5타일 안에 들어온 적을 30타일 밀어냅니다. 벽을 넘어 밀지 않으며 피해는 없습니다.' },
-  mint: { cooldown: 12, iceBonus: 3,
-    summary: '다음 일반 공격이 처음 적중한 대상에게 얼음 수치 3을 추가합니다. 공격 하나당 대상별 1회이며 피해는 늘지 않습니다.' },
+  // iceKept: ice left on an enemy that was frozen when hit, or frozen by the volley. Bots wait for a frozen or nearly frozen enemy.
+  mint: { cooldown: 12, iceBonus: 3, iceKept: 50,
+    summary: '다음 일반 공격이 처음 적중한 대상에게 얼음 수치 3을 추가합니다. 맞은 적이 이미 얼어 있거나 이 공격으로 얼면, 풀린 뒤에도 얼음 수치 50이 남습니다. 피해는 늘지 않습니다.' },
   azure: { cooldown: 17, radius: 7, duration: 5,
     summary: '자신과 7타일 안 아군이 5초 동안 받는 피해를 20% 줄입니다. 같은 종류의 가젯 보호는 중첩되지 않습니다.' },
   crystal: { cooldown: 18, duration: 3.5,

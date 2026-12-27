@@ -88,40 +88,35 @@ export function createBeta6Combat(definitions, options = {}) {
     actors.push(a); return a;
   }
   // Tan: the current gun's numbers sit on this fighter's own definition, so range, ammo and reload rules read them as usual.
-  function equipGun(a, stage, ammo = null) {
-    a.gunStage = clamp(stage, 0, a.d.guns.length - 1);
-    const { perk, name, ...gun } = a.d.guns[a.gunStage];
-    const base = { ...a.d };
+  // 시험 사격 (3 s) puts the gun one step up in his hands: its shots, range and fire rate, with his own magazine untouched.
+  const onTrial = a => a.empoweredAttack === 'testFire';
+  const gunOf = a => a.d.guns?.[Math.min(a.d.guns.length - 1, a.gunStage + Number(onTrial(a)))] ?? null;
+  function dressGun(a) {
+    const own = a.d.guns[a.gunStage], { perk, name, ...gun } = gunOf(a), base = { ...a.d };
     for (const old of a.d.guns) for (const key of Object.keys(old)) delete base[key]; // nothing of the previous gun stays behind
-    a.d = { ...base, ...gun, gunName: name }; a.ammo = ammo ?? gun.maxAmmo; a.reload = 0; a.quickReload = null; a.boostedBullets = 0;
+    a.d = { ...base, ...gun, gunName: name };
+    if (gunOf(a) !== own) { a.d.maxAmmo = own.maxAmmo; a.d.reloadDelay = own.reloadDelay; a.d.reloadDuration = gun.quickReload ? gun.reloadDuration : own.reloadDuration; }
   }
-  const gunOf = a => a.d.guns?.[a.gunStage] ?? null;
+  function equipGun(a, stage, ammo = null) {
+    a.gunStage = clamp(stage, 0, a.d.guns.length - 1); dressGun(a);
+    a.ammo = ammo ?? a.d.maxAmmo; a.reload = 0;
+  }
+  function endTrial(a) { a.empoweredAttack = null; a.empoweredUntil = 0; dressGun(a); }
   const firingStream = a => !!gunOf(a)?.stream && time < (a.streamUntil ?? 0);
   // Tan's own movement changes: faster after a pistol hit, slower while the minigun fires (not during its overdrive).
   function gunSpeed(a) {
     const gun = gunOf(a); if (!gun) return 1;
     return (time < (a.hasteUntil ?? 0) ? 1 + a.hasteSpeed : 1) * (firingStream(a) && time >= (a.overdriveUntil ?? 0) ? 1 - gun.firingSlow : 1);
   }
-  // 시험 사격 spends no ammo: the borrowed gun's shot, or the minigun's boosted bullets.
-  const trialShot = a => a.empoweredAttack === 'testFire' || (!!gunOf(a)?.stream && a.boostedBullets > 0);
   function fireGun(a, yaw, d) {
-    const testFire = a.empoweredAttack === 'testFire', top = a.d.guns.length - 1;
-    let gun = gunOf(a);
-    if (testFire) {
-      a.empoweredAttack = null;
-      if (a.gunStage < top) { gun = a.d.guns[a.gunStage + 1]; if (gun.quickReload) a.quickReload = gun.reloadDuration; } else a.boostedBullets = a.g?.topBullets ?? 12;
-    }
-    const token = { hits: 0, charged: false, pushes: new Map() }, held = gunOf(a).stream;
-    const bullet = offset => {
-      const boosted = held && a.boostedBullets > 0; if (boosted) a.boostedBullets--;
-      shot(a, yaw + offset, gun.bulletSpeed, gun.attackRange, gun.damage * (boosted ? 1 + (a.g?.topDamageBonus ?? 0) : 1), { kind: 'tanBullet', gun, token, radius: d.bulletRadius, pierceLeft: gun.pierce ?? 0, noCharge: testFire || boosted });
-    };
-    // Trying the minigun with the rifle in hand: one second of fire from a single trigger pull.
-    const count = gun.stream && !held ? gun.hitsPerCharge : gun.count, interval = gun.stream && !held ? gun.attackCooldown : gun.interval ?? 0;
-    for (let i = 0; i < count; i++) {
-      const offset = gun.spread ? (i / (count - 1) - .5) * gun.spread : 0;
-      if (!interval || !i) bullet(offset);
-      else after(i * interval, a, () => { if (time >= a.lockUntil && time >= a.frozenUntil && time >= (a.malfunctionUntil ?? 0) && !a.salmonAirborne) bullet(offset); });
+    const gun = gunOf(a), held = gun.stream, token = { hits: 0, charged: false, pushes: new Map() };
+    // Trying it with the minigun already in hand: there is no gun above it, so its bullets hit harder instead.
+    const damage = gun.damage * (onTrial(a) && a.gunStage === a.d.guns.length - 1 ? 1 + (a.g?.topDamageBonus ?? 0) : 1);
+    const bullet = offset => shot(a, yaw + offset, gun.bulletSpeed, gun.attackRange, damage, { kind: 'tanBullet', gun, token, radius: d.bulletRadius, pierceLeft: gun.pierce ?? 0 });
+    for (let i = 0; i < gun.count; i++) {
+      const offset = gun.spread ? (i / (gun.count - 1) - .5) * gun.spread : 0;
+      if (!gun.interval || !i) bullet(offset);
+      else after(i * gun.interval, a, () => { if (time >= a.lockUntil && time >= a.frozenUntil && time >= (a.malfunctionUntil ?? 0) && !a.salmonAirborne) bullet(offset); });
     }
     // Held fire keeps its rate between frames: the next bullet is due from when this one was, not from when the frame came.
     if (held) a.next = (time - (a.streamDue ?? -1) < d.attackCooldown / 2 ? a.streamDue : time) + d.attackCooldown;
@@ -180,7 +175,10 @@ export function createBeta6Combat(definitions, options = {}) {
         target.lockUntil = Math.max(target.lockUntil, until); target.slowUntil = Math.max(target.slowUntil, until); target.slow = 1; control(target, a);
         emit('gadgetStun', { owner: a, target, until });
       }
-    } else if (g.kind === 'empowerAttack') a.empoweredAttack = g.effect;
+    } else if (g.kind === 'empowerAttack') {
+      a.empoweredAttack = g.effect;
+      if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
+    }
     else if (g.kind === 'empowerUltimate') a.empoweredUltimate = g.effect;
     else if (g.kind === 'absorbShield') { a.gadgetShield = g.health * (a.powerMultiplier ?? 1); a.gadgetShieldUntil = time + g.duration; }
     else if (g.kind === 'parry') a.gadgetParryUntil = time + g.duration;
@@ -296,7 +294,7 @@ export function createBeta6Combat(definitions, options = {}) {
     a.invulnerableUntil = time + owner.u.invulnerabilityDuration;
     // Salmon's floats vanish when it falls and it never reloads on its own; a revive refills ammo like a respawn.
     if (a.id === 'salmon' && !a.isSalmonDevice) a.ammo = a.d.maxAmmo;
-    if (a.d.guns) equipGun(a, a.gunStage - 1);
+    if (a.d.guns) { a.empoweredAttack = null; a.empoweredUntil = 0; equipGun(a, a.gunStage - 1); }
     emit('revive', { owner, target: a });
   }
   function ice(a, amount, by) {
@@ -591,7 +589,7 @@ export function createBeta6Combat(definitions, options = {}) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
     // Blue 오토 트래커 (12.17): auto shots spend no ammo (and charge no ultimate, see below).
-    const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || trialShot(a);
+    const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || onTrial(a); // 시험 사격 spends no ammo
     if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     const d = a.d, id = a.id;
     const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.gearSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
@@ -612,7 +610,7 @@ export function createBeta6Combat(definitions, options = {}) {
     const powerThrow = id === 'green' && a.empoweredAttack === 'powerThrow' ? { damage: 1 + a.g.damageBonus, charge: 1 + a.g.chargeBonus } : null;
     if (powerThrow) a.empoweredAttack = null;
     // Mint 급속 냉각: the whole next volley adds its bonus ice once per enemy.
-    const rapidFreeze = id === 'mint' && a.empoweredAttack === 'rapidFreeze' ? { hits: new Set(), bonus: a.g?.iceBonus ?? 0 } : null;
+    const rapidFreeze = id === 'mint' && a.empoweredAttack === 'rapidFreeze' ? { hits: new Set(), bonus: a.g?.iceBonus ?? 0, kept: a.g?.iceKept ?? 0 } : null;
     if (rapidFreeze) a.empoweredAttack = null;
     emit('attack', { owner: a, target, kind: id });
     const resolveAttack = () => {
@@ -1023,6 +1021,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.salmonAirborne && time < (a.angelMarkUntil ?? 0)) control(a, a.salmonAirborne.owner);
       if (!alive(a) || a.isSalmonDevice) continue;
       if (a.pushField) { if (time >= a.pushField.until) a.pushField = null; else radialPush(a); }
+      if (a.empoweredUntil && time >= a.empoweredUntil) endTrial(a);
       if (a.gadgetShield && time >= a.gadgetShieldUntil) a.gadgetShield = 0;
       for (const [key, guard] of a.gadgetGuards ?? []) if (time >= guard.until) a.gadgetGuards.delete(key);
       if (a.gadgetHop) { const t = clamp((time - a.gadgetHop.startedAt) / a.gadgetHop.duration, 0, 1); a.gadgetHopHeight = Math.sin(t * Math.PI) * a.gadgetHop.height; if (t >= 1) { a.gadgetHop = null; a.gadgetHopHeight = 0; } }
@@ -1083,7 +1082,8 @@ export function createBeta6Combat(definitions, options = {}) {
           if (low && gap < reach + 1) gadget(a, { angle: Math.atan2(a.z - target.z, a.x - target.x) });
           else if (!low && gap > reach + 1 && gap < reach + a.g.distance + 1) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
-        else if (a.g.kind === 'empowerAttack' && gap <= reach && !a.empoweredAttack) gadget(a);
+        else if (a.g.kind === 'empowerAttack' && gap <= Math.min(reach, a.d.guns?.[a.gunStage + 1]?.attackRange ?? reach) && !a.empoweredAttack
+          && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)) gadget(a);
         else if (a.g.kind === 'empowerUltimate' && a.u && a.charge >= a.u.chargeRequired && !a.empoweredUltimate) gadget(a);
         else if (a.g.kind === 'absorbShield' && gap <= reach + 2 && (a.hp < a.d.maxHealth * .7 || (a.u && a.charge >= a.u.chargeRequired))) gadget(a);
         else if (a.g.kind === 'radialPush' && gap <= a.g.radius) gadget(a);
@@ -1099,7 +1099,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
       if (a.automatic && target) cast(a, target);
       if (a.leap) continue;
-      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && time >= a.next + (a.d.reloadDelay ?? 0)) { const need = Math.min(a.d.reloadDuration, a.quickReload ?? Infinity); a.reload += dt; if (a.reload >= need) { a.ammo++; a.reload -= need; a.quickReload = null; } }
+      if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && (onTrial(a) || time >= a.next + (a.d.reloadDelay ?? 0))) { const need = a.d.reloadDuration; a.reload += dt; if (a.reload >= need) { a.ammo++; a.reload -= need; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;
       if (!a.automatic) continue;
       if (!target) {
@@ -1276,7 +1276,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
         if (p.kind === 'tanBullet' && isFighter(b)) {
           // One charge per trigger pull (12 minigun bullets count as one). Minigun bullets also take a share of the target's max health.
-          if (p.noCharge) award = 0; else if (p.gun.stream) award = 1 / p.gun.hitsPerCharge; else if (p.token.charged) award = 0; else p.token.charged = true;
+          if (p.gun.stream) award = 1 / p.gun.hitsPerCharge; else if (p.token.charged) award = 0; else p.token.charged = true;
           if (p.gun.maxHealthShare) amount += b.d.maxHealth * p.gun.maxHealthShare / (a.powerMultiplier || 1);
         }
         if (p.chargeScale) award *= p.chargeScale;
@@ -1322,6 +1322,8 @@ export function createBeta6Combat(definitions, options = {}) {
           if (p.kind === 'mint') {
             ice(b, d.icePerHit, a);
             if (p.rapidFreeze && !p.rapidFreeze.hits.has(b.key)) { p.rapidFreeze.hits.add(b.key); ice(b, p.rapidFreeze.bonus, a); }
+            // An enemy already frozen, or frozen by this volley, thaws with ice still on it.
+            if (p.rapidFreeze && time < b.frozenUntil) b.ice = Math.max(b.ice, p.rapidFreeze.kept);
           }
           if (p.kind === 'vine') root(b, d.vineBindDuration + (d.vineTraitBindBonus ?? 0), a);
           if (a.id === 'blue' && !p.ultimate && d.bulletKnockback) knock(b, p.yaw, d.bulletKnockback, a);

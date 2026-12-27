@@ -31,4 +31,11 @@ const run = (w, s) => { for (let i = 0; i < Math.round(s * 60); i++) w.update(1 
 { const w = world(), a = w.add('black', { ...still, team: 'a' }); assert(w.gadget(a, { angle: 0 })); assert(Math.abs(a.x - 6) < .3); run(w, 12.9); assert(!w.gadget(a, { angle: Math.PI })); run(w, .2); assert(w.gadget(a, { angle: Math.PI })); }
 { const bite = gadget => { const w = world(), a = w.add('purple', { ...still, team: 'a' }), b = w.add('red', { ...still, x: 4, team: 'b', hp: 200000 }); if (gadget) assert(w.gadget(a)); w.fire(a, b); run(w, .5); const left = b.poisonUntil - w.time, hp = b.hp; run(w, 1.02); return [left, hp - b.hp]; };
   const [plain, tick] = bite(false), [long, strong] = bite(true); assert(Math.abs(long - plain - 2) < .05); assert(Math.abs(strong / tick - 3) < 1e-6); }
+{ // Mint 급속 냉각: an enemy already frozen, or frozen by the volley, thaws with 50 ice left; one more hit freezes it again.
+  const shoot = (frozen, gadget) => { const w = world(), a = w.add('mint', { ...still, team: 'a' }), b = w.add('red', { ...still, x: 3, team: 'b', hp: 200000 }); if (frozen) b.frozenUntil = 1; if (gadget) assert(w.gadget(a)); w.fire(a, b, 0); run(w, .6); return { w, a, b }; };
+  assert.equal(shoot(true, false).b.ice, 0); assert.equal(shoot(true, true).b.ice, 50);
+  const { w, a, b } = shoot(false, true); assert(b.frozenUntil > w.time && b.ice === 50, 'frozen by the volley'); run(w, 2.1); assert(w.time > b.frozenUntil && b.ice === 50);
+  w.fire(a, b, 0); run(w, .3); assert(b.frozenUntil > w.time, 'one hit freezes again');
+  const bot = frozen => { const w = world(), a = w.add('mint', { team: 'a' }), b = w.add('red', { ...still, x: 5, team: 'b', hp: 200000 }); a.next = 99; if (frozen) b.frozenUntil = 1; run(w, .1); return a.gadgetReadyAt; };
+  assert.equal(bot(false), 0); assert(bot(true) > 0, 'bots use it on a frozen enemy'); }
 console.log('PASS gadget buff: 20 gadgets recharge 1 s sooner and got stronger, texts match, base values untouched');

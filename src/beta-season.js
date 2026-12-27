@@ -47,10 +47,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=51";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=52";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=155";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=97";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=156";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=98";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -74,9 +74,9 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=7';
 import { BROWN, BROWN_MODEL } from './config/brown.js?v=7';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
-import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=4';
+import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=5';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=9';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=10';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
@@ -8754,11 +8754,11 @@ function syncTanHud() {
   const actor = tanActor();
   if (!actor) { tanHudStage = null; return; }
   Object.assign(goldRushState, { ammo: actor.ammo, maxAmmo: actor.d.maxAmmo, reloadTimer: actor.reload, reloadDuration: actor.d.reloadDuration });
-  if (tanHudStage === actor.gunStage) return;
-  tanHudStage = actor.gunStage;
+  if (tanHudStage === actor.d.gunName) return; // also changes while 시험 사격 lends him the next gun
+  tanHudStage = actor.d.gunName;
   renderGoldRushAmmoFan(goldRushState.maxAmmo);
   updateAttackAimIndicator();
-  attackComboState.textContent = `${actor.gunStage + 1}단계 · ${actor.d.gunName}`;
+  attackComboState.textContent = `${actor.d.gunName === TAN_GUNS[actor.gunStage].name ? `${actor.gunStage + 1}단계` : '시험 사격'} · ${actor.d.gunName}`;
 }
 function drawTanEvent(event) {
   createGroundPulse(1.4, event.overdrive ? 0xff6a2a : 0xffd27a, new THREE.Vector3(event.owner.x, groundHeightAt(event.owner.x, event.owner.z) + .05, event.owner.z));
@@ -8774,7 +8774,7 @@ function updateTanTrigger() {
   const actor = tanActor();
   if (!actor?.d.stream || !modal.classList.contains("hidden")) { tanTrigger.held = false; return; }
   if (goldRushState.mode === "soccer" && goldRushState.active && soccerState.holder?.type === "player") return;
-  if (actor.ammo < 1 && actor.empoweredAttack !== 'testFire' && !(actor.boostedBullets > 0)) return; // 시험 사격 needs no gauge
+  if (actor.ammo < 1 && actor.empoweredAttack !== 'testFire') return; // 시험 사격 needs no gauge
   const count = actor.attackCount;
   performCharacterAttack({ manualAim: !tanTrigger.button && (holdAiming || manualAimActive) });
   if (actor.attackCount > count) tanTrigger.fired = true;

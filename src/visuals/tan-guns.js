@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TAN_GUNS } from '../config/tan.js?v=4';
+import { TAN_GUNS } from '../config/tan.js?v=5';
 
 // Tan's five guns, in TAN_GUNS order. Each GLB has its origin at the grip, the barrel along +z and up along +y.
 // The factory set belongs to the 공장장 탄 skin and has the same grip, so both share the firing poses.
@@ -231,7 +231,7 @@ export function attachTanGuns(model, templates) {
       const stage = actor?.gunStage ?? 0;
       const gunStage = Math.min(guns.length - 1, stage + Number(actor?.empoweredAttack === 'testFire'));
       const gun = TAN_GUNS[gunStage];
-      const trialStream = gun.stream && (preview || stage !== gunStage);
+      const trialStream = gun.stream && preview; // the character page plays a whole burst from one press
       const interval = trialStream ? gun.attackCooldown : gun.interval ?? 0;
       const lastShot = interval * ((trialStream ? gun.hitsPerCharge : gun.count) - 1);
       const leftFirst = gun.stream && !trialStream && burst?.actor === actor && burst.gunStage === gunStage && !burst.leftFirst;
