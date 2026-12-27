@@ -3,7 +3,7 @@
 // checks that they land in one match (host + guest, bots fill after the timeout), that the guest's HUD
 // mirrors the host's, and that both end with the same result and opposite/matching rank changes.
 // Needs: the page served (default http://localhost:3456/official.html) and `npm run dev` (port 8787).
-// Run: node tools/qa-ranked-two-browsers.mjs [mode=hotZone] [pageUrl]
+// Run: node tools/qa-ranked-two-browsers.mjs [mode=hotZone] [pageUrl]   (QA_GPU=1 uses the graphics card: real-time speed)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,12 +12,13 @@ import WebSocket from 'ws';
 
 const mode = process.argv[2] ?? 'hotZone';
 const pageUrl = process.argv[3] ?? 'http://localhost:3456/official.html';
+const saveKey = /official\.html/.test(pageUrl) ? 'colorsOfficialSeason1' : 'colorsOfficialSeason1Live'; // test page / public page
 const outDir = process.env.QA_OUT ?? mkdtempSync(join(tmpdir(), 'colors-ranked-qa-'));
 const chromePath = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find(p => p && existsSync(p));
 if (!chromePath) { console.log('qa ranked: skipped (no Chrome/Edge found)'); process.exit(0); }
 const port = 9333;
 const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'colors-chrome-'))}`,
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
+  ...(process.env.QA_GPU ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let version;
 for (let i = 0; i < 50 && !version; i++) { try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { await sleep(200); } }
@@ -46,14 +47,14 @@ const waitFor = async (player, expression, timeout = 60000) => { const end = Dat
 const ready = "document.getElementById('beta-toast') && typeof document.querySelector('[data-panel=\"ranked\"]')?.click === 'function' && !document.documentElement.classList.contains('beta6-loading') ? true : null";
 async function prepare(player, character, points) {
   await player.go(pageUrl);
-  await waitFor(player, "localStorage.getItem('colorsOfficialSeason1') ? true : null");
-  await player.evaluate(`(() => { const s = JSON.parse(localStorage.getItem('colorsOfficialSeason1')); s.selectedCharacter = '${character}'; if (!s.ownedCharacters.includes('${character}')) s.ownedCharacters.push('${character}');
-    s.official.power['${character}'] = 11; s.official.ranked.points = ${points}; localStorage.setItem('colorsOfficialSeason1', JSON.stringify(s)); return true; })()`);
+  await waitFor(player, `localStorage.getItem('${saveKey}') ? true : null`);
+  await player.evaluate(`(() => { const s = JSON.parse(localStorage.getItem('${saveKey}')); s.selectedCharacter = '${character}'; if (!s.ownedCharacters.includes('${character}')) s.ownedCharacters.push('${character}');
+    s.official.power['${character}'] = 11; s.official.ranked.points = ${points}; localStorage.setItem('${saveKey}', JSON.stringify(s)); return true; })()`);
   await player.go(pageUrl);
   await waitFor(player, ready, 90000);
   await sleep(1500);
 }
-const hud = "({ role: canvas.dataset.rankedRole || '', queue: canvas.dataset.rankedQueue || '', box: document.getElementById('official-ranked-queue')?.textContent || '', mode: canvas.dataset.betaMode || '', rivals: document.getElementById('gold-rush-rivals')?.textContent || '', timer: document.getElementById('gold-rush-timer')?.textContent || '', toast: document.getElementById('beta-toast')?.textContent || '', points: JSON.parse(localStorage.getItem('colorsOfficialSeason1')).official.ranked })";
+const hud = `({ role: canvas.dataset.rankedRole || '', queue: canvas.dataset.rankedQueue || '', box: document.getElementById('official-ranked-queue')?.textContent || '', mode: canvas.dataset.betaMode || '', rivals: document.getElementById('gold-rush-rivals')?.textContent || '', timer: document.getElementById('gold-rush-timer')?.textContent || '', toast: document.getElementById('beta-toast')?.textContent || '', points: JSON.parse(localStorage.getItem('${saveKey}')).official.ranked })`;
 const canvasExpr = "document.querySelector('canvas')";
 
 let ok = true;

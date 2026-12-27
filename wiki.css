@@ -310,3 +310,4 @@ footer > a:last-child { color:#fff; font-weight:800; }
 .mode-title { margin:18px 0 8px; font-size:13px; }
 .mode-picks { display:flex; flex-wrap:wrap; gap:8px 16px; }
 .mode-pick { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; }
+.char-card-body .upcoming-note, .article-hero .upcoming-note { display:inline-block; margin:0 0 8px; padding:3px 9px; border-radius:12px; color:#7a4b00; background:#ffe3a3; font-size:11px; font-weight:800; }

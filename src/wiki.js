@@ -1,5 +1,7 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
 import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-16';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=19';
+import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
 import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=9';
@@ -72,6 +74,12 @@ const copy = {
 const characterMeta = {
   maroon: { role: ["근접 탱커", "Melee Tank"] },
   brown: { role: ["중거리 지원형", "Mid-range Support"] },
+  raspberry: { role: ["속박 저격수", "Rooting Marksman"], desc: ["아주 먼 거리에서 덩굴탄을 쏴 적의 이동을 묶는 저격수입니다.", "A marksman who fires vines from very long range and roots enemies in place."] },
+  black: { role: ["근접 암살자", "Melee Assassin"], desc: ["그림자를 다루는 근접 암살자입니다. 공격하거나 피해를 받으면 3초 동안 드러납니다.", "A melee assassin who moves in the shadows. Attacking or taking damage reveals Black for 3 seconds."] },
+  white: { role: ["원거리 소환사", "Ranged Summoner"], desc: ["실험병과 흰 벌레로 견제하는 원거리 소환사입니다.", "A ranged summoner who harasses with test flasks and white bugs."] },
+  crystal: { role: ["연쇄 딜러", "Chain Damage"], desc: ["수정탄을 연쇄 분열시키고 적을 분석해 제거하는 캐릭터입니다.", "Splits crystal shots into chains and analyzes enemies to finish them."] },
+  lavender: { role: ["둔화 컨트롤러", "Slow Controller"], desc: ["향수 분사로 전방을 압박하고 넓은 향기 장판으로 적의 이동을 방해하는 캐릭터입니다.", "Pressures the front with perfume spray and slows enemies with a wide fragrance field."] },
+  salmon: { role: ["포획 컨트롤러", "Capture Controller"], desc: ["낚시찌로 적을 포획하고, 빗나간 찌를 직접 회수하는 낚시꾼입니다.", "An angler who captures enemies with a float and walks over to pick up missed ones."] },
   red: {
     role: ["근접 탱커", "Melee Tank"], attack: ["잽 잽", "Jab Jab"],
     desc: ["TV에 나오는 복싱 선수입니다. 빠른 발로 거리를 좁혀 2연타를 꽂고, 레드 가드로 버티며 싸우는 근접 파이터입니다.", "A TV boxer who closes distance with fast footwork, lands a two-hit combo, and outlasts fights with Red Guard."],
@@ -146,13 +154,13 @@ const characterMeta = {
   },
   mint: {
     role: ["빙결 컨트롤러", "Freeze Controller"], attack: ["아이스크림 탄", "Ice Cream Bullets"],
-    desc: ["차가운 아이스크림으로 적을 얼리는 베타 시즌 5 영웅 컨트롤러입니다. 3연발로 얼음 수치를 쌓아 빙결시키고, 넓은 얼음 장판으로 적을 미끄러뜨립니다.", "The Beta Season 5 Hero controller who freezes enemies with ice cream. Mint builds ice with three-round bursts and makes enemies slide on a wide ice field."],
+    desc: ["차가운 아이스크림으로 적을 얼리는 컨트롤러입니다. 3연발로 얼음 수치를 쌓아 빙결시키고, 넓은 얼음 장판으로 적을 미끄러뜨립니다.", "A controller who freezes enemies with ice cream. Mint builds ice with three-round bursts and makes enemies slide on a wide ice field."],
     tip: ["세 발을 모두 맞혀야 얼음이 빨리 쌓입니다. 빙결된 2초 동안 가장 큰 피해를 몰아넣고, 장판은 적의 도주로에 까세요.", "Land all three rounds to build ice quickly. Dump your biggest damage into the two-second freeze and place the field on escape routes."],
     range: 10, damage: 2100,
   },
   azure: {
     role: ["돌격", "Diver"], attack: ["서프 대시", "Surf Dash"],
-    desc: ["애저 해변의 서퍼이자 베타 시즌 6 영웅 캐릭터입니다. 파도를 타고 직접 전진하며 앞쪽을 휩쓸고, 빅 웨이브로 벽 너머까지 적을 밀어냅니다.", "A surfer from Azure Beach and the Beta Season 6 Hero fighter. Azure rides waves forward to sweep the area ahead and pushes enemies even through walls with Big Wave."],
+    desc: ["애저 해변의 서퍼입니다. 파도를 타고 직접 전진하며 앞쪽을 휩쓸고, 빅 웨이브로 벽 너머까지 적을 밀어냅니다.", "A surfer from Azure Beach. Azure rides waves forward to sweep the area ahead and pushes enemies even through walls with Big Wave."],
     tip: ["서프 대시는 이동기이자 공격입니다. 벽에 막히면 대시가 끝나므로 열린 방향으로 파고드세요. 빅 웨이브는 두 번만 맞히면 다시 쓸 수 있습니다.", "Surf Dash is both movement and attack. Walls end the dash, so dive through open lanes. Big Wave is ready again after just two hits."],
     range: 4, damage: 3000,
   },
@@ -310,12 +318,13 @@ function noteHistory(id){
   )).filter(row=>row[1]).reverse();
 }
 
+fillEnglish(LIVE_CHARACTERS);
 // Current descriptions replace stale Season 6 numeric prose; historical tables remain archived.
 for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
   const attack=d.basicAttack??{name:id,description:''};
   const previous=characterMeta[id];
   characterMeta[id]={...previous,role:previous?.role??['전투 캐릭터','Fighter'],attack:[attack.name,attack.nameEn??attack.name],
-    desc:[d.description??previous?.desc[0]??attack.description,d.descriptionEn??previous?.desc[1]??'See the current ability description below.'],
+    desc:[d.description??previous?.desc[0]??attack.description,d.descriptionEn?.replace(/^A Beta Season \d /,'A ')??previous?.desc?.[1]??'See the current ability description below.'],
     tip:['아래 일반 공격·궁극기 설명과 현재 사거리를 기준으로 거리를 조절하세요.','Use the current attack range and ability descriptions below to manage distance.']};
   const old=characterDetails[id];
   const ultimate=wikiUltimate(d,id);
@@ -385,7 +394,7 @@ if(edition==='official'){
  setGuide('currency',['코인으로는 파워 업그레이드(100~7,500코인), 가젯(1,000코인), 스킨을 삽니다. 크레딧으로는 캐릭터 로드에서 캐릭터를 해금합니다. 보석은 매일 5개씩 받고 배틀 패스에서도 얻으며, 프리미엄 패스(169보석)를 사거나 코인·크레딧으로 바꿀 수 있습니다. 승리할 때마다 별 보상 1회도 받습니다.','Coins pay for power upgrades (100–7,500), gadgets (1,000) and skins. Credits unlock fighters on the Character Road. Gems come from a daily five and the Battle Pass, and buy the premium pass (169) or exchange into coins and credits. Every win also grants one Star reward.'],['코인, 크레딧, 보석을 어디에 쓰는지 확인하세요.','What coins, credits and gems are for.']);
  Object.assign(guides.find(g=>g.id==='champions'),{title:['챔피언스','Champions'],desc:['베타 마지막 대회 기록','The final beta tournament']});
  const day=t=>{const d=new Date(t+9*3600e3);return [`${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 공개`,`opens ${d.getUTCMonth()+1}/${d.getUTCDate()}`]};
- const list=Object.entries(LIVE_CHARACTERS).filter(([,c])=>c.gadget).map(([id,c])=>{const at=gadgetOpensAt(id),wait=at&&at>Date.now()?day(at):null;return [[WIKI_NAMES[id]?.[0]??c.name??id,WIKI_NAMES[id]?.[1]??id],[`${c.gadget.name} · 재사용 ${c.gadget.cooldown}초${wait?` · ${wait[0]}`:''}. ${c.gadget.summary}`,`${c.gadget.name} · ${c.gadget.cooldown}s cooldown${wait?` · ${wait[1]}`:''}`]]});
+ const list=Object.entries(LIVE_CHARACTERS).filter(([,c])=>c.gadget).map(([id,c])=>{const at=gadgetOpensAt(id),wait=at&&at>Date.now()?day(at):null;return [[WIKI_NAMES[id]?.[0]??c.name??id,WIKI_NAMES[id]?.[1]??id],[`${c.gadget.name} · 재사용 ${c.gadget.cooldown}초${wait?` · ${wait[0]}`:''}. ${c.gadget.summary}`,`${c.gadget.nameEn??c.gadget.name} · ${c.gadget.cooldown}s cooldown${wait?` · ${wait[1]}`:''}. ${c.gadget.summaryEn??''}`]]});
  Object.assign(guides.find(g=>g.id==='transform'),{title:['변신·가젯','Transformations and Gadgets'],desc:['가젯과 변신을 여는 방법과 효과','How gadgets and transformations unlock and work'],body:[
   `가젯은 파워 7부터 1,000코인으로 살 수 있고, 경기 중 재사용 대기시간마다 다시 쓸 수 있습니다. 변신은 파워 11에서 열리며 지금은 오렌지와 샤르트뢰즈가 할 수 있습니다. 궁극기 ${TRANSFORMS.orange.chargeMultiplier}번 분량을 충전하면 ${TRANSFORMS.orange.duration}초 동안 변신해 공격력 +${Math.round(TRANSFORM_STATS.damageBonus*100)}%, 체력 +${Math.round(TRANSFORM_STATS.healthBonus*100)}%, 받는 피해 -${Math.round(TRANSFORM_STATS.damageReduction*100)}%를 얻습니다. 오렌지는 ${TRANSFORMS.orange.summary}. 샤르트뢰즈는 ${TRANSFORMS.chartreuse.summary}.`,
   `Gadgets cost 1,000 coins from power 7 and can be reused after their cooldown. Transformations unlock at power 11; Orange and Chartreuse have one now. After charging ${TRANSFORMS.orange.chargeMultiplier} ultimates' worth, a fighter transforms for ${TRANSFORMS.orange.duration} seconds with +5% damage, +20% health and 10% damage reduction.`],sections:list});
@@ -588,16 +597,23 @@ function applyLanguage() {
   if (target.guide && $("#article-dialog").open) openGuide(target.guide, false);
 }
 
+// Characters documented before they can be unlocked (official edition only).
+function upcomingNote(id) {
+  if (edition !== "official" || !NEW_CHARACTERS[id] || newCharacterReleased(id)) return "";
+  const day = new Date(NEW_CHARACTERS[id].at).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { timeZone:"Asia/Seoul", month:"long", day:"numeric" });
+  return `<p class="upcoming-note">${lang === "ko" ? `${day} 출시 예정` : `Coming ${day}`}</p>`;
+}
+
 function characterCard(id) {
   const stats = wikiStats(id);
   const meta = characterMeta[id];
   const attackStats = betaAttackStats(id);
   // 위키 데이터가 없는 신규 캐릭터 때문에 목록 전체가 죽지 않도록 건너뛴다
   if (!stats || !meta) return "";
-  return `<article class="character-card" data-open="char:${id}" tabindex="0" role="button" aria-label="${id}">
+  return `<article class="character-card" data-open="char:${id}" tabindex="0" role="button" aria-label="${displayName(id)}">
     <div class="portrait" style="--char:#${stats.color.toString(16).padStart(6,"0")}" data-letter="${id[0].toUpperCase()}"></div>
     <div class="char-card-body">
-      <div class="char-title"><h3>${displayName(id)}</h3><span class="role-pill" style="--char:#${stats.color.toString(16).padStart(6,"0")}">${loc(meta.role)}</span></div>
+      <div class="char-title"><h3>${displayName(id)}</h3><span class="role-pill" style="--char:#${stats.color.toString(16).padStart(6,"0")}">${loc(meta.role)}</span></div>${upcomingNote(id)}
       <p>${loc(meta.desc)}</p>
       <div class="mini-stats"><div><span>${tr("hp")}</span><strong>${fmt(stats.maxHealth)}</strong></div><div><span>${tr("damage")}</span><strong>${fmt(attackStats.damage)}</strong></div><div><span>${tr("speed")}</span><strong>${moveSpeedLabel(stats.moveSpeedMultiplier)}</strong></div></div>
     </div>
@@ -775,7 +791,7 @@ function openCharacter(id, updateUrl = true) {
   const labels = lang === "ko"
     ? ["개요", "설정", "체력·속도", "일반 공격", "팁", "상성", "변천사", "기타"]
     : ["Overview", "Concept", "Health & Speed", "Basic Attack", "Tips", "Matchups", "History", "Other"];
-  $("#dialog-content").innerHTML = `<div class="article-hero" style="--char:${color}"><div><p>${tr("dataNote")}</p><h2>${displayName(id)}</h2><p>${loc(meta.role)} · ${loc(meta.attack)}</p></div></div>
+  $("#dialog-content").innerHTML = `<div class="article-hero" style="--char:${color}"><div><p>${tr("dataNote")}</p><h2>${displayName(id)}</h2><p>${loc(meta.role)} · ${loc(meta.attack)}</p>${upcomingNote(id)}</div></div>
     <div class="article-body">
       <nav class="article-toc" aria-label="${lang === "ko" ? "문서 목차" : "Article contents"}">${labels.map((label,index)=>`<a href="#char-section-${index+1}"><b>${index+1}</b>${label}</a>`).join("")}</nav>
 

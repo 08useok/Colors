@@ -9699,6 +9699,7 @@ function createMintIceIndicator() {
   const texture = new THREE.CanvasTexture(indicatorCanvas);
   texture.minFilter = THREE.LinearFilter;
   const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false });
+  material.addEventListener("dispose", () => texture.dispose());
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.34), material);
   mesh.position.set(1.04, 0, 0.004);
   mesh.renderOrder = 33;

@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-4'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-5'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
@@ -101,4 +101,13 @@ for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js
 const {TIERS,TIER_MODES}=await import('../src/wiki-data/tiers.js');
 assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>id!=='brown').sort());
 for(const [id,t]of Object.entries(TIERS)){assert(/^[SABCD]$/.test(t.overall+'')&&/^[SABCD]$/.test(t.team)&&/^[SABCD]$/.test(t.duel),id);assert.match(t.modes,new RegExp(`^[SABCD]{${TIER_MODES.length}}$`));assert(t.best.length>=1&&t.best.length<=3&&t.best.every(m=>TIER_MODES.some(([id])=>id===m)),id+' best');for(const k of ['gadget','ultimate','mode'])assert([1,2,3].includes(t[k]),id+' '+k);}
+// Official gadgets and abilities all have English text, before and after each segment's balance change.
+{
+ const {officialCharacters}=await import('../src/wiki-data/official-live.js'),{fillEnglish}=await import('../src/wiki-data/official-english.js');
+ for(const at of ['2026-12-27','2026-12-30','2027-02-03']) for(const [id,c] of Object.entries(fillEnglish(officialCharacters(wikiCharacters('official'),Date.parse(at))))) for(const key of ['gadget','basicAttack','ultimate','special']) {
+  const p=c[key];if(!p)continue;const ko=p.summary??p.description,en=p.summaryEn??p.descriptionEn;
+  if(p.name)assert(p.nameEn&&!/[가-힣]/.test(p.nameEn),`${at} ${id} ${key} English name: ${p.name}`);
+  if(ko)assert(en&&!/[가-힣]|undefined/.test(en),`${at} ${id} ${key} English text: ${ko}`);
+ }
+}
 console.log('PASS: main/beta/official data isolation; 17/18/22 fighters; both languages; six routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');
