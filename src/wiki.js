@@ -1,7 +1,8 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-10';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-11';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
+import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=9';
 import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
@@ -368,6 +369,31 @@ guides.push({id:'models',icon:'◆',title:['모델·스킨·모션','Models, ski
  'Champions Raspberry/Salmon and Santa Red/Christmas Elf Green have models and animations. Black and White use male base mascots without clothing or props. Six later base models and four new skins use classic start/loop/stop walking with smoother idle transitions and input-noise handling. File and transition checks passed; in-game visual verification remains unconfirmed.'
 ]});
 
+// 정식 시즌 1 안내: 베타·시즌 8용 글 대신 지금 공개판의 규칙을 설명한다.
+if(edition==='official'){
+ setGuide('maps',['벽은 이동과 일반적인 직선 투사체를 막습니다. 물은 걷기를 막지만 투사체와 시야는 통과합니다. 수풀 안에서는 모습을 숨길 수 있지만 공격하거나 피해를 받으면 잠시 드러납니다. 맵은 모드마다 여러 개이고 6시간마다 바뀌며, 모든 플레이어가 같은 시간에 같은 맵을 합니다.','Walls block movement and ordinary straight projectiles. Water blocks walking but allows projectiles and sight. Bushes hide you until you attack or take damage. Each mode has several maps that change every six hours, and everyone plays the same map at the same time.']);
+ setGuide('modes',['쇼다운은 언제나 할 수 있습니다. 녹아웃·젬 그랩·사커 킥과 골드 러쉬·찹 우드·핫 존은 6시간마다 번갈아 열리고, 쇼다운+는 매달 마지막 7일 동안 열립니다. 경쟁전은 젬 그랩·녹아웃·핫 존에서 진행하고, 모두 파워 11과 가젯을 갖춘 상태로 겨룹니다.','Showdown is always open. Knockout, Gem Grab and Soccer Kick take turns with Gold Rush, Chop Wood and Hot Zone every six hours, and Showdown+ opens for the last seven days of each month. Ranked is played in Gem Grab, Knockout and Hot Zone, where everyone fights at power 11 with gadgets.'],['여덟 가지 모드와 열리는 시간입니다.','The eight modes and when they open.']);
+ Object.assign(guides.find(g=>g.id==='modes'),{sections:[
+  [['젬 그랩','Gem Grab'],['3대3. 젬 10개 이상을 모으고 상대보다 앞선 채 카운트다운을 버티면 승리합니다.','3v3. Hold at least ten gems and the lead through the countdown.']],
+  [['녹아웃','Knockout'],['3대3. 라운드 안에서는 부활하지 않고, 2라운드를 먼저 이기면 승리합니다.','3v3. No respawns within a round; first to two rounds wins.']],
+  [['핫 존','Hot Zone'],['3대3. 구역을 혼자 차지한 팀의 점수가 오르고, 100점을 먼저 채우면 승리합니다.','3v3. A team alone in the zone scores; first to 100 wins.']],
+  [['사커 킥','Soccer Kick'],['3대3. 상대 골대에 2골을 먼저 넣으면 승리합니다.','3v3. First to two goals wins.']],
+  [['찹 우드','Chop Wood'],['3대3. 상대 팀의 나무를 먼저 쓰러뜨리면 승리합니다.','3v3. Bring down the enemy tree first.']],
+  [['골드 러쉬','Gold Rush'],['10명이 겨룹니다. 금 10개를 모아 10초 동안 지키면 승리합니다.','Ten players. Collect ten gold and keep it for ten seconds.']],
+  [['쇼다운·쇼다운+','Showdown and Showdown+'],['10명이 겨루는 생존전입니다. 4위 안에 들면 승리로 기록됩니다.','A ten-player survival match. Finishing in the top four counts as a win.']],
+ ]});
+ setGuide('currency',['코인으로는 파워 업그레이드(100~7,500코인), 가젯(1,000코인), 스킨을 삽니다. 크레딧으로는 캐릭터 로드에서 캐릭터를 해금합니다. 보석은 매일 5개씩 받고 배틀 패스에서도 얻으며, 프리미엄 패스(169보석)를 사거나 코인·크레딧으로 바꿀 수 있습니다. 승리할 때마다 별 보상 1회도 받습니다.','Coins pay for power upgrades (100–7,500), gadgets (1,000) and skins. Credits unlock fighters on the Character Road. Gems come from a daily five and the Battle Pass, and buy the premium pass (169) or exchange into coins and credits. Every win also grants one Star reward.'],['코인, 크레딧, 보석을 어디에 쓰는지 확인하세요.','What coins, credits and gems are for.']);
+ Object.assign(guides.find(g=>g.id==='champions'),{title:['챔피언스','Champions'],desc:['베타 마지막 대회 기록','The final beta tournament']});
+ const day=t=>{const d=new Date(t+9*3600e3);return [`${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 공개`,`opens ${d.getUTCMonth()+1}/${d.getUTCDate()}`]};
+ const list=Object.entries(LIVE_CHARACTERS).filter(([,c])=>c.gadget).map(([id,c])=>{const at=gadgetOpensAt(id),wait=at&&at>Date.now()?day(at):null;return [[WIKI_NAMES[id]?.[0]??c.name??id,WIKI_NAMES[id]?.[1]??id],[`${c.gadget.name} · 재사용 ${c.gadget.cooldown}초${wait?` · ${wait[0]}`:''}. ${c.gadget.summary}`,`${c.gadget.name} · ${c.gadget.cooldown}s cooldown${wait?` · ${wait[1]}`:''}`]]});
+ Object.assign(guides.find(g=>g.id==='transform'),{title:['변신·가젯','Transformations and Gadgets'],desc:['가젯과 변신을 여는 방법과 효과','How gadgets and transformations unlock and work'],body:[
+  `가젯은 파워 7부터 1,000코인으로 살 수 있고, 경기 중 재사용 대기시간마다 다시 쓸 수 있습니다. 변신은 파워 11에서 열리며 지금은 오렌지와 샤르트뢰즈가 할 수 있습니다. 궁극기 ${TRANSFORMS.orange.chargeMultiplier}번 분량을 충전하면 ${TRANSFORMS.orange.duration}초 동안 변신해 공격력 +${Math.round(TRANSFORM_STATS.damageBonus*100)}%, 체력 +${Math.round(TRANSFORM_STATS.healthBonus*100)}%, 받는 피해 -${Math.round(TRANSFORM_STATS.damageReduction*100)}%를 얻습니다. 오렌지는 ${TRANSFORMS.orange.summary}. 샤르트뢰즈는 ${TRANSFORMS.chartreuse.summary}.`,
+  `Gadgets cost 1,000 coins from power 7 and can be reused after their cooldown. Transformations unlock at power 11; Orange and Chartreuse have one now. After charging ${TRANSFORMS.orange.chargeMultiplier} ultimates' worth, a fighter transforms for ${TRANSFORMS.orange.duration} seconds with +5% damage, +20% health and 10% damage reduction.`],sections:list});
+ guides.splice(guides.findIndex(g=>g.id==='models'),1); // 제작 기록은 플레이어용 안내가 아니다
+ const order=['modes','combat','currency','account','transform','maps','showdown','soccer','goldrush','champions'],rank=g=>{const i=order.indexOf(g.id);return i<0?order.length:i};
+ guides.sort((a,b)=>rank(a)-rank(b)); // 지난 시즌 기록은 뒤로
+}
+
 const legacyPatch = (version, date, titleKo, titleEn, itemsKo) => ({
   version, date, title:[titleKo, titleEn],
   items: itemsKo.map((item) => [item, item]),
@@ -550,6 +576,8 @@ function applyLanguage() {
   });
   $$("[data-t-placeholder]").forEach((el) => { el.placeholder = tr(el.dataset.tPlaceholder); });
   $("#lang-button").textContent = lang === "ko" ? "EN" : "KO";
+  $$(".quick-links [data-open^='char:']").forEach((el) => { el.textContent = displayName(el.dataset.open.slice(5)); });
+  $$(".skip-link").forEach((el) => { el.textContent = lang === "ko" ? "본문으로 건너뛰기" : "Skip to content"; });
   $('[data-route="characters"].rail-link b').textContent=CURRENT_IDS.length;
   $('[data-route="systems"].rail-link b').textContent=guides.length;
   $('[data-route="shop"].rail-link b').textContent=Object.keys(SKINS).length;
@@ -620,14 +648,16 @@ function renderSystems() {
   return `${sectionHead(tr("allGuides"), tr("guidePageDesc"))}<div class="doc-grid">${guides.map(g => `<article class="doc-card"><div class="doc-icon">${g.icon}</div><h3>${loc(g.title)}</h3><p>${loc(g.desc)}</p><button data-open="guide:${g.id}">${tr("open")} →</button></article>`).join("")}</div>`;
 }
 
+const SKIN_NAMES_EN = { beta8_orange_jack_o_lantern:"Jack-o'-Lantern Orange", beta8_purple_potion_witch:"Potion Witch Purple", beta8_lavender_ghost_bride:"Ghost Bride Lavender", beta2_ivory_shopkeeper:"Shopkeeper Ivory", beta5_pink_cotton_candy:"Cotton Candy Pink", beta6_cyan_aqua_scout:"Diver Cyan", beta6_chartreuse_pufferfish_boy:"Pufferfish Chartreuse", beta6_orange_citrus_luau_buddy:"Tropical Orange", beta6_azure_blue_wave_buddy:"Pro Surfer Azure" };
 function renderShop() {
-  const skins = Object.values(SKINS);
+  // 정식판의 스킨 가격은 게임 설정을 따른다(위키 자료는 베타 때 무료 시험 가격).
+  const skins = Object.values(SKINS).map(skin => edition === "official" && SEASON_SKIN_MODELS[skin.id]?.shop ? { ...skin, cost: SEASON_SKIN_MODELS[skin.id].cost } : skin);
   const fighters = CURRENT_IDS.map(id=>[displayName(id),LIVE_CHARACTERS[id].rarity??'—',null]);
   return `${sectionHead(tr("shopTitle"), tr("shopDesc"))}
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 해금" : "Character Unlocks"}</h3><p>${lang === "ko" ? "크레딧으로 캐릭터를 해금합니다. 이미 보유한 캐릭터는 다시 구매할 필요가 없습니다." : "Unlock fighters with Credits. Fighters already owned never need to be purchased again."}</p>${fighters.map(([names, rarity, cost]) => `<div class="patch-line"><b>${names}</b><span>${rarity} · ${cost === null ? (lang === "ko" ? "게임 상점에서 확인" : "See in-game shop") : cost ? `◇ ${fmt(cost)}` : tr("free")}</span></div>`).join("")}</section><section class="info-panel"><h3>${lang === "ko" ? "수집품 상점" : "Collection Shop"}</h3><p>${lang === "ko" ? "시즌 스킨은 코인으로 구매하며 순위 보상 스킨은 조건을 달성하면 무료로 지급됩니다." : "Seasonal skins cost Coins, while placement reward skins are granted free when their conditions are met."}</p></section></div>
     <div class="skin-grid">${skins.map((skin) => `<article class="skin-card">
       <div class="skin-swatch">${skin.character[0].toUpperCase()}</div>
-      <h3>${skin.name}</h3><p>${skin.character[0].toUpperCase()+skin.character.slice(1)} · ${skin.season.toUpperCase()}</p>
+      <h3>${lang === "en" ? skin.nameEn ?? SKIN_NAMES_EN[skin.id] ?? skin.name : skin.name}</h3><p>${skin.character[0].toUpperCase()+skin.character.slice(1)} · ${skin.season.toUpperCase()}</p>
       <div class="price"><span class="rarity">${skin.rarity}</span><span>◈ ${skin.cost ? fmt(skin.cost) : tr("free")}</span></div>
     </article>`).join("")}</div>
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "재화 안내" : "Currency Guide"}</h3><p>${loc(guides.find(g=>g.id==="currency").body)}</p><button class="guide-link" data-open="guide:currency"><span>◇</span>${tr("open")}</button></section><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 성장" : "Character Progression"}</h3><p>${loc(guides.find(g=>g.id==="account").body)}</p><button class="guide-link" data-open="guide:account"><span>▣</span>${tr("open")}</button></section></div>`;

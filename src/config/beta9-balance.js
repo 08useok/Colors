@@ -296,7 +296,15 @@ export function applyOfficial12Balance(characters) {
     for (const part of [c.basicAttack, c.ultimate, c.special]) {
       if (!part) continue;
       if (part.description) part.description = part.description.replace(/일반 공격 (\d+)회 적중으로/g, (_, n) => `일반 공격 ${hits(n)}회 적중으로`);
-      if (part.descriptionEn) part.descriptionEn = part.descriptionEn.replace(/\b(\w+) basic hits charge/g, (all, w) => { const n = WORDS.indexOf(w.toLowerCase()); return n > 0 ? `${WORDS[Number(hits(n))] ?? hits(n)} basic hits charge` : all; });
+      if (part.descriptionEn) part.descriptionEn = part.descriptionEn.replace(/\b(\w+) basic hits(?= charge|\))/g, (all, w) => { const n = WORDS.indexOf(w.toLowerCase()); return n > 0 ? `${WORDS[Number(hits(n))] ?? hits(n)} basic hits` : all; });
+      // The share and per-hit amounts written in the texts follow the new rate too.
+      const pct = v => `${Math.round(v * 100)}%`, now = c.basicUltimateChargeMultiplier;
+      const orangeShare = id === 'orange' ? c.ultimateChargeShare : null;
+      replaceText(part, 'description', [[`궁극기 충전량이 기존의 ${pct(before)}입니다`, `궁극기 충전량이 기존의 ${pct(now)}입니다`], [`궁극기를 ${before}칸 충전`, `궁극기를 ${now}칸 충전`],
+        ...(orangeShare ? [['궁극기를 10%, 과즙은 하나당 5% 충전', `궁극기를 ${pct(orangeShare.bomb)}, 과즙은 하나당 ${pct(orangeShare.juice)} 충전`]] : [])]);
+      replaceText(part, 'descriptionEn', [
+        ...(orangeShare ? [['Basic hits grant 50% of the previous ultimate charge.', `The orange charges ${pct(orangeShare.bomb)} of the ultimate and each splash ${pct(orangeShare.juice)}; both count when they hit together.`]] : []),
+        [`grant ${pct(before)} of the previous ultimate charge`, `grant ${pct(now)} of the previous ultimate charge`], [`${before} ultimate charge`, `${now} ultimate charge`]]);
     }
   }
   return characters;
@@ -316,6 +324,10 @@ export function applyOfficial13Balance(characters) {
 }
 
 export function applyOfficialBalance(characters) {
+  // Wording that no longer fits the official season (the beta configs keep theirs).
+  if (characters.yellow) replaceText(characters.yellow, 'description', [['옐로우', '옐로']]);
+  for (const id of ['mint', 'azure']) if (characters[id]) replaceText(characters[id], 'description', [[/베타 시즌 \d 신규 /g, '']]);
+  for (const id of ['gold', 'ivory']) for (const part of [characters[id]?.basicAttack, characters[id]?.ultimate]) if (part) replaceText(part, 'descriptionEn', [[/every 1 seconds/g, 'every second']]);
   const red = characters.red;
   if (red) {
     const before = red.ultimate.duration;
