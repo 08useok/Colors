@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=171";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=172";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -6895,6 +6895,7 @@ function cancelUltimateAim() {
 }
 ultimateButton.addEventListener("pointercancel", cancelUltimateAim);
 addEventListener("blur", cancelUltimateAim);
+addEventListener("blur", () => keys.clear()); // keyup never arrives after alt-tab: the player kept walking
 ultimateButton.addEventListener("pointerdown", (event) => {
   if (betaState.selectedCharacter === "ivory") {
     ivoryUltimateAiming = true;
@@ -10976,7 +10977,7 @@ function updateBetaLobbyRoomUI() {
   for (const button of document.querySelectorAll("[data-lobby-room]")) button.disabled = currentArenaMode !== "lobby" || goldRushState.active || modelLoading.blocking || goldRushState.dead;
 }
 addEventListener("keydown", (event) => {
-  if (event.target.closest?.("#beta-settings")) return;
+  if (event.target.closest?.("#beta-settings, input, textarea, select")) return; // typing a nickname is not a game key
   keys.add(event.code);
   if (event.repeat || modal.classList.contains("hidden") === false) return;
   if (event.code === "KeyE" && availableBetaLobbyRoom()) {

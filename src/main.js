@@ -15560,7 +15560,7 @@ if (window.location.hash === "#chop-wood") {
     state.ultimateAiming = false; tryUseUltimate(); state.ultimateTouchAim = false;
   });
   ultimateButton.addEventListener("pointercancel", () => { state.ultimateAiming = false; state.ultimateTouchAim = false; seasonUltimateAim.hide(); });
-  window.addEventListener("blur", () => { state.ultimateAiming = false; state.ultimateTouchAim = false; seasonUltimateAim.hide(); });
+  window.addEventListener("blur", () => { for (const code of Object.keys(state.keyState)) state.keyState[code] = false; state.ultimateAiming = false; state.ultimateTouchAim = false; seasonUltimateAim.hide(); });
 }
 
 
