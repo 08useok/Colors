@@ -49,14 +49,14 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=167";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=169";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=19";
-import { createOfficialUi } from "./official/official-ui.js?v=22";
+import { createOfficialUi } from "./official/official-ui.js?v=23";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
@@ -7938,14 +7938,14 @@ function updateGemGrabHud() {
   if (escapeStart !== null && escapeStart !== undefined) {
     const left = Math.max(0, GEM_ESCAPE_DURATION - (clock.elapsedTime - escapeStart));
     const mine = gemGrabState.escapeA !== null && gemGrabState.escapeA !== undefined;
-    goldRushStatusEl.textContent = `${mine ? "우리 팀" : "상대 팀"} 유적 탈출까지 ${left.toFixed(1)}초!`;
+    goldRushStatusEl.textContent = `${mine ? "우리 팀" : "상대 팀"} ${IS_OFFICIAL_SEASON ? "승리" : "유적 탈출"}까지 ${left.toFixed(1)}초!`;
     document.body.classList.toggle("temple-countdown-final", left <= 3);
   } else if (gemGrabState.spawnedGems === 0) {
     const wait = Math.max(0, gemGrabState.nextGemAt - clock.elapsedTime);
     goldRushStatusEl.textContent = `첫 젬까지 ${Math.ceil(wait)}초`;
     document.body.classList.remove("temple-countdown-final");
   } else {
-    goldRushStatusEl.textContent = "가운데 제단에서 고대 젬을 모으세요";
+    goldRushStatusEl.textContent = IS_OFFICIAL_SEASON ? "가운데에서 젬을 모으세요" : "가운데 제단에서 고대 젬을 모으세요";
     document.body.classList.remove("temple-countdown-final");
   }
   updateGoldRushCombatHud();
@@ -8023,6 +8023,9 @@ function updateHealthNumberLabel(label, health, maxHealth, separator = "/") {
   const { ctx, canvas, texture } = label.userData;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.font = "bold 22px sans-serif";
+  // Five-digit health ("10800/10800") is wider than the label: shrink the text to fit.
+  const textWidth = ctx.measureText(text).width, maxWidth = canvas.width - 6;
+  if (textWidth > maxWidth) ctx.font = `bold ${Math.floor(22 * maxWidth / textWidth)}px sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 4;
@@ -10645,7 +10648,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
     soccerToggle.textContent = "SOCCER KICK 재시작";
     canvas.dataset.betaMode = "soccer-kick";
   } else if (mode === "showdown") {
-    goldRushHud.querySelector("strong").textContent = goldRushState.showdownPlus ? "SHOWDOWN+" : IS_BETA7_TEST ? "ROYAL TOMB SHOWDOWN" : "ICE CREAM SHOWDOWN";
+    goldRushHud.querySelector("strong").textContent = goldRushState.showdownPlus ? "SHOWDOWN+" : IS_OFFICIAL_SEASON ? "SHOWDOWN" : IS_BETA7_TEST ? "ROYAL TOMB SHOWDOWN" : "ICE CREAM SHOWDOWN";
     goldCountEl.parentElement.style.display = "none";
     goldRushTimerEl.textContent = goldRushState.showdownPlus ? "처치 0" : "생존";
     goldRushRivalsEl.textContent = "10명 생존";
@@ -10659,7 +10662,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
     resetGemGrabPositions();
     initialSpawnPoint.set(0, GEM_FIELD_Y + 0.13, TEAM_ARENA.spawnZ);
     resetPlayer();
-    goldRushHud.querySelector("strong").textContent = "GEM GRAB · ANCIENT SEAL";
+    goldRushHud.querySelector("strong").textContent = IS_OFFICIAL_SEASON ? "GEM GRAB · 3v3" : "GEM GRAB · ANCIENT SEAL";
     const resourceLabel = document.getElementById("season-resource-label");
     if (resourceLabel) resourceLabel.textContent = "우리 팀 젬";
     goldCountEl.parentElement.style.display = "";
@@ -11122,7 +11125,7 @@ if (IS_OFFICIAL_SEASON) {
     closeBetaModal();
     initialSpawnPoint.set(TRAINING_TELEPORT_POINT.x, TRAINING_TELEPORT_POINT.y, TRAINING_TELEPORT_POINT.z);
     keys.clear(); resetPlayer();
-    showToast("눈사람 훈련장으로 이동했습니다.");
+    showToast("훈련장으로 이동했습니다.");
   });
 }
 // Official Season 1 rotation: Hot Zone button, open and closed mode buttons, time to the next change.
@@ -11245,11 +11248,11 @@ function updateLocation() {
     return;
   }
   if (currentArenaMode === "gemGrab") {
-    locationName.textContent = "고대 유적 제단";
+    locationName.textContent = IS_OFFICIAL_SEASON ? "젬 그랩" : "고대 유적 제단";
     return;
   }
   if (currentArenaMode === "showdown") {
-    locationName.textContent = IS_BETA5_TEST ? "놀이공원 쇼다운" : "아이스크림 쇼다운";
+    locationName.textContent = IS_OFFICIAL_SEASON ? "쇼다운" : IS_BETA5_TEST ? "놀이공원 쇼다운" : "아이스크림 쇼다운";
     return;
   }
   const { x, z } = player.position;

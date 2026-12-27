@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-11';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-12';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
 import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=9';
@@ -372,7 +372,7 @@ guides.push({id:'models',icon:'◆',title:['모델·스킨·모션','Models, ski
 // 정식 시즌 1 안내: 베타·시즌 8용 글 대신 지금 공개판의 규칙을 설명한다.
 if(edition==='official'){
  setGuide('maps',['벽은 이동과 일반적인 직선 투사체를 막습니다. 물은 걷기를 막지만 투사체와 시야는 통과합니다. 수풀 안에서는 모습을 숨길 수 있지만 공격하거나 피해를 받으면 잠시 드러납니다. 맵은 모드마다 여러 개이고 6시간마다 바뀌며, 모든 플레이어가 같은 시간에 같은 맵을 합니다.','Walls block movement and ordinary straight projectiles. Water blocks walking but allows projectiles and sight. Bushes hide you until you attack or take damage. Each mode has several maps that change every six hours, and everyone plays the same map at the same time.']);
- setGuide('modes',['쇼다운은 언제나 할 수 있습니다. 녹아웃·젬 그랩·사커 킥과 골드 러쉬·찹 우드·핫 존은 6시간마다 번갈아 열리고, 쇼다운+는 매달 마지막 7일 동안 열립니다. 경쟁전은 젬 그랩·녹아웃·핫 존에서 진행하고, 모두 파워 11과 가젯을 갖춘 상태로 겨룹니다.','Showdown is always open. Knockout, Gem Grab and Soccer Kick take turns with Gold Rush, Chop Wood and Hot Zone every six hours, and Showdown+ opens for the last seven days of each month. Ranked is played in Gem Grab, Knockout and Hot Zone, where everyone fights at power 11 with gadgets.'],['여덟 가지 모드와 열리는 시간입니다.','The eight modes and when they open.']);
+ setGuide('modes',['쇼다운은 언제나 할 수 있습니다. 녹아웃·젬 그랩·사커 킥과 골드 러쉬·찹 우드·핫 존은 6시간마다 번갈아 열리고, 쇼다운+는 매달 마지막 7일 동안 열립니다. 경쟁전은 젬 그랩·녹아웃·핫 존에서 하며 파워 11 캐릭터만 나갈 수 있습니다. 가젯과 변신은 사지 않아도 쓸 수 있습니다.','Showdown is always open. Knockout, Gem Grab and Soccer Kick take turns with Gold Rush, Chop Wood and Hot Zone every six hours, and Showdown+ opens for the last seven days of each month. Ranked is played in Gem Grab, Knockout and Hot Zone, for power 11 fighters only, with gadgets and transformations included.'],['여덟 가지 모드와 열리는 시간입니다.','The eight modes and when they open.']);
  Object.assign(guides.find(g=>g.id==='modes'),{sections:[
   [['젬 그랩','Gem Grab'],['3대3. 젬 10개 이상을 모으고 상대보다 앞선 채 카운트다운을 버티면 승리합니다.','3v3. Hold at least ten gems and the lead through the countdown.']],
   [['녹아웃','Knockout'],['3대3. 라운드 안에서는 부활하지 않고, 2라운드를 먼저 이기면 승리합니다.','3v3. No respawns within a round; first to two rounds wins.']],

@@ -61,7 +61,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     if (testBuild) return '';
     return Object.entries(P.NEW_CHARACTERS).map(([id, { price, day }]) => {
       const owned = state.ownedCharacters.includes(id), open = P.newCharacterReleased(id, now());
-      const action = owned ? '✓ 보유' : open ? `<button data-official-new-buy="${id}">크레딧 ${num(price)}로 해금</button>` : `🔒 ${day} 00:00 출시 · 크레딧 ${num(price)}`;
+      const action = owned ? '✓ 보유' : open ? `<button data-official-new-buy="${id}">크레딧 ${num(price)}으로 해금</button>` : `🔒 ${day} 00:00 출시 · 크레딧 ${num(price)}`;
       return `<h3>신규 캐릭터 · ${name(id)}</h3><p>${action}</p>`;
     }).join('');
   }
@@ -101,7 +101,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
       <p><small>앞 칸의 캐릭터를 사야 다음 칸이 열립니다.</small></p>${gadgetRolloutHtml()}
       <ol class="official-road">${P.CHARACTER_ROAD.map((step, i) => {
         const owned = state.ownedCharacters.includes(step.id), isNext = next?.id === step.id;
-        const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
+        const action = owned ? '✓ 보유' : isNext ? `<button data-official-road="${step.id}">크레딧 ${num(step.price)}으로 해금</button>` : `🔒 크레딧 ${num(step.price)}`;
         return `<li class="${owned ? 'owned' : isNext ? 'next' : 'locked'}"><strong>${i + 1}. ${name(step.id)}</strong><span>${action}</span></li>`;
       }).join('')}</ol>${blackWhiteHtml()}${newCharactersHtml()}</section>`;
   }
@@ -146,7 +146,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     title.textContent = '💎 보석 상점';
     content.innerHTML = `<section><p>💎 보유 <strong>${num(o.gems)}</strong> · 코인 ${num(state.coins)} · 크레딧 ${num(state.credits)}</p>
       <p><button data-official-daily ${ready ? '' : 'disabled'}>${ready ? `오늘의 보석 받기 · 💎 ${P.DAILY_GEMS}` : '오늘의 보석 받음 (내일 다시)'}</button></p></section>
-      <h3>보석 교환</h3><div class="beta-grid">${P.GEM_EXCHANGES.map(e => `<article class="beta-card"><h3>${e.coins ? `코인 ${num(e.coins)}` : `크레딧 ${num(e.credits)}`}</h3><button data-official-exchange="${e.id}" ${o.gems < e.gems ? 'disabled' : ''}>💎 ${e.gems}로 교환</button></article>`).join('')}</div>
+      <h3>보석 교환</h3><div class="beta-grid">${P.GEM_EXCHANGES.map(e => `<article class="beta-card"><h3>${e.coins ? `코인 ${num(e.coins)}` : `크레딧 ${num(e.credits)}`}</h3><button data-official-exchange="${e.id}" ${o.gems < e.gems ? 'disabled' : ''}>💎 ${e.gems}으로 교환</button></article>`).join('')}</div>
       <h3>보석 패키지</h3><p>결제 기능은 아직 준비 중입니다. 가격은 결제를 붙일 때 확정됩니다.</p>
       <div class="beta-grid">${P.GEM_PACKAGES.map(g => `<article class="beta-card"><h3>💎 ${num(g)}</h3><button disabled>결제 준비 중</button></article>`).join('')}</div>`;
   }
