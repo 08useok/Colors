@@ -70,6 +70,7 @@ export const BETA9_PATCH_NOTES = Object.freeze({
         { target: '가로 화면 로비', scope: '정식', text: '휴대폰을 가로로 눕히면 메뉴가 플레이 버튼과 겹쳐 「설정」과 「플레이어」를 누를 수 없던 문제를 수정했습니다.' },
         { target: '체력 칸', scope: '정식', text: '중간 크기 창의 로비에서 체력 칸이 캐릭터 버튼에 가려지던 문제를 수정했습니다.' },
         { target: '경기 기록', scope: '정식', text: '피해량과 회복량에 소수점이 보이던 문제를 수정했습니다.' },
+        { target: '메모리', scope: '정식', text: '캐릭터를 바꾸거나 여러 판을 이어서 하면 게임이 점점 무거워지던 문제를 수정했습니다.' },
       ],
     } },
     { date: '2026.12.27', testOnly: true, sections: {

@@ -220,3 +220,5 @@ body.touch-controls .crimson-controls .beta-emote-btn { order: 2; }
   body:not(.beta-in-match) .beta-nav button, body:not(.beta-in-match) .beta-header a, body:not(.beta-in-match) .beta-nav summary { padding: 4px 6px; font-size: 10px; }
   body:not(.beta-in-match) .beta-header .test-chip { display: none; }
 }
+/* Korean words must not break in the middle of narrow HUD boxes. */
+.aim-mode-btn, .gold-rush-hud, .beta-toast { word-break: keep-all; }

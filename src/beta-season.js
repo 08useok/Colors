@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=55";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=165";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=166";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -2035,9 +2035,27 @@ function addRaspberryBow(model) {
   if (headBone) { model.updateWorldMatrix(true, true); headBone.attach(bow); }
 }
 
+// 플레이어 모델은 고를 때마다 새로 읽으므로, 뺀 모델의 GPU 메모리를 돌려준다.
+// 다른 곳과 함께 쓰는 자원이 섞여 있어도 three.js가 다음에 그릴 때 다시 올린다.
+function releaseModelMemory(model) {
+  model.traverse(part => {
+    if (!part.isMesh) return;
+    part.geometry?.dispose();
+    part.skeleton?.dispose();
+    for (const material of [part.material].flat()) {
+      if (!material) continue;
+      for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+      // 다시 칠한 텍스처(크림슨·골드 등)는 원본 텍스처마다 하나씩 저장되므로 함께 비운다.
+      const base = material.userData.baseSkinMap;
+      if (base) { for (const key of skinTintTextureCache.keys()) if (key.startsWith(`${base.uuid}:`)) skinTintTextureCache.delete(key); base.dispose(); }
+      material.dispose();
+    }
+  });
+}
+
 function clearCharacterModel() {
   clearAzureWave();
-  if (activeCharacterModel) player.remove(activeCharacterModel);
+  if (activeCharacterModel) { player.remove(activeCharacterModel); releaseModelMemory(activeCharacterModel); }
   activeCharacterModel = null;
   activeCharacterMixer = null;
   activeCharacterAction = null;
@@ -7984,6 +8002,7 @@ function createHealthNumberLabel(width = 128) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.minFilter = THREE.LinearFilter;
   const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false });
+  material.addEventListener("dispose", () => texture.dispose());
   const geometry = new THREE.PlaneGeometry(1.2, 0.3);
   const mesh = new THREE.Mesh(geometry, material);
   // 체력바 안쪽 중앙에 겹쳐서 표시한다
@@ -8022,6 +8041,7 @@ function createMintIceIndicator() {
   const texture = new THREE.CanvasTexture(indicatorCanvas);
   texture.minFilter = THREE.LinearFilter;
   const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false });
+  material.addEventListener("dispose", () => texture.dispose());
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.34), material);
   mesh.position.set(1.04, 0, 0.004);
   mesh.renderOrder = 33;
