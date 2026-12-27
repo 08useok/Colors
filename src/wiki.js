@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-12';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-13';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
 import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=9';
@@ -7,13 +7,13 @@ import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
-const defaultEdition=/\/wiki\/characters\/(?:maroon|brown)(?:\/index\.html|\/)?$/.test(location.pathname)?'official':'main';
+const defaultEdition='official'; // 지금 서비스 중인 버전. 보관판과 베타는 주소의 ?edition=으로 연다
 const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:defaultEdition;
 const LIVE_CHARACTERS=edition==='official'?officialCharacters(wikiCharacters(edition)):wikiCharacters(edition);
 // 게임 안 패치 노트 중 지금 공개된 것(최신순)
 const LIVE_NOTES=officialNotes();
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
-const editionPath=path=>edition==='main'?path:`${path}?edition=${edition}`;
+const editionPath=path=>`${path}?edition=${edition}`;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -887,7 +887,7 @@ document.addEventListener('change',event=>{
   const next=event.target.value;
   if(!Object.hasOwn(WIKI_EDITIONS,next))return;
   const url=new URL(location.href);
-  if(next==='main')url.searchParams.delete('edition');else url.searchParams.set('edition',next);
+  url.searchParams.set('edition',next);
   const character=wikiPath().match(/^\/wiki\/characters\/([^/]+)/)?.[1];
   if(character&&!wikiCharacters(next)[character])url.pathname=BASE+'wiki/characters/';
   location.href=url.href;

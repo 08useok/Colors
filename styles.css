@@ -3836,3 +3836,5 @@ body[data-season="beta7"].temple-countdown-final::after { content:""; position:f
 .season-quest-panel button { border: 0; border-radius: 6px; padding: 3px 8px; background: #ff7a18; color: #1b1225; font-weight: 700; cursor: pointer; }
 .season-quest-panel button:disabled { background: #4a3d5c; color: #9d8fb3; cursor: default; }
 .season-quest-nav { display: flex; justify-content: center; align-items: center; gap: 10px; }
+/* The top dock covered the mode cards in tall windows. */
+#message-overlay:has(#mode-selector:not(.hidden)) .patchnotes-dock { visibility: hidden; }

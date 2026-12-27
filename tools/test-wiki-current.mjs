@@ -34,12 +34,12 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  globalThis.document={documentElement:{lang:language},querySelector:element,querySelectorAll:()=>[],addEventListener(){}};
  globalThis.window={__WIKI_BASE__:'/Colors/',addEventListener(){}};
  globalThis.localStorage={getItem:()=>language,setItem(){}};
- globalThis.location={pathname:'/Colors/wiki/',search:edition==='main'?'':'?edition='+edition,href:'https://example.test/Colors/wiki/?edition='+edition};
+ globalThis.location={pathname:'/Colors/wiki/',search:edition==='official'?'':'?edition='+edition,href:'https://example.test/Colors/wiki/?edition='+edition};
  if(edition==='main'&&language==='en'){
   delete window.__WIKI_BASE__;
   location.pathname='/Colors/wiki.html';location.href='https://example.test/Colors/wiki.html';
  }
- globalThis.history={pushState(a,b,path){assert(path.startsWith('/Colors/wiki/'));if(edition!=='main')assert(path.includes('edition='+edition),'edition preserved in deep links');}};
+ globalThis.history={pushState(a,b,path){assert(path.startsWith('/Colors/wiki/'));assert(path.includes('edition='+edition),'edition preserved in deep links');}};
  const wiki=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+edition+' '+language).toString('base64'));
  for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches','renderHistory','renderTiers']) {
   const html=wiki[name]();assert(!/NaN|undefined/.test(html),edition+' '+language+' '+name);
@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-2'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-3'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
