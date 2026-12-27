@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=174";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=175";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -62,7 +62,7 @@ import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=6";
+import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=7";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=9";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -10139,6 +10139,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   clearYellowCircuit();
   if (goldRushState.ended) return;
   if (rankedMatch) rankedMatchEnding(message, playerWon, abandoned);
+  const wasRanked = goldRushState.ranked;
   const completedRecord = IS_BETA8_TEST && goldRushState.active ? betaRecords.finish(goldRushState.recordMatch, {
     ...goldRushState.questStats, deaths:goldRushState.recordDeaths || 0,
     duration:Math.max(0,clock.elapsedTime-goldRushState.startedAt),
@@ -10249,6 +10250,12 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   if (wasKnockout && !abandoned) showKnockoutResult(message);
   else if (playerWon) showDailyRewardReveal();
   if (completedRecord) betaRecords.result(completedRecord,wasKnockout && !abandoned);
+  // Knockout has its own replay button; the other modes go straight into another match of the lobby's mode.
+  if (completedRecord && IS_OFFICIAL_SEASON && !wasKnockout && !wasRanked && !abandoned) {
+    const again = Object.assign(document.createElement("button"), { type: "button", textContent: "다시 플레이" });
+    again.addEventListener("click", () => { closeBetaModal(); document.querySelector("[data-lobby-play]")?.click(); });
+    modalContent.querySelector("[data-record-view]")?.before(again, " ");
+  }
 }
 
 // 베타 자체 경기장: 메인 페이지나 계정에 의존하지 않는다.

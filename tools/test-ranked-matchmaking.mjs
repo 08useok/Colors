@@ -254,6 +254,15 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   c.queue({ mode: 'gemGrab', charType: 'red', points: 0 }); await tick(); c.cancel(); hub.advance(R.fillAfter);
   assert(!C.log.started && !C.log.offline && C.log.status.at(-1) === null && !c.queued);
 }
+{ // The connection drops while waiting for opponents: the player is told and gets a bot match.
+  let socket; const calls = [];
+  const session = createRankedSession({ roster: ['red'], url: 'ws://test', WebSocketImpl: class { constructor() { socket = this; this.readyState = 1; } send() {} close() {} },
+    adapter: { status: text => calls.push(['status', text]), startOffline: (mode, note) => calls.push(['offline', mode, note]) } });
+  session.queue({ mode: 'hotZone', charType: 'red', points: 0, nickname: 'n' });
+  socket.onopen(); socket.onclose();
+  assert.equal(session.queued, false);
+  assert.deepEqual(calls.at(-1).slice(0, 2), ['offline', 'hotZone']);
+}
 { // Black and Crystal: a networked ultimate reaches the real enemy near the sent point and deals damage.
   const { createBeta6Combat } = await import('../src/combat/beta6-combat.js'), { officialCharacters } = await import('../src/wiki-data/official-live.js'), { wikiCharacters } = await import('../src/wiki-data/current.js');
   const definitions = officialCharacters(wikiCharacters('official'));

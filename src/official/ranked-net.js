@@ -113,7 +113,7 @@ export function createRankedSession({ adapter, roster, url = rankedServerUrl(), 
     send('RANKED_LEAVE'); close(); match = null; queued = null; adapter.status(null);
   }
   function disconnected() {
-    if (queued && !match) { queued = null; adapter.status(null); return; }
+    if (queued && !match) return offline(); // dropped while waiting: say so and play bots, as when it never connected
     if (!match) return;
     const m = match; close();
     if (m.role === 'host') { for (const s of m.seats) if (s.playerId && s.seat !== m.mySeat) adapter.seatLeft(s.seat); match = { ...m, offline: true }; }
