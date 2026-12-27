@@ -1,6 +1,6 @@
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
-import { createBetaRecords } from './beta-records.js?v=6';
+import { createBetaRecords } from './beta-records.js?v=7';
 import { BETA_ULTIMATE_MOTIONS } from './config/beta-ultimate-motion.js';
 import { initBetaAccount } from "./beta-account.js?v=2";
 import { createSkinEffects } from "./visuals/skin-effects.js?v=1";
@@ -49,14 +49,14 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=55";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=164";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=165";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=19";
-import { createOfficialUi } from "./official/official-ui.js?v=21";
+import { createOfficialUi } from "./official/official-ui.js?v=22";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
@@ -608,6 +608,8 @@ if (IS_OFFICIAL_SEASON) {
   const chip = document.querySelector(".beta-header .test-chip");
   const heading = document.querySelector(".beta-header h1");
   const tagline = document.querySelector(".beta-header p");
+  const rankChip = document.querySelector(".rank-chip");
+  if (rankChip) rankChip.textContent = OFFICIAL_THEME_1_2 ? "SEASON 1-2" : "SEASON 1";
   if (chip) chip.textContent = releaseVersion ?? "SEASON 1";
   if (heading) heading.textContent = "정식 시즌 1";
   if (tagline) tagline.textContent = `🎄 크리스마스 시즌 · 정식 시즌 1 · ${CHARACTERS.length}종 전투`;
@@ -885,7 +887,7 @@ function syncOfficialOwnedSkins() {
   }
 }
 syncOfficialOwnedSkins();
-const betaRecords = IS_BETA8_TEST ? createBetaRecords({state:betaState,save:saveBetaState,storageKey:BETA_STORAGE_KEY,account:betaAccount,characters:CHARACTERS,title:modalTitle,content:modalContent,open:()=>openPanel('records')}) : null;
+const betaRecords = IS_BETA8_TEST ? createBetaRecords({state:betaState,save:saveBetaState,storageKey:BETA_STORAGE_KEY,account:betaAccount,characters:CHARACTERS,official:IS_OFFICIAL_SEASON,title:modalTitle,content:modalContent,open:()=>openPanel('records')}) : null;
 // Official Season 1 screens (battle pass, gem shop, ranked, Christmas event, power on character cards).
 // official.html?xmasDate=2026-12-05 shifts the Christmas event clock to that KST day, to try the event before 12.1.
 // Test page only: on the public page it would open calendar boxes ahead of their day.
@@ -3210,7 +3212,7 @@ function renderShop() {
     const owned = betaState.ownedSkins.includes(skin.id);
     return `<article class="beta-card">
       <span class="rarity ${skin.rarity}">${rarityName(skin.rarity)}</span>
-      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.testOnly ? "정식 테스트판 전용 스킨" : skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? (skin.shop ? "챔피언의 링 스킨" : "정식 시즌 1 프리미엄 배틀 패스 보상") : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID ? "신규" : "보관"} 스킨`}</p>
+      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.testOnly ? "정식 테스트판 전용 스킨" : skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? (skin.shop ? "챔피언의 링 스킨" : "정식 시즌 1 프리미엄 배틀 패스 보상") : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID && !IS_OFFICIAL_SEASON ? "신규" : "보관"} 스킨`}</p>
       ${IS_OFFICIAL_TEST
         ? `<button type="button" data-test-skin="${skin.id}" ${equipped ? "disabled" : ""}>${equipped ? "장착 중" : "장착"}</button>`
         : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>`}
@@ -3451,9 +3453,9 @@ function renderDaily(result = "") {
     <span class="rarity legendary">1승당 별 보상 1회</span>
     <h3>${claimed ? "승리해서 별을 획득하세요" : "별을 돌려 등급을 올려보세요"}</h3>
     <div class="drop-result">${result || `대기 ${pending}회 · 지금까지 ${rewardCount}회 수령`}</div>
-    <div class="drop-result">1vs1 전적: ${betaState.oneVsOne.wins}승 ${betaState.oneVsOne.losses}패 · 승률 ${oneVsOneRate}%</div>
+    <div class="drop-result">쇼다운 4위 이내 전적: ${betaState.oneVsOne.wins}승 ${betaState.oneVsOne.losses}패 · 승률 ${oneVsOneRate}%</div>
     <p>승리할 때마다 별 보상 1회가 적립됩니다.</p>
-    ${claimed ? "" : '<button type="button" data-daily-reveal>보상 연출 테스트</button>'}
+    ${claimed ? "" : '<button type="button" data-daily-reveal>별 보상 열기</button>'}
   </div>`;
 }
 
@@ -3748,7 +3750,7 @@ function finishDailyReward() {
   const tier = DAILY_REWARD_TIERS[dailyRewardTierIndex];
   const rewardType = Math.random() < 0.5 ? "coins" : "credits";
   const rewardAmount = tier[rewardType];
-  const rewardCurrency = rewardType === "coins" ? "코인" : "β 크레딧";
+  const rewardCurrency = rewardType === "coins" ? "코인" : "크레딧";
   dailyRewardComplete = true;
   updateDailyRewardReveal();
   betaState[rewardType] += rewardAmount;
@@ -3842,19 +3844,19 @@ function renderBeta7Quests() {
 }
 
 function renderBeta8Quests(page = 0) {
-  modalTitle.textContent = '시즌 8 · 할로윈 보상 트랙';
+  modalTitle.textContent = IS_OFFICIAL_SEASON ? '시즌 퀘스트 · 보상 트랙' : '시즌 8 · 할로윈 보상 트랙';
   const total = questStats(betaState.beta8Quests), points = questPoints(total);
   const claimed = new Set(questClaims(betaState.beta8QuestClaimed));
   const number = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
   const size = 20, lastPage = Math.ceil(BETA8_QUEST_REWARDS.length / size) - 1;
   page = Math.max(0, Math.min(lastPage, Math.floor(Number(page) || 0)));
   const available = BETA8_QUEST_REWARDS.filter(r => points >= r.goal && !claimed.has(r.goal));
-  const rewardText = r => [r.coins ? `코인 ${number(r.coins)}` : '', r.credits ? `β 크레딧 ${number(r.credits)}` : ''].filter(Boolean).join(' + ');
+  const rewardText = r => [r.coins ? `코인 ${number(r.coins)}` : '', r.credits ? `크레딧 ${number(r.credits)}` : ''].filter(Boolean).join(' + ');
   const navigation = `<nav aria-label="보상 트랙 페이지"><button data-quest-page="0" ${page === 0 ? 'disabled' : ''}>처음</button> <button data-quest-page="${page - 1}" ${page === 0 ? 'disabled' : ''}>이전</button> <span>${page + 1} / ${lastPage + 1} 페이지</span> <button data-quest-page="${page + 1}" ${page === lastPage ? 'disabled' : ''}>다음</button> <button data-quest-page="${lastPage}" ${page === lastPage ? 'disabled' : ''}>10,000점 보기</button></nav>`;
-  modalContent.innerHTML = `<section class="storybook-intro"><span>HALLOWEEN · REWARD TRACK</span><h2>시즌 누적 ${number(points)} 포인트</h2><progress max="10000" value="${Math.min(10000, points)}" aria-label="시즌 보상 트랙 전체 진행도"></progress><p>최종 목표 10,000점 · 수령 ${claimed.size} / ${BETA8_QUEST_REWARDS.length}단계</p><p>킬 1회 = 1점 · 회복량 2,000 = 1점 · 피해량 1,000 = 1점</p><p>소수 점수도 누적 · 완주한 경기만 반영 · 연습·중도 퇴장·자연 회복·설치물 제외</p><p>처치 ${number(total.kills)}회 · 회복 ${number(total.healing)} · 피해 ${number(total.damage)}</p><button data-quest-claim-all ${available.length ? '' : 'disabled'}>받을 수 있는 보상 모두 받기 (${available.length})</button></section>${navigation}<div class="beta-grid">${BETA8_QUEST_REWARDS.slice(page * size, (page + 1) * size).map(r => {
+  modalContent.innerHTML = `<section class="storybook-intro"><span>${IS_OFFICIAL_SEASON ? 'SEASON 1' : 'HALLOWEEN'} · REWARD TRACK</span><h2>시즌 누적 ${number(points)} 포인트</h2><progress max="10000" value="${Math.min(10000, points)}" aria-label="시즌 보상 트랙 전체 진행도"></progress><p>최종 목표 10,000점 · 수령 ${claimed.size} / ${BETA8_QUEST_REWARDS.length}단계</p><p>킬 1회 = 1점 · 회복량 2,000 = 1점 · 피해량 1,000 = 1점</p><p>소수 점수도 누적 · 완주한 경기만 반영 · 연습·중도 퇴장·자연 회복·설치물 제외</p><p>처치 ${number(total.kills)}회 · 회복 ${number(Math.round(total.healing))} · 피해 ${number(Math.round(total.damage))}</p><button data-quest-claim-all ${available.length ? '' : 'disabled'}>받을 수 있는 보상 모두 받기 (${available.length})</button></section>${navigation}<div class="beta-grid">${BETA8_QUEST_REWARDS.slice(page * size, (page + 1) * size).map(r => {
     const received = claimed.has(r.goal), ready = points >= r.goal;
     return `<article class="beta-card" data-quest-goal="${r.goal}"><span class="rarity ${ready ? 'legendary' : 'rare'}">${received ? '수령 완료' : ready ? '달성 완료' : '진행 중'}</span><h3>누적 ${number(r.goal)} 포인트</h3><progress max="${r.goal}" value="${Math.min(r.goal, points)}" aria-label="${r.goal}포인트 달성 진행도"></progress><p>${number(Math.min(r.goal, points))} / ${number(r.goal)}</p><p>${rewardText(r)}</p><button data-quest-claim="${r.goal}" ${received || !ready ? 'disabled' : ''}>${received ? '수령 완료' : ready ? '보상 받기' : '아직 잠김'}</button></article>`;
-  }).join('')}</div>${navigation}<button type="button" data-beta8-overview>시즌 업데이트 보기</button>`;
+  }).join('')}</div>${navigation}${IS_OFFICIAL_SEASON ? '' : '<button type="button" data-beta8-overview>시즌 업데이트 보기</button>'}`;
   modalContent.querySelectorAll('[data-quest-page]').forEach(button => button.addEventListener('click', () => renderBeta8Quests(Number(button.dataset.questPage))));
   modalContent.querySelectorAll('[data-quest-claim]').forEach(button => button.addEventListener('click', () => {
     const reward = claimQuestReward(betaState, Number(button.dataset.questClaim));
@@ -3867,7 +3869,7 @@ function renderBeta8Quests(page = 0) {
     if (!count) return;
     saveBetaState(); renderBeta8Quests(page); showToast(count + '단계 · ' + rewardText(earned) + ' 획득!');
   });
-  modalContent.querySelector('[data-beta8-overview]').addEventListener('click', renderBeta8Overview);
+  modalContent.querySelector('[data-beta8-overview]')?.addEventListener('click', renderBeta8Overview);
 }
 
 function renderBeta8Overview() {
@@ -3884,7 +3886,7 @@ function renderBeta8Overview() {
 function renderBetaPatchNotes() {
   // Entries with showFrom stay hidden on the public page until that time (the test page shows them early).
   const notes = { ...BETA9_PATCH_NOTES, updates: BETA9_PATCH_NOTES.updates.filter(u => IS_OFFICIAL_TEST || (!u.testOnly && (!u.showFrom || Date.now() >= Date.parse(u.showFrom)))) };
-  modalTitle.textContent = `${notes.title} · ${notes.date}`;
+  modalTitle.textContent = `${notes.title} · ${notes.updates[0]?.date ?? notes.date}`;
   const sections = [['new', '신규'], ['system', '시스템'], ['balance', '밸런스 조정'], ['fix', '버그 수정']];
   const dirs = { buff: '▲ 상향', nerf: '▼ 하향', adjust: '◆ 조정', rework: '◆ 리워크' };
   const dirKind = type => (type === 'buff' || type === 'nerf' ? type : '');
@@ -3892,8 +3894,8 @@ function renderBetaPatchNotes() {
   const logItem = item => `<li><div class="patch-log-target"><b>${item.target}</b>${item.dir ? `<span class="patch-dir ${item.dir}">${dirs[item.dir]}</span>` : ''}${item.scope ? `<span class="patch-scope">${item.scope}</span>` : ''}</div>${item.text ? `<p>${item.text}</p>` : ''}${item.lines ? `<ul class="patch-changes">${item.lines.map(line => change(line, dirKind(item.dir))).join('')}</ul>` : ''}</li>`;
   const update = u => `<article class="patch-log-entry"><header>${u.date}${u.title ? ` · ${u.title}` : ''}</header>${sections.filter(([key]) => u.sections[key]?.length).map(([key, label]) => `<h4 class="patch-log-sec ${key}">${label}</h4><ul class="patch-log-items">${u.sections[key].map(logItem).join('')}</ul>`).join('')}</article>`;
   const card = (group, c) => `<article class="beta-card patch-card patch-${group.type}"><span class="patch-badge ${group.type}">${group.label}</span><h3>${c.name}</h3><ul class="patch-changes">${c.changes.map(line => change(line, dirKind(group.type))).join('')}</ul>${c.note ? `<p>${c.note}</p>` : ''}</article>`;
-  modalContent.innerHTML = `<section class="storybook-intro"><span>SEASON 9 · UPDATE</span><h2>${notes.title}</h2><p>${notes.intro}</p></section>`
-    + `<section class="patch-log">${notes.updates.map(update).join('')}</section><h3 class="patch-detail-title">상세 변경 내역</h3>`
+  modalContent.innerHTML = `<section class="storybook-intro"><span>SEASON 1 · UPDATE</span><h2>${notes.title}</h2><p>${notes.intro}</p></section>`
+    + `<section class="patch-log">${notes.updates.map(update).join('')}</section><h3 class="patch-detail-title">베타 시즌 9 상세 변경 내역</h3>`
     + notes.groups.map(group => `<h3 class="patch-group-title ${group.type}">${group.label} · ${group.characters.length}${group.unit ?? '명'}</h3><div class="beta-grid">${group.characters.map(c => card(group, c)).join('')}</div>`).join('');
 }
 
@@ -11232,6 +11234,7 @@ function updateLocation() {
   }
   const { x, z } = player.position;
   if (IS_OFFICIAL_SEASON) {
+    if (OFFICIAL_THEME_1_2) { locationName.textContent = "챔피언의 링"; return; }
     locationName.textContent = z < -28 ? "산타 성 관문" : z > 28 ? "눈꽃 결투장" : x < -28 ? "눈사람 훈련장" : x > 28 ? "선물 공방" : "크리스마스 광장";
     return;
   }

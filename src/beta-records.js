@@ -1,17 +1,19 @@
 import { appendRecord, emptySummary, matchRecord, RECORD_SEASON } from './config/beta8-records.js';
 const modes={goldRush:'골드 러쉬',showdown:'쇼다운',soccer:'SOCCER KICK',gemGrab:'젬 그랩',chopWood:'찹 우드',knockout:'KNOCKOUT',hotZone:'핫 존'};
+// Damage and healing can carry fractions from damage reductions; show whole numbers.
+const whole=value=>Math.round(Number(value||0)).toLocaleString('ko-KR');
 const n=value=>Number(value||0).toLocaleString('ko-KR',{maximumFractionDigits:1});
 // Kills/deaths in one cell: "12/5 (2.4)"; with no deaths the ratio is the kill count.
 const kd=(kills,deaths)=>`${n(kills)}/${n(deaths)} (${n(Number(deaths)?kills/deaths:kills)})`;
 // Match summary shows only the bigger contribution: healing when it beats damage, otherwise damage.
-const mainStat=r=>Number(r.healing)>Number(r.damage)?`회복 ${n(r.healing)}`:`피해 ${n(r.damage)}`;
+const mainStat=r=>Number(r.healing)>Number(r.damage)?`회복 ${whole(r.healing)}`:`피해 ${whole(r.damage)}`;
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function request(path,method='GET',data) {
   const res=await fetch('/api/beta-account/records'+path,{method,credentials:'same-origin',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(8000)});
   let result;try{result=await res.json();}catch{throw Error('기록 서버에 연결할 수 없습니다. 베타 실행 파일로 열어 주세요.');}
   if(!res.ok)throw Object.assign(Error(result.error||'기록을 불러오지 못했습니다.'),{status:res.status});return result;
 }
-export function createBetaRecords({state,save,storageKey,account,characters,title,content,open}) {
+export function createBetaRecords({state,save,storageKey,account,characters,official=false,title,content,open}) {
   // Keep a per-account journal so a navigation during an in-flight save cannot erase a match.
   const journalKey=storageKey+':records';
   try{const journal=JSON.parse(localStorage.getItem(journalKey)||'null');if(journal && (journal.beta8Records?.total?.games||0)>=(state.beta8Records?.total?.games||0))for(const key of ['beta8Records','beta8RecordPending','beta8RecordFailed','beta8ActiveRecord'])state[key]=journal[key];}catch{}
@@ -21,13 +23,13 @@ export function createBetaRecords({state,save,storageKey,account,characters,titl
   const name=id=>characters.find(c=>c.id===id)?.name||id;
   const book=()=>state.beta8Records||{};
   const outcome=r=>r.abandoned?'패배 · 이탈':r.draw?'무승부':r.won?'승리':'패배';
-  const stats=s=>`<div class="record-metrics">${[['경기',s.games],['승리',s.wins],['패배',s.losses],['무승부',s.draws],['승률',n(s.games?s.wins/s.games*100:0)+'%'],['K/D',kd(s.kills,s.deaths)],['피해량',s.damage],['회복량',s.healing],['시즌 점수',s.points]].map(([label,v])=>`<div><small>${label}</small><strong>${typeof v==='string'?v:n(v)}</strong></div>`).join('')}</div>`;
+  const stats=s=>`<div class="record-metrics">${[['경기',s.games],['승리',s.wins],['패배',s.losses],['무승부',s.draws],['승률',n(s.games?s.wins/s.games*100:0)+'%'],['K/D',kd(s.kills,s.deaths)],['피해량',whole(s.damage)],['회복량',whole(s.healing)],['시즌 점수',s.points]].map(([label,v])=>`<div><small>${label}</small><strong>${typeof v==='string'?v:n(v)}</strong></div>`).join('')}</div>`;
   function detailHTML(r){return `<article class="record-card"><h3>${escape(name(r.character))} · ${modes[r.mode]} · ${outcome(r)}</h3><p>${new Date(r.endedAt).toLocaleString('ko-KR')} · ${n(r.duration)}초 ${r.rank?'· '+r.rank+'위':''}</p><p>K/D ${n(r.kills)}/${n(r.deaths)} · ${mainStat(r)} · ${r.abandoned?'이탈 0점':`+${n(r.points)}점`}</p></article>`;}
   function render(next=tab) {
-    tab=next;const version=++generation;title.textContent='시즌 8 · 기록';
+    tab=next;const version=++generation;title.textContent=official?'정식 시즌 1 · 기록':'시즌 8 · 기록';
     const pending=state.beta8RecordPending?.length||0,failed=state.beta8RecordFailed?.length||0;
     const syncStatus=account.user?`${pending?`<p role="status">랭킹 저장 대기 ${pending}경기 · 랭킹 탭에서 다시 시도할 수 있습니다.</p>`:''}${failed?`<p role="status">랭킹에 반영되지 않은 경기 ${failed}건이 있습니다. 개인 전적은 유지됩니다.</p>`:''}`:'';
-    content.innerHTML=`<section class="record-header"><strong>베타 테스트 기록</strong><p>정식 시즌과 별도 집계 · 연습 제외 · 소수 점수 누적</p>${syncStatus}<nav aria-label="기록 탭">${[['history','전적'],['personal','개인 기록'],['ranking','랭킹']].map(([id,label])=>`<button data-record-tab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav></section><section data-record-body></section>`;
+    content.innerHTML=`<section class="record-header">${official?'<strong>내 경기 기록</strong><p>이 브라우저에 저장 · 연습 제외 · 소수 점수 누적</p>':'<strong>베타 테스트 기록</strong><p>정식 시즌과 별도 집계 · 연습 제외 · 소수 점수 누적</p>'}${syncStatus}<nav aria-label="기록 탭">${[['history','전적'],['personal','개인 기록'],...(official?[]:[['ranking','랭킹']])].map(([id,label])=>`<button data-record-tab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav></section><section data-record-body></section>`;
     content.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>{detail=null;render(b.dataset.recordTab);});
     const body=content.querySelector('[data-record-body]');
     if(tab==='history') {
@@ -36,7 +38,7 @@ export function createBetaRecords({state,save,storageKey,account,characters,titl
       body.querySelectorAll('[data-record-id]').forEach(b=>b.onclick=()=>{detail=recent.find(r=>r.id===b.dataset.recordId);render();});
     } else if(tab==='personal') {
       const total={...emptySummary(),...book().total};
-      body.innerHTML=`<h3>이번 시즌</h3>${stats(total)}<h3>개인 최고 기록</h3><p>연승 ${n(total.bestStreak)} · 한 경기 최다 킬 ${n(total.bestKills)} · 피해 ${n(total.bestDamage)} · 회복 ${n(total.bestHealing)}</p><h3>캐릭터별 기록</h3>${Object.entries(book().characters||{}).map(([id,s])=>`<article class="record-card"><h4>${escape(name(id))}</h4><p>${n(s.games)}경기 · 승률 ${n(s.wins/s.games*100)}% · 평균 킬 ${n(s.kills/s.games)} · 피해 ${n(s.damage/s.games)} · 회복 ${n(s.healing/s.games)}</p></article>`).join('')||'<p>캐릭터별 기록이 없습니다.</p>'}`;
+      body.innerHTML=`<h3>이번 시즌</h3>${stats(total)}<h3>개인 최고 기록</h3><p>연승 ${n(total.bestStreak)} · 한 경기 최다 킬 ${n(total.bestKills)} · 피해 ${whole(total.bestDamage)} · 회복 ${whole(total.bestHealing)}</p><h3>캐릭터별 기록</h3>${Object.entries(book().characters||{}).map(([id,s])=>`<article class="record-card"><h4>${escape(name(id))}</h4><p>${n(s.games)}경기 · 승률 ${n(s.wins/s.games*100)}% · 평균 킬 ${n(s.kills/s.games)} · 피해 ${n(s.damage/s.games)} · 회복 ${n(s.healing/s.games)}</p></article>`).join('')||'<p>캐릭터별 기록이 없습니다.</p>'}`;
     } else {
       body.innerHTML='<p role="status">랭킹 불러오는 중…</p>';
       sync().then(()=>request('/ranking')).then(data=>{

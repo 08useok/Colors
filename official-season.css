@@ -87,6 +87,8 @@ body.lobby-play-active [hidden] { display: none !important; }
 /* The Play area takes the bottom-right corner: the area name card goes, the combat buttons sit above it in the lobby. */
 body.lobby-play-active .location-card { display: none; }
 body.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: 170px; }
+/* Medium windows: keep the health panel left of the Play area instead of under it. */
+@media (min-width: 701px) and (max-width: 940px) { body.lobby-play-active:not(.touch-controls) .gold-rush-player-panel { left: 18px; } }
 .lobby-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
 .lobby-tabs button[aria-pressed="true"] { background: var(--xmas-red); border-color: var(--xmas-gold); }
 .lobby-note { font-size: .85rem; color: #d9eadf; }
@@ -197,4 +199,24 @@ body.touch-controls .crimson-controls .beta-emote-btn { order: 2; }
 @media (max-height: 500px) {
   body.touch-controls.beta-in-match:not(.beta-ui-peek) .gold-rush-hud { top: 8px; padding-block: 6px; }
   body.touch-controls.beta-in-match:not(.beta-ui-peek) .chop-wood-hud { top: 70px; }
+}
+/* Landscape phones: a compact menu so it does not cover the Play area. */
+@media (max-height: 500px) and (min-width: 641px) {
+  body:not(.beta-in-match) .beta-header { padding: 6px 10px; gap: 8px; }
+  body:not(.beta-in-match) .beta-header p { display: none; }
+  body:not(.beta-in-match) .beta-header h1 { font-size: 14px; white-space: nowrap; }
+  body:not(.beta-in-match) .beta-nav { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  body:not(.beta-in-match) .beta-nav button, body:not(.beta-in-match) .beta-header a, body:not(.beta-in-match) .beta-nav summary { min-height: 0; padding: 5px 8px; font-size: 11px; }
+  .lobby-play { left: auto; right: 12px; bottom: 8px; display: grid; grid-template-columns: 1fr; gap: 5px; width: 270px; }
+  .lobby-play-button { height: 44px; font-size: 1.15rem; }
+  body.lobby-play-active:not(.beta-in-match) #aim-mode-btn { display: none; }
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .gold-rush-player-panel { bottom: calc(166px + env(safe-area-inset-bottom)); }
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .touch-stick { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body.touch-controls.lobby-play-active:not(.beta-in-match) .beta-wallet { left: 190px; }
+  .lobby-character, .lobby-mode-card { padding-block: 4px; }
+  body.lobby-play-active:not(.beta-in-match) .crimson-controls, body.touch-controls.lobby-play-active:not(.beta-in-match) .crimson-controls { bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) and (min-width: 641px) and (max-width: 740px) {
+  body:not(.beta-in-match) .beta-nav button, body:not(.beta-in-match) .beta-header a, body:not(.beta-in-match) .beta-nav summary { padding: 4px 6px; font-size: 10px; }
+  body:not(.beta-in-match) .beta-header .test-chip { display: none; }
 }

@@ -79,7 +79,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     const sale = P.BLACK_WHITE.map(id => state.ownedCharacters.includes(id) ? `${name(id)} ✓ 보유`
       : forSale ? `<button data-official-bw-buy="${id}">${name(id)} · 크레딧 ${num(P.BLACK_WHITE_PRICE)}</button>` : `${name(id)} 🔒`).join(' · ')
       + (forSale ? '' : ` (12월 8일 00:00부터 각 크레딧 ${num(P.BLACK_WHITE_PRICE)})`);
-    return `<h3>블랙·화이트</h3><p>30승 도전 — 정식에서 승리 30번(모드 무관)을 채우면 ${name(reward)}을 받습니다: ${challenge}</p><p>크레딧 구매: ${sale}</p>`;
+    return `<h3>블랙·화잇</h3><p>30승 도전 — 정식에서 승리 30번(모드 무관)을 채우면 ${name(reward)}을 받습니다: ${challenge}</p><p>크레딧 구매: ${sale}</p>`;
   }
   function claimBlackWhite() {
     const id = P.BLACK_WHITE_CHALLENGE_REWARD, result = P.claimBlackWhite(state);
@@ -254,7 +254,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
       const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
       const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : ''}` : '', gifts ? `🎁 선물 +${gifts}` : ''];
-      if (bwCounted) parts.push(`블랙·화이트 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
+      if (bwCounted) parts.push(`블랙·화잇 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);
       return parts.filter(Boolean).join(' · ');
     },
