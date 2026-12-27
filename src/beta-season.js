@@ -49,14 +49,14 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=176";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=177";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=19";
-import { createOfficialUi } from "./official/official-ui.js?v=23";
+import { createOfficialUi } from "./official/official-ui.js?v=24";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
@@ -906,7 +906,9 @@ const officialUi = IS_OFFICIAL_SEASON ? createOfficialUi({ state: betaState, sav
   } }) : null;
 // Red dot on the lobby's Christmas button while a gift reward or today's calendar box is waiting.
 function updateChristmasBadge() {
-  document.getElementById('official-christmas-open')?.classList.toggle('has-reward', !!officialUi?.christmasReady());
+  const button = document.getElementById('official-christmas-open');
+  button?.classList.toggle('has-reward', !!officialUi?.christmasReady());
+  if (button) button.hidden = !!officialUi?.christmasOver();
 }
 if (officialUi) { updateChristmasBadge(); setInterval(updateChristmasBadge, 60000); }
 // Power level used in matches: the chosen character's power (bots match it); ranked is power 11 for everyone.

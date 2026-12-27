@@ -193,6 +193,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
   }
   // Lobby button badge: something to claim right now.
   const christmasReady = () => X.unclaimedGiftRewards(official().christmas) > 0 || X.calendarReady(official().christmas, now());
+  // After the event the button stays only while opened rewards are left to claim.
+  const christmasOver = () => X.christmasPhase(now()) === 'ended' && !christmasReady();
 
   // ── Ranked ──────────────────────────────────────────────────────────────
   function renderRanked(selected = state.selectedCharacter) {
@@ -243,7 +245,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   }
 
   return {
-    powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady,
+    powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady, christmasOver,
     stopRendering() { current = null; },
     // Called by the page when a match ends: battle pass XP, Christmas gifts, and rank points for ranked matches.
     matchEnded({ won, draw, abandoned, ranked }) {
