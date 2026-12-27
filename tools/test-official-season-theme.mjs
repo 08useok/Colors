@@ -1,7 +1,7 @@
 // Official Season 1 segment themes: 정식 시즌 1-1-1 (12.15 – 12.28) and 정식 시즌 1-2 (12.29 – 1.30, Maroon).
 // Test page by date, public page only when switched on, preview clock on the test page only.
 import assert from 'node:assert/strict';
-import { SEASON_1_1_1, SEASON_1_2, SEASON_1_1_1_PUBLIC, SEASON_1_2_PUBLIC, season111Active, season12Active, themeNow } from '../src/official/season-theme.js';
+import { SEASON_1_1_1, SEASON_1_2, SEASON_1_1_1_PUBLIC, SEASON_1_2_PUBLIC, season111Active, season12Active, ringSegment, themeNow } from '../src/official/season-theme.js';
 
 const kst = s => Date.parse(s + '+09:00'), test = { test: true };
 assert.equal(SEASON_1_1_1_PUBLIC, true); assert.equal(SEASON_1_2_PUBLIC, true);
@@ -14,7 +14,10 @@ assert.equal(season111Active(kst('2026-12-29T00:00:00'), test), false);
 assert.equal(season12Active(kst('2026-12-28T23:59:59'), test), false);
 assert.equal(season12Active(kst('2026-12-29T00:00:00'), test), true, '1-2 follows 1-1-1 without a gap');
 assert.equal(season12Active(kst('2027-01-30T23:59:59'), test), true, 'last day 1.30');
-assert.equal(season12Active(kst('2027-01-31T00:00:00'), test), false);
+assert.equal(season12Active(kst('2027-01-31T00:00:00'), test), true, '1-3 has no theme yet: the ring stays, never back to Christmas');
+assert.equal(ringSegment(kst('2027-01-30T23:59:59')).name, '정식 시즌 1-2');
+assert.equal(ringSegment(kst('2027-01-31T00:00:00')).name, '정식 시즌 1-3');
+assert.equal(ringSegment(kst('2027-03-16T00:00:00')).name, '정식 시즌 1');
 for (const t of ['2026-12-10T12:00:00', '2026-12-20T12:00:00', '2027-01-10T12:00:00']) {
   assert.ok(!(season111Active(kst(t), test) && season12Active(kst(t), test)), 'never both');
   assert.equal(season111Active(kst(t)), season111Active(kst(t), test), 'public page follows the 1-1-1 dates');

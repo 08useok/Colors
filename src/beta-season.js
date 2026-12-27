@@ -19,7 +19,7 @@ import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=4";
-import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=6";
+import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, ringSegment, themeNow } from "./official/season-theme.js?v=7";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=2";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=170";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=171";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -609,7 +609,7 @@ if (IS_OFFICIAL_SEASON) {
   const heading = document.querySelector(".beta-header h1");
   const tagline = document.querySelector(".beta-header p");
   const rankChip = document.querySelector(".rank-chip");
-  if (rankChip) rankChip.textContent = OFFICIAL_THEME_1_2 ? "SEASON 1-2" : "SEASON 1";
+  if (rankChip) rankChip.textContent = OFFICIAL_THEME_1_2 ? ringSegment(OFFICIAL_THEME_NOW).label : "SEASON 1";
   if (chip) chip.textContent = releaseVersion ?? "SEASON 1";
   if (heading) heading.textContent = "정식 시즌 1";
   if (tagline) tagline.textContent = `🎄 크리스마스 시즌 · 정식 시즌 1 · ${CHARACTERS.length}종 전투`;
@@ -633,12 +633,13 @@ if (IS_OFFICIAL_SEASON) {
   // 정식 시즌 1-2 (12.29 – 1.30): Maroon's launch, 「챔피언의 링」 — Christmas lobby decor gives way to a boxing ring.
   if (OFFICIAL_THEME_1_2) {
     document.documentElement.classList.add("official-season-1-2"); document.body.classList.add("official-season-1-2");
-    if (heading) heading.textContent = SEASON_1_2.name;
-    if (tagline) tagline.textContent = `🥊 새 챔피언 ${SEASON_1_2.character} 등장 · ${SEASON_1_2.name} · ${CHARACTERS.length}종 전투`;
+    const segment = ringSegment(OFFICIAL_THEME_NOW);
+    if (heading) heading.textContent = segment.name;
+    if (tagline) tagline.textContent = `🥊 ${segment.launch ? `새 챔피언 ${segment.launch} 등장` : "챔피언의 링"} · ${segment.name} · ${CHARACTERS.length}종 전투`;
     if (loading) {
-      loading.querySelector("strong").textContent = "SEASON 1-2";
+      loading.querySelector("strong").textContent = segment.label;
       loading.querySelector("b").textContent = "CHAMPION'S RING · OFFICIAL";
-      loading.querySelector("span").textContent = "새 챔피언 마룬이 기다리는 링으로 입장하는 중…";
+      loading.querySelector("span").textContent = segment.launch ? "새 챔피언 마룬이 기다리는 링으로 입장하는 중…" : "챔피언의 링으로 입장하는 중…";
     }
   }
   beta6LoadingScreen?.setAttribute("aria-label", "정식 시즌 1 불러오는 중");

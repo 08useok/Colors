@@ -19,7 +19,12 @@ export const SEASON_1_1_1_PUBLIC = true;
 export const SEASON_1_2_PUBLIC = true;
 const within = (s, now) => now >= s.start && now < s.end;
 export const season111Active = (now, { test = false } = {}) => (test || SEASON_1_1_1_PUBLIC) && within(SEASON_1_1_1, now);
-export const season12Active = (now, { test = false } = {}) => (test || SEASON_1_2_PUBLIC) && within(SEASON_1_2, now);
+// 1-3 has no theme of its own yet: the ring look stays on after 1-2 ends (it used to fall back to the Christmas plaza
+// in late January). When a newer theme is added, end this one at that theme's start.
+export const season12Active = (now, { test = false } = {}) => (test || SEASON_1_2_PUBLIC) && now >= SEASON_1_2.start;
+// Segment shown in the lobby title while the ring theme is on: 1-2, then 1-3, then the season name.
+export const ringSegment = now => within(SEASON_1_2, now) ? { name: SEASON_1_2.name, label: 'SEASON 1-2', launch: SEASON_1_2.character }
+  : within(SEASON_1_3, now) ? { name: SEASON_1_3.name, label: 'SEASON 1-3' } : { name: '정식 시즌 1', label: 'SEASON 1' };
 // Same preview clock as the Christmas event: ?xmasDate=YYYY-MM-DD moves the test page to noon KST of that day.
 // Without it the test page runs on 정식 시즌 1-2 (from 12.16): before 12.29 it shows noon of 12.29, so 1-2 work is checked there.
 export const TEST_PAGE_SEGMENT = SEASON_1_2;
