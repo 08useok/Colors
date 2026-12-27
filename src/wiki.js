@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=history-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-6';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-7';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';

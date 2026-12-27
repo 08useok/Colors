@@ -48,4 +48,5 @@ assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.w
   assert(Math.abs(strong[0] / plain[0] - 2.3) < 1e-9, `damage ${plain[0]} → ${strong[0]}`); assert(Math.abs(strong[1] / plain[1] - 1.5) < 1e-9, `charge ${plain[1]} → ${strong[1]}`); assert(Math.abs(next[0] - plain[0]) < 1e-6, 'only one throw'); }
 // Maroon
 assert.equal(after.maroon.attackDamage, 1600); assert.match(after.maroon.basicAttack.description, /타격당 1,600, 두 타격이 모두 적중하면 3,200/);
+assert.deepEqual([before.crimson.moveSpeedMultiplier, after.crimson.moveSpeedMultiplier, after.crimson.maxHealth], [1.4, 1.2, 13000]);
 console.log('PASS 정식 시즌 1-2 캐릭터: 퍼플 사거리 11·가시 360도, 옐로 2400/2900, 화잇 벌레 무한 추적, 마룬 1600.');
