@@ -263,6 +263,21 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(session.queued, false);
   assert.deepEqual(calls.at(-1).slice(0, 2), ['offline', 'hotZone']);
 }
+{ // A host that goes quiet (hidden page) while still connected: notice first, then the match is void for the guest.
+  let socket; const calls = [];
+  const session = createRankedSession({ roster: ['red'], url: 'ws://test', WebSocketImpl: class { constructor() { socket = this; this.readyState = 1; } send() {} close() {} },
+    adapter: { status() {}, startMatch: () => calls.push('start'), applySnapshot: () => calls.push('snap'), guestInput: () => ({ x: 0, z: 0, angle: 0 }), hostSilent: () => calls.push('silent'), voidMatch: () => calls.push('void') } });
+  const receive = message => socket.onmessage({ data: JSON.stringify(message) }), wait = seconds => { for (let t = 0; t < seconds; t += .1) session.frame(.1); };
+  const seats = ['host', 'me', null, null, null, null].map((playerId, seat) => ({ seat, team: seat < 3 ? 'a' : 'b', playerId, charType: 'red', nickname: 'n' }));
+  session.queue({ mode: 'hotZone', charType: 'red', points: 0, nickname: 'n' });
+  socket.onopen(); receive({ type: 'CONNECTED', playerId: 'me' });
+  receive({ type: 'RANKED_MATCH', matchId: 'm', mode: 'hotZone', mapId: 0, seed: 1, seats, hostId: 'host' });
+  wait(30); assert.deepEqual(calls, ['start'], 'a host that is still loading is given time');
+  const snap = { type: 'RELAY', relayType: 'RSNAP', fromId: 'host', snap: { f: [], s: {} } };
+  receive(snap); wait(5); receive(snap); wait(5);
+  assert.deepEqual(calls, ['start', 'snap', 'silent', 'snap', 'silent']);
+  wait(11); assert.equal(calls.at(-1), 'void'); assert.equal(session.active, false);
+}
 { // Black and Crystal: a networked ultimate reaches the real enemy near the sent point and deals damage.
   const { createBeta6Combat } = await import('../src/combat/beta6-combat.js'), { officialCharacters } = await import('../src/wiki-data/official-live.js'), { wikiCharacters } = await import('../src/wiki-data/current.js');
   const definitions = officialCharacters(wikiCharacters('official'));

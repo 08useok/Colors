@@ -1,6 +1,6 @@
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
-import { createBetaRecords } from './beta-records.js?v=7';
+import { createBetaRecords } from './beta-records.js?v=8';
 import { BETA_ULTIMATE_MOTIONS } from './config/beta-ultimate-motion.js';
 import { initBetaAccount } from "./beta-account.js?v=2";
 import { createSkinEffects } from "./visuals/skin-effects.js?v=1";
@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=175";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=176";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -62,7 +62,7 @@ import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=7";
+import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=8";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=9";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -987,10 +987,13 @@ const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACT
     endGoldRush(`${label} ${outcome === 'win' ? '승리!' : outcome === 'draw' ? '무승부' : '패배'} · ${score.a}${unit}:${score.b}${unit}`, outcome === 'win');
     rankedEnding = false;
   },
+  hostSilent: text => showToast(text, 4000),
   voidMatch(reason) {
-    showToast(reason); goldRushState.ranked = false; rankedEnding = true;
+    betaRecords.discard(goldRushState.recordMatch); goldRushState.recordMatch = null;
+    goldRushState.ranked = false; rankedEnding = true;
     endGoldRush('경쟁전 무효', false, null, true);
     rankedEnding = false;
+    showToast(reason, 5000); // after the end message, which would cover it
   },
 } }) : null;
 
@@ -1146,7 +1149,12 @@ function getBetaText(key) {
   const lang = localStorage.getItem("skullCreekLang") === "en" ? "en" : "ko";
   return LANGS[lang]?.[key] || key;
 }
-function showToast(message) { toast.textContent = message; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1700); }
+let toastTimer = 0;
+function showToast(message, duration = 1700) {
+  toast.textContent = message; toast.classList.add("show");
+  clearTimeout(toastTimer); // an older message must not hide this one early
+  toastTimer = setTimeout(() => toast.classList.remove("show"), duration);
+}
 function applyGraphicsQuality(targetRenderer, light, maxShadowSize = 2048) {
   const { pixelRatioScale, maxPixelRatio, shadowSize } = GRAPHICS_QUALITY[gameSettings.quality];
   targetRenderer.setPixelRatio(Math.min(devicePixelRatio * pixelRatioScale, maxPixelRatio));
@@ -11317,6 +11325,8 @@ function animate() {
   updateBetaMatchUi();
   const rawDelta = clock.getDelta();
   if (modelLoading.blocking) { clock.elapsedTime -= rawDelta; renderer.render(scene, camera); return; }
+  // A hidden page or a long stall pauses the fight, so pause its clock too (match time, respawns and poison read elapsedTime).
+  if (rawDelta > 1) clock.elapsedTime -= rawDelta - 0.04;
   const dt = Math.min(rawDelta, 0.04) * (slowMotionActive ? SLOW_MOTION_SCALE : 1);
   updateLavenderPractice(dt);
   updateSalmonPractice(dt);

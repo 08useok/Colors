@@ -68,8 +68,11 @@ export const viewAction = (action, flipped) => ({ ...action, angle: action.angle
 //   voidMatch(reason)             guest: host gone, no rank change
 //   status(text | null)           queue overlay text (null hides it)
 // }
+// Seconds without a host snapshot: notice, void, and the longer wait while the host is still loading.
+export const HOST_SILENCE_NOTICE = 3, HOST_SILENCE_LIMIT = 15, HOST_START_LIMIT = 60;
+
 export function createRankedSession({ adapter, roster, url = rankedServerUrl(), WebSocketImpl = globalThis.WebSocket }) {
-  let ws = null, myId = null, queued = null, match = null, sendClock = 0;
+  let ws = null, myId = null, queued = null, match = null, sendClock = 0, silence = 0, heardHost = false;
   const session = {
     get active() { return !!match; },
     get queued() { return !!queued; },
@@ -143,7 +146,7 @@ export function createRankedSession({ adapter, roster, url = rankedServerUrl(), 
     if (humans < 2) { close(); adapter.startOffline(mode, '함께할 사람이 없어 봇으로 채워 시작합니다.'); return; }
     const role = msg.hostId === myId ? 'host' : 'guest';
     match = { id: msg.matchId, mode, mapId: msg.mapId, seed: msg.seed, seats, mySeat: me.seat, myTeam: me.team, flipped: viewFlipped(me.team), role, hostId: msg.hostId };
-    sendClock = 0;
+    sendClock = 0; silence = 0; heardHost = false;
     adapter.startMatch({ ...match, botSeats: botSeatOrder(seats, me.seat) });
   }
   function relayed(msg) {
@@ -154,7 +157,7 @@ export function createRankedSession({ adapter, roster, url = rankedServerUrl(), 
       if (msg.relayType === 'RIN') adapter.applyInput(from, msg.input);
       else if (msg.relayType === 'RACT') adapter.remoteAction(from, msg.action);
     } else if (msg.fromId === match.hostId) {
-      if (msg.relayType === 'RSNAP') adapter.applySnapshot(viewSnapshot(msg.snap, match.flipped));
+      if (msg.relayType === 'RSNAP') silence = 0, heardHost = true, adapter.applySnapshot(viewSnapshot(msg.snap, match.flipped));
       else if (msg.relayType === 'RFX' && msg.seat !== match.mySeat) adapter.remoteAction(msg.seat, viewAction(msg.action, match.flipped));
     }
   }
@@ -162,6 +165,12 @@ export function createRankedSession({ adapter, roster, url = rankedServerUrl(), 
   // Called every frame during the match.
   function frame(dt) {
     if (!match || match.offline) return;
+    // A host whose page is hidden stops simulating but stays connected: tell the guest, then void the match.
+    if (match.role === 'guest') {
+      const before = silence; silence += dt;
+      if (heardHost && before < HOST_SILENCE_NOTICE && silence >= HOST_SILENCE_NOTICE) adapter.hostSilent?.('방장의 응답을 기다리는 중입니다…');
+      if (silence >= (heardHost ? HOST_SILENCE_LIMIT : HOST_START_LIMIT)) { match = null; close(); adapter.voidMatch('방장의 응답이 없어 경기가 무효 처리되었습니다 (점수 변동 없음).'); return; }
+    }
     sendClock += dt;
     if (sendClock < RANKED_SEND_INTERVAL) return;
     sendClock %= RANKED_SEND_INTERVAL;

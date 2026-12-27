@@ -77,6 +77,8 @@ export function createBetaRecords({state,save,storageKey,account,characters,offi
     match.ticket.then(started=>{if(started){state.beta8RecordPending=[...(state.beta8RecordPending||[]).filter(v=>v.id!==r.id),r].slice(-100);persist();sync().catch(()=>{});}else if(account.user){markFailed(r,'경기 시작 정보를 저장하지 못했습니다.');persist();}});
     return r;
   }
+  // A void match (no result for anyone) leaves no record.
+  function discard(match) { if(match&&state.beta8ActiveRecord?.id===match.id){state.beta8ActiveRecord=null;persist();} }
   function result(r,append=false) {
     if(!r)return;if(!append){open();title.textContent='경기 결과';content.innerHTML='';}++generation;
     content.insertAdjacentHTML('beforeend',detailHTML(r)+'<button data-record-view>전적 보기</button>');
@@ -88,5 +90,5 @@ export function createBetaRecords({state,save,storageKey,account,characters,offi
     state.beta8ActiveRecord=null;persist();
   }
   sync().catch(()=>{});
-  return {render,start,finish,result,checkpoint(input){if(state.beta8ActiveRecord){Object.assign(state.beta8ActiveRecord,input);persist();}}};
+  return {render,start,finish,discard,result,checkpoint(input){if(state.beta8ActiveRecord){Object.assign(state.beta8ActiveRecord,input);persist();}}};
 }
