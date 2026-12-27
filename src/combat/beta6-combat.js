@@ -543,6 +543,25 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     return {x:-Math.cos(t.yaw),z:-Math.sin(t.yaw)};
   }
+  // 자아분열: bots keep away from an enemy Crimson for the seconds he is transformed (t.avoidDistance).
+  const splitThreat = (a, b) => !!b.split && !!b.t?.avoidDistance && transformed(b) && alive(b) && enemies(a, b);
+  function splitEvasion(a, speed, destination) {
+    // options.standsGround: modes where running would give up the objective (Soccer Kick) only change the target.
+    if (a.split || time < a.lockUntil || time < a.frozenUntil || options.standsGround?.(a)) return null;
+    // Leave a little later than they came in, so nobody shakes on the edge of the circle.
+    const threats = actors.filter(b => splitThreat(a, b) && !hidden(b, a) && distance(a, b) < b.t.avoidDistance + (a.avoidingSplit ? 1 : 0));
+    a.avoidingSplit = threats.length > 0; if (!threats.length) return null;
+    const goal = Math.atan2(destination.z - a.z, destination.x - a.x), edge = options.bounds ?? 24; let best = null, bestScore = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const yaw = i * Math.PI / 8, x = Math.cos(yaw), z = Math.sin(yaw); let clear = true;
+      for (let t = .1; clear && t <= .4; t += .1) { const nx = a.x + x * speed * t, nz = a.z + z * speed * t; clear = Math.abs(nx) <= edge && Math.abs(nz) <= edge && !blocked(nx, nz); }
+      if (!clear) continue;
+      // Mostly away from him, bending toward the objective (and out of a closing zone) when both are possible.
+      const next = { x: a.x + x * speed * .4, z: a.z + z * speed * .4 }, score = Math.min(...threats.map(b => distance(next, b))) + Math.cos(yaw - goal) * 1.2;
+      if (score > bestScore) { bestScore = score; best = { x, z }; }
+    }
+    return best;
+  }
   function interceptTime(a,target,speed){
     const x=target.x-a.x,z=target.z-a.z,vx=target.vx??0,vz=target.vz??0,A=vx*vx+vz*vz-speed*speed,B=2*(x*vx+z*vz),C=x*x+z*z;
     const discriminant=B*B-4*A*C;if(discriminant<0)return Math.sqrt(C)/speed;
@@ -1101,7 +1120,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // Otherwise they go for another visible enemy, or wait when there is none.
       const aiSees=b=>b.id!=='black'||b.isWhiteBug||time<b.revealedUntil;
       const seen=a.automatic?opponents.filter(aiSees):opponents;
-      const target=seen.find(b=>!hidden(b,a)&&!splitImmune(b)) ?? seen.find(b=>!hidden(b,a)) ?? seen[0];
+      const target=(a.automatic ? seen.find(b=>!hidden(b,a)&&!splitImmune(b)&&!splitThreat(a,b)) : null) ?? seen.find(b=>!hidden(b,a)&&!splitImmune(b)) ?? seen.find(b=>!hidden(b,a)) ?? seen[0];
       a.target = target;
       if (a.autoFire) {
         const g = a.g;
@@ -1206,7 +1225,7 @@ export function createBeta6Combat(definitions, options = {}) {
       let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil ? 0 : 1) * gunSpeed(a);
       const landingSpeed=speed*(a.d.botLandingDodgeSpeedMultiplier??1);
       const landing=landingEvasion(a,landingSpeed);
-      const evasion=landing??burstEvasion(a,speed)??(dodging?null:ultimateEvasion(a));
+      const evasion=landing??burstEvasion(a,speed)??(dodging?null:ultimateEvasion(a)??splitEvasion(a,speed,destination));
       if(landing)speed=landingSpeed;
       const dodgeForward = a.d.projectileDodgeForwardFactor ?? 0;
       const dodgeScale = 1 / Math.hypot(1, dodgeForward);

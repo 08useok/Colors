@@ -82,4 +82,20 @@ const sum = c => near(c.hp, c.split.ally + c.split.enemy, 'hp is the sum');
   c.encoreUntil = w.time + 5; c.encoreOwner = pink; w.hit(ally, c, 1e6); step(w, 5);
   assert(c.hp > 0 && !c.split); assert.equal(c.d.maxHealth, defs.crimson.maxHealth);
 }
-console.log('PASS crimson split: halves, no overflow, enemy immunity, no immunity without teams, teammate damage, heals, map damage, revive, test page only.');
+{ // Enemy bots keep away from him while he is transformed, and go back to fighting afterwards.
+  const { w, c, foe, ally } = setup(); const gap = () => Math.hypot(foe.x - c.x, foe.z - c.z);
+  foe.automatic = true; w.actors.splice(w.actors.indexOf(ally), 1); foe.x = 4; w.transform(c); const from = gap(); step(w, 1.5);
+  assert(gap() > from + 1.5, 'backs off'); step(w, 3); assert(gap() > T.avoidDistance - .5, 'keeps the distance');
+  step(w, 5); assert(!w.transformed?.(c)); assert(gap() < T.avoidDistance - .5, 'comes back once it ends');
+}
+{ // They pick another enemy over the transformed Crimson, and teammates do not run from him.
+  const { w, c, foe, ally } = setup(); const other = w.add('red', { automatic: false, team: 'a', x: 9, z: 0 });
+  w.actors.splice(w.actors.indexOf(ally), 1); foe.automatic = true; w.transform(c); w.update(1 / 60); assert.equal(foe.target, other);
+  const mate = w.add('red', { automatic: true, team: 'a', x: -3, z: 0 }); w.update(1 / 60); assert(!mate.avoidingSplit); assert(foe.avoidingSplit);
+}
+{ // Soccer Kick bots hold their ground instead (options.standsGround) but still pick another target.
+  const { w, c, foe, ally } = setup({}, { standsGround: () => true }); const other = w.add('red', { automatic: false, team: 'a', x: 9, z: 0 });
+  w.actors.splice(w.actors.indexOf(ally), 1); foe.automatic = true; w.transform(c); w.update(1 / 60); assert(!foe.avoidingSplit); assert.equal(foe.target, other);
+}
+assert.match(page, /standsGround: \(\) => goldRushState\.mode === "soccer"/);
+console.log('PASS crimson split: halves, no overflow, enemy immunity, no immunity without teams, teammate damage, heals, map damage, revive, bots keep away, test page only.');

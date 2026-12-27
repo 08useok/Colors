@@ -6,5 +6,6 @@
 export const CRIMSON_TRANSFORM = Object.freeze({
   name: '자아분열', color: '#b3203a', duration: 6, chargeMultiplier: 1.5,
   splitShare: .5,
+  avoidDistance: 7, // 변신한 6초 동안 적 봇이 유지하려는 거리(타일)
   summary: '체력의 절반은 아군 측, 나머지 절반은 적군 측이 됨 · 적군 측이 0이 되면 적의 공격에 무적(골드 러쉬·쇼다운은 제외) · 아군의 공격은 아군 측을 깎음',
 });
