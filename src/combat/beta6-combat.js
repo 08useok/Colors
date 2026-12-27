@@ -281,7 +281,8 @@ export function createBeta6Combat(definitions, options = {}) {
     emit('damage', { owner: a, target: b, amount: dealt });
     if (split && !allyHalf && split.enemy <= 1e-6) breakSplit(b);
     if (basic && dealt > 0 && !friend && !b.isSalmonDevice && !b.isWhiteBug && !b.isHealStation) charge(a, award * (ultimate ? 1 : (a.d.basicUltimateChargeMultiplier ?? 1)));
-    if (dealt > 0 && b.d.ultimateChargeOnHit) charge(b, b.d.ultimateChargeOnHit);
+    // Charge for being hit. ultimateChargeOnHitGap: rapid hits (bullet streams, bugs) inside the gap count once; teammates' hits never do.
+    if (dealt > 0 && b.d.ultimateChargeOnHit && !friend && time >= (b.hitChargeReadyAt ?? 0)) { b.hitChargeReadyAt = time + (b.d.ultimateChargeOnHitGap ?? 0) - 1e-6; charge(b, b.d.ultimateChargeOnHit); }
     if (!alive(b)) { b.pushField = null; b.gadgetShield = 0; b.gadgetParryUntil = 0; }
     // Encore: an ally who falls during the effect returns where it fell after a short delay.
     // A revive already scheduled survives the end of the 12 s effect.

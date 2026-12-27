@@ -182,6 +182,7 @@ const round100 = value => Math.round(value / 100) * 100;
 //    back) deals +130% damage and charges the ultimate 50% more. It sits on the definition (d.gadget), which the engine
 //    prefers over GADGETS.
 //  - Crimson: move speed 1.4 → 1.2 (2026-12-27). Speed alone made him win Hot Zone (bots 84% → 59%); Knockout and Soccer Kick barely move.
+//    In return enemy hits charge his ultimate: .5 of 3 per hit (six hits), at most once every .3 s so bullet streams and bugs count once.
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate uses exact values instead of the shared +20% (bottle 2800 → 6400, big bug 700 → 1300).
 const OFFICIAL_1_2_ULTIMATE_VALUES = Object.freeze({ white: { damage: 6400, bugDamage: 1300 } });
@@ -191,7 +192,7 @@ const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   purple: { maxHealth: 6000, needleRange: 11, ultimate: { projectileSpread: 0 } },
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
   white: { bugRange: Infinity, bottleDamage: 2700 },
-  crimson: { moveSpeedMultiplier: 1.2 },
+  crimson: { moveSpeedMultiplier: 1.2, ultimateChargeOnHit: .5, ultimateChargeOnHitGap: .3 },
   green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 11, kind: 'empowerAttack', effect: 'powerThrow', damageBonus: 1.3, chargeBonus: .5,
     summary: '다음 일반 공격의 피해가 130%, 적중으로 얻는 궁극기 충전량이 50% 늘어납니다. 강화된 공격을 쓸 때까지 머리 위에 표시가 뜹니다.' }) },
 });
@@ -242,7 +243,11 @@ function applyOfficial12Characters(characters) {
     if (!characters[id]) continue;
     Object.assign(characters[id], stats); if (ultimate) Object.assign(characters[id].ultimate, ultimate);
   }
-  const { purple, white } = characters;
+  const { purple, white, crimson } = characters;
+  if (crimson) {
+    crimson.ultimate.description += ' 적에게 맞을 때마다 궁극기가 충전되어 6번 맞으면 가득 찹니다(0.3초에 한 번까지).';
+    crimson.ultimate.descriptionEn += ' Every enemy hit he takes charges it, and six hits fill it (at most once every 0.3 seconds).';
+  }
   if (purple) {
     replaceText(purple.ultimate, 'description', [['바라보는 방향 60도 부채꼴로 발사합니다.', '사방 360도로 고르게 발사합니다.']]);
     replaceText(purple.ultimate, 'descriptionEn', [['thorns forward in a 60-degree fan.', 'thorns evenly in all directions.']]);

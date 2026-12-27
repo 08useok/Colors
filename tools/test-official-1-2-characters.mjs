@@ -49,4 +49,11 @@ assert.equal(after.white.basicUltimateChargeMultiplier, 1); assert.equal(after.w
 // Maroon
 assert.equal(after.maroon.attackDamage, 1600); assert.match(after.maroon.basicAttack.description, /타격당 1,600, 두 타격이 모두 적중하면 3,200/);
 assert.deepEqual([before.crimson.moveSpeedMultiplier, after.crimson.moveSpeedMultiplier, after.crimson.maxHealth], [1.4, 1.2, 13000]);
+assert.equal(before.crimson.ultimateChargeOnHit, undefined); assert.equal((after.crimson.ultimate.description.match(/6번 맞으면/g) ?? []).length, 1);
+{ // Crimson: enemy hits charge the ultimate, six fill it, and hits within 0.3 s count once.
+  const w = createBeta6Combat(after, { bounds: 19 }), c = w.add('crimson', { automatic: false, team: 'a', x: 0, z: 0 }), foe = w.add('red', { automatic: false, team: 'b', x: 9, z: 0 });
+  const rest = () => { for (let i = 0; i < 18; i++) w.update(1 / 60); };
+  w.hit(foe, c, 100); assert.equal(c.charge, .5); w.hit(foe, c, 100); assert.equal(c.charge, .5, 'one charge per 0.3 s');
+  for (let i = 0; i < 5; i++) { rest(); w.hit(foe, c, 100); } assert.equal(c.charge, after.crimson.ultimate.chargeRequired ?? after.crimson.ultimateChargeRequired);
+}
 console.log('PASS 정식 시즌 1-2 캐릭터: 퍼플 사거리 11·가시 360도, 옐로 2400/2900, 화잇 벌레 무한 추적, 마룬 1600.');
