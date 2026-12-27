@@ -7,9 +7,9 @@ import { RING_COLORS } from './champion-ring-lobby.js';
 // Materials are cloned before recolouring, so the lobby and other modes keep theirs.
 const RECOLOR = new Map([
   // floors → ring canvas / maroon mats
-  [0xd8b578, 0xdcc9a6], // Gem Grab / Hot Zone sand
-  [0x937448, 0xb89c74], // Gold Rush floor
-  [0x628749, 0x8a6a4a], // Chop Wood floor
+  [0xd8b578, 0xcfc3ba], // Gem Grab / Hot Zone sand
+  [0x937448, 0x8a4038], // Gold Rush floor
+  [0x628749, 0x7a4632], // Chop Wood floor
   [0x514062, 0x5a1414], // Knockout floor
   [0x3a5291, 0x6e1a1a], [0x263a6e, 0x4a0e0e], // Showdown checker
   [0x39a96b, 0x2f8a57], [0x43b574, 0x379663], // Soccer stripes (still a pitch)
@@ -21,26 +21,36 @@ const RECOLOR = new Map([
   [0x279fc0, 0x2a6fa0],
 ]);
 const WALL_TINT = 0xd08a7c; // multiplies the stone wall texture → maroon brick
+const GOLD_WALL_TINT = 0xffd67a; // belt gold, for arenas whose floor is already red (keeps cover readable)
 
-function themedMaterial(material) {
+// One themed copy per source material, shared the same way the source is.
+const themedCopies = { [WALL_TINT]: new WeakMap(), [GOLD_WALL_TINT]: new WeakMap() };
+
+function themedMaterial(material, wallTint = WALL_TINT) {
   if (!material?.color || material.userData.ringThemed || material.isMeshBasicMaterial) return null;
   const hex = material.color.getHex();
-  const target = material.map && hex === 0xffffff ? WALL_TINT : RECOLOR.get(hex);
+  const target = material.map && hex === 0xffffff ? wallTint : RECOLOR.get(hex);
   if (target == null) return null;
+  const copies = themedCopies[wallTint];
+  if (copies.has(material)) return copies.get(material);
   const copy = material.clone();
   copy.color.setHex(target); copy.userData = { ...material.userData, ringThemed: true };
+  copies.set(material, copy);
   return copy;
 }
 
 // Recolour every mesh in an arena group (safe to call again: themed materials are skipped).
-export function themeChampionRingArena(group) {
+export function themeChampionRingArena(group, { goldWalls = false } = {}) {
+  const recolor = material => themedMaterial(material, goldWalls ? GOLD_WALL_TINT : WALL_TINT);
   group.traverse(mesh => {
     if (!(mesh.isMesh || mesh.isInstancedMesh) || mesh.userData.ringDecor) return;
+    // Wall models load later and replace this box: beta-wall.js asks for the themed material then.
+    if (mesh.userData.betaWall) mesh.userData.themeWallMaterial = recolor;
     if (Array.isArray(mesh.material)) {
-      const next = mesh.material.map(m => themedMaterial(m) ?? m);
+      const next = mesh.material.map(m => recolor(m) ?? m);
       if (next.some((m, i) => m !== mesh.material[i])) mesh.material = next;
     } else {
-      const next = themedMaterial(mesh.material);
+      const next = recolor(mesh.material);
       if (next) mesh.material = next;
     }
   });

@@ -21,7 +21,7 @@ import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=4";
 import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, themeNow } from "./official/season-theme.js?v=6";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
-import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=1";
+import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=2";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=52";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=158";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=159";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=100";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -87,7 +87,7 @@ import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
 import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=7";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=7";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=8";
 
 import { createBetaStairs } from "./visuals/beta-stairs.js?v=7";
 import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=5";
@@ -10414,7 +10414,7 @@ function showKnockoutResult(message) {
 
 const eventArenaRecords=new Map();
 function themeChampionRingArenaFor(mode,group,geometry) {
-  themeChampionRingArena(group);
+  themeChampionRingArena(group,{goldWalls:["knockout","showdown","goldRush","chopWood"].includes(mode)});
   const [halfWidth,halfDepth]=mode==="chopWood" ? [15,30] : mode==="soccer" ? [SOCCER_FIELD_HALF,SOCCER_FIELD_HALF] : mode==="showdown" ? [showdownProfile.halfSize,showdownProfile.halfSize]
     : ["knockout","gemGrab"].includes(mode) ? [TEAM_ARENA.halfWidth,TEAM_ARENA.halfDepth] : [20,20];
   // Floor top near a corner of the field (ignores raised pieces such as the gem altar).

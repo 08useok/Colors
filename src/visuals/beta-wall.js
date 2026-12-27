@@ -46,7 +46,10 @@ export function applyBetaWallModel(mesh, width, height, depth, canvas) {
       const themeMaterial = canvas.dataset.seasonTheme === 'halloween-knockout'
         ? (Array.isArray(part.material) ? part.material.map(m=>m.clone()) : part.material.clone()) : part.material;
       if (canvas.dataset.seasonTheme === 'halloween-knockout') for (const m of [].concat(themeMaterial)) { m.color.setHex(0x78658f); m.map=null; }
-      const instances = new THREE.InstancedMesh(part.geometry, themeMaterial, layout.count);
+      // Season arenas can recolour a wall whose model was still loading (champion-ring-arenas.js).
+      const recolor = mesh.userData.themeWallMaterial;
+      const wallMaterial = !recolor ? themeMaterial : Array.isArray(themeMaterial) ? themeMaterial.map(m => recolor(m) ?? m) : recolor(themeMaterial) ?? themeMaterial;
+      const instances = new THREE.InstancedMesh(part.geometry, wallMaterial, layout.count);
       instances.castShadow = true;
       instances.receiveShadow = true;
       for (let index = 0; index < layout.count; index++) {
