@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { HACIENDA, hexCells, insideHex } from '../src/config/hacienda.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
-const defs = { ...season9CycleConfig(), hacienda: structuredClone(HACIENDA) }, { hexDamage: DAMAGE, hexRadius: R } = HACIENDA;
+const defs = season9CycleConfig(), { hexDamage: DAMAGE, hexRadius: R } = HACIENDA;
 const make = () => {
   const events = [], world = createBeta6Combat(defs, { seed: 7, gadgets: true, onEvent: e => events.push(e) });
   const still = (id, data) => world.add(id, { automatic: false, next: 0, ...data });
@@ -19,17 +19,17 @@ const make = () => {
   for (let x = -4; x <= 4; x += .05) for (let z = -4; z <= 4; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
   assert(Math.abs(covered * .0025 - 3 * 1.5 * Math.sqrt(3) * R * R) < .3); assert(twice < 15);
 }
-{ // One hexagon: nothing for half a second, then 2,000 once to everyone inside, one charge; walking out in time avoids it.
+{ // One hexagon: nothing for 0.3 s, then 2,000 once to everyone inside, one charge; walking out in time avoids it.
   const { world, events, still, run, at } = make(), a = still('hacienda', { team: 'a' });
   const near = still('crimson', { team: 'b', x: 5 }), second = still('crimson', { team: 'b', x: 5.5, z: .5 }), outside = still('crimson', { team: 'b', x: 7 }), leaver = still('crimson', { team: 'b', x: 4.5 });
   const friend = still('red', { team: 'a', x: 5 }), hp = near.hp, friendHp = friend.hp;
-  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.4); assert.equal(near.hp, hp); leaver.z = 3; run(.2);
+  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.2); assert.equal(near.hp, hp); leaver.z = 3; run(.2);
   assert.deepEqual([near, second, outside, leaver].map(b => hp - b.hp), [DAMAGE, DAMAGE, 0, 0]); assert.equal(friend.hp, friendHp); assert.equal(a.charge, 1);
   assert.equal(events.filter(e => e.type === 'hexBurst').length, 1); run(1); assert.equal(hp - near.hp, DAMAGE); assert.equal(world.zones.length, 0);
 }
-{ // Range 7: a farther aim lands at 7 tiles. The hexagon bursts even when its owner falls first.
-  const { world, still, run, at } = make(), a = still('hacienda', { team: 'a' }), foe = still('crimson', { team: 'b', x: 7 }), hp = foe.hp;
-  world.fire(a, at(12), 0); assert(Math.abs(world.zones[0].x - 7) < 1e-9); a.hp = 0; run(.6); assert.equal(hp - foe.hp, DAMAGE);
+{ // Range 9: a farther aim lands at 9 tiles. The hexagon bursts even when its owner falls first.
+  const { world, still, run, at } = make(), a = still('hacienda', { team: 'a' }), foe = still('crimson', { team: 'b', x: 9 }), hp = foe.hp;
+  world.fire(a, at(12), 0); assert(Math.abs(world.zones[0].x - 9) < 1e-9); a.hp = 0; run(.6); assert.equal(hp - foe.hp, DAMAGE);
 }
 { // 영역 확장: five hits, three cells for 6 s, one hit per enemy; it cannot be cast again while it lasts.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 4 }), foe = still('crimson', { team: 'b', x: 5 }), side = still('crimson', { team: 'b', x: 7 }), hp = foe.hp;
@@ -41,7 +41,7 @@ const make = () => {
 { // 농장 울타리: free, charges as usual, stays 3 s after the burst, slows 40% once however many fences overlap, nobody on the own team.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', ammo: 0 }), b = still('hacienda', { team: 'a', z: 1 }), foe = still('crimson', { team: 'b', x: 5 }), friend = still('red', { team: 'a', x: 5 }), hp = foe.hp;
   assert(!world.fire(a, at(5), 0)); assert(world.gadget(a)); assert(world.gadget(b)); assert(world.fire(a, at(5), 0)); assert(world.fire(b, at(5), 0)); assert.equal(a.ammo, 0);
-  run(.4); assert(world.time >= foe.slowUntil); run(.3);
+  run(.2); assert(world.time >= foe.slowUntil); run(.3);
   assert.equal(foe.slow, .4); assert(world.time < foe.slowUntil); assert(world.time >= friend.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); assert.equal(a.charge, 1);
   run(2.6); assert(world.time < foe.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); run(.4); assert(world.time >= foe.slowUntil); assert.equal(world.zones.length, 0);
 }

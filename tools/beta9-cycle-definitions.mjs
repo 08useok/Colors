@@ -9,6 +9,7 @@ import {BETA_ATTACK_MOTIONS} from '../src/config/beta-attack-motion.js';
 import {MAROON} from '../src/config/maroon.js';
 import {BROWN} from '../src/config/brown.js';
 import {TAN} from '../src/config/tan.js';
+import {HACIENDA} from '../src/config/hacienda.js';
 import {BETA_ULTIMATE_MOTIONS} from '../src/config/beta-ultimate-motion.js';
 export function season9CycleConfig(){
   const config=applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(BETA_CHARACTERS)));
@@ -18,5 +19,6 @@ export function season9CycleConfig(){
   config.maroon=structuredClone(MAROON); // 정식 테스트판 마룬(꼬리잡기 옐로 → 마룬 → 아이보리)
   config.brown=structuredClone(BROWN); // 정식 시즌 1-3 브라운(꼬리잡기 아주르 → 브라운 → 라벤더)
   config.tan=structuredClone(TAN); // 정식 시즌 1-3 탄(꼬리잡기 옐로 → 탄 → 마룬)
+  config.hacienda=structuredClone(HACIENDA); // 정식 시즌 1-3 하시엔다(꼬리잡기 살몬 → 하시엔다 → 골드)
   return config;
 }

@@ -5,12 +5,12 @@ export const HACIENDA_STAND_IN = { model: 'white/normal/classic-locomotion.glb',
 export const HACIENDA = {
   maxHealth: 8000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.4, attackCooldown: .6,
   // hexRadius: centre to corner. hexDelay: from placing the hexagon to its burst.
-  attackRange: 7, hexRadius: 1.5, hexDelay: .5, hexDamage: 2000,
+  attackRange: 9, hexRadius: 1.5, hexDelay: .3, hexDamage: 2000,
   attackPerceptionMinRange: 6, pursuesWhileLowHealth: true,
   projectileDodgeDuration: .28, projectileDodgeSpeedMultiplier: 1, projectileDodgeDetectionRange: 20, projectileDodgeThreatOnly: true,
   projectileDodgeCooldown: .9, projectileDodgeChance: .5,
   description: '육각형 구역을 깔아 자리를 차지하는 영역 장악형입니다.',
-  basicAttack: { name: '육각형 구역', description: '7타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.5초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.' },
+  basicAttack: { name: '육각형 구역', description: '9타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.' },
   ultimate: {
     name: '영역 확장', chargeRequired: 5, duration: 6, cells: 3, cameraZoom: 1.25,
     description: '6초 동안 일반 공격이 서로 맞닿은 육각형 3칸으로 넓어지고 화면이 넓게 보입니다. 같은 적이 여러 칸에 걸려도 피해는 한 번만 받습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.',
