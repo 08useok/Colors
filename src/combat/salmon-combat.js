@@ -50,7 +50,7 @@ export function createSalmonCombat(h) {
     for(const b of targets)h.hit(a,b,a.d.splashDamage+(b===chosen?a.d.directDamage:0));
     // A split Crimson on Salmon's own team takes the splash, but is never caught.
     for(const b of [...h.actors])if(h.friendlyFire?.(a,b)&&b.hp>0&&dist(f,b)<=a.d.impactRadius+1e-9&&clearLine(f,b))h.hit(a,b,a.d.splashDamage);
-    if(chosen){a.ammo=Math.min(a.d.maxAmmo,a.ammo+1);a.charge=Math.min(20,a.charge+4);if(chosen.hp>0)capture(a,chosen);h.emit('salmonReward',{owner:a,target:chosen});}
+    if(chosen){a.ammo=Math.min(a.d.maxAmmo,a.ammo+1);a.charge=Math.min(a.u.chargeRequired,a.charge+(a.d.captureCharge??4));if(chosen.hp>0)capture(a,chosen);h.emit('salmonReward',{owner:a,target:chosen});}
     else floats.push({...f,key:h.key(),owner:a,kind:'salmonFloat'});
   }
   function moveBlocked(a,x,z){if(airborne(a))return false;const point={x,z};return devices.some(d=>d.hp>0&&enemy(d,a)&&dist(d,point)<1+(a.radius??.55)-1e-9&&dist(d,point)<dist(d,a)-1e-8);}

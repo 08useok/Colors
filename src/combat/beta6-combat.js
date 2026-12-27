@@ -1,4 +1,4 @@
-import { createSalmonCombat } from "./salmon-combat.js?v=7";
+import { createSalmonCombat } from "./salmon-combat.js?v=8";
 import { hexCells, insideHex } from '../config/hacienda.js?v=2';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
@@ -180,7 +180,10 @@ export function createBeta6Combat(definitions, options = {}) {
       a.empoweredAttack = g.effect;
       if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
     }
-    else if (g.kind === 'empowerUltimate') a.empoweredUltimate = g.effect;
+    else if (g.kind === 'empowerUltimate') {
+      a.empoweredUltimate = g.effect;
+      if (g.instantCharge && a.u) a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.instantCharge); // the gauge only, never the transform
+    }
     else if (g.kind === 'absorbShield') { a.gadgetShield = g.health * (a.powerMultiplier ?? 1); a.gadgetShieldUntil = time + g.duration; }
     else if (g.kind === 'parry') a.gadgetParryUntil = time + g.duration;
     else if (g.kind === 'radialPush') { a.pushField = { until: time + (g.duration ?? 0), pushedAt: new Map() }; radialPush(a); }
@@ -1142,7 +1145,8 @@ export function createBeta6Combat(definitions, options = {}) {
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'empowerAttack' && gap <= Math.min(reach, a.d.guns?.[a.gunStage + 1]?.attackRange ?? reach) && !a.empoweredAttack
           && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)) gadget(a);
-        else if (a.g.kind === 'empowerUltimate' && a.u && a.charge >= a.u.chargeRequired && !a.empoweredUltimate) gadget(a);
+        else if (a.g.kind === 'empowerUltimate' && a.u && ((a.charge >= a.u.chargeRequired && !a.empoweredUltimate)
+          || (a.g.instantCharge && a.charge <= a.u.chargeRequired * (1 - a.g.instantCharge) + 1e-9))) gadget(a); // an instant charge is used as soon as none of it is wasted
         else if (a.g.kind === 'absorbShield' && gap <= reach + 2 && (a.hp < a.d.maxHealth * .7 || (a.u && a.charge >= a.u.chargeRequired))) gadget(a);
         else if (a.g.kind === 'radialPush' && gap <= a.g.radius) gadget(a);
         else if (a.g.kind === 'coinFan' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });

@@ -183,6 +183,7 @@ const round100 = value => Math.round(value / 100) * 100;
 //    prefers over GADGETS.
 //  - Crimson: move speed 1.4 → 1.2 (2026-12-27). Speed alone made him win Hot Zone (bots 84% → 59%); Knockout and Soccer Kick barely move.
 //    In return enemy hits charge his ultimate: .5 of 3 per hit (six hits), at most once every .3 s so bullet streams and bugs count once.
+//  - Salmon: a bobber capture charges 5 instead of 4 of the 20 ultimate points, so four captures fill it instead of five (2026-12-27).
 //  - Maroon's 1600 per hit is in maroon.js, since Maroon only exists from 1-2.
 // White's ultimate uses exact values instead of the shared +20% (bottle 2800 → 6400, big bug 700 → 1300).
 const OFFICIAL_1_2_ULTIMATE_VALUES = Object.freeze({ white: { damage: 6400, bugDamage: 1300 } });
@@ -193,6 +194,7 @@ const OFFICIAL_1_2_CHARACTERS = Object.freeze({
   yellow: { electricDamage: 2400, electricDamageRound: 100 },
   white: { bugRange: Infinity, bottleDamage: 2700 },
   crimson: { moveSpeedMultiplier: 1.2, ultimateChargeOnHit: .5, ultimateChargeOnHitGap: .3 },
+  salmon: { captureCharge: 5 },
   green: { gadget: Object.freeze({ name: '비열한 부메랑', cooldown: 11, kind: 'empowerAttack', effect: 'powerThrow', damageBonus: 1.3, chargeBonus: .5,
     summary: '다음 일반 공격의 피해가 130%, 적중으로 얻는 궁극기 충전량이 50% 늘어납니다. 강화된 공격을 쓸 때까지 머리 위에 표시가 뜹니다.' }) },
 });
@@ -230,8 +232,8 @@ const OFFICIAL_1_2_GADGETS = Object.freeze({
     summary: '3.5초 동안 피해 1800을 흡수하는 개인 보호막을 만듭니다. 지형 벽은 생성하지 않으며, 재사용 시 남은 보호막과 중첩되지 않습니다.' },
   lavender: { cooldown: 14, radius: 4, knockback: 3,
     summary: '4타일 안의 적을 3타일 밀어냅니다. 사거리·피해·둔화는 추가하지 않으며 벽을 넘겨 밀지 않습니다.' },
-  salmon: { cooldown: 12, rangeMultiplier: 1.35,
-    summary: '다음 궁극기의 투척 사거리와 투척 속도가 35% 증가합니다. 포획 범위·피해·포획 시간은 그대로입니다.' },
+  salmon: { cooldown: 12, rangeMultiplier: 1.35, instantCharge: .3,
+    summary: '궁극기를 즉시 30% 충전하고, 다음 궁극기의 투척 사거리와 투척 속도가 35% 증가합니다. 포획 범위·피해·포획 시간은 그대로입니다.' },
   raspberry: { cooldown: 10, distance: 5,
     summary: '조준한 방향으로 5타일 도약해 자리를 옮깁니다. 벽을 넘지 못하고 속박 중에는 사용할 수 없습니다. 피해·무적 효과는 없습니다.' },
   black: { cooldown: 13, distance: 6, summary: '조준한 방향으로 6타일 빠르게 이동합니다.' },
@@ -243,7 +245,8 @@ function applyOfficial12Characters(characters) {
     if (!characters[id]) continue;
     Object.assign(characters[id], stats); if (ultimate) Object.assign(characters[id].ultimate, ultimate);
   }
-  const { purple, white, crimson } = characters;
+  const { purple, white, crimson, salmon } = characters;
+  if (salmon) replaceText(salmon.basicAttack, 'description', [['궁 4포인트 회복', '궁 5포인트 회복']]);
   if (crimson) {
     crimson.ultimate.description += ' 적에게 맞을 때마다 궁극기가 충전되어 6번 맞으면 가득 찹니다(0.3초에 한 번까지).';
     crimson.ultimate.descriptionEn += ' Every enemy hit he takes charges it, and six hits fill it (at most once every 0.3 seconds).';

@@ -56,4 +56,11 @@ assert.equal(before.crimson.ultimateChargeOnHit, undefined); assert.equal((after
   w.hit(foe, c, 100); assert.equal(c.charge, .5); w.hit(foe, c, 100); assert.equal(c.charge, .5, 'one charge per 0.3 s');
   for (let i = 0; i < 5; i++) { rest(); w.hit(foe, c, 100); } assert.equal(c.charge, after.crimson.ultimate.chargeRequired ?? after.crimson.ultimateChargeRequired);
 }
+{ // Salmon: four captures fill the ultimate (five before), and the gadget adds 30% at once. Bots press it at 70% or less.
+  const captures = (defs, gadget) => { const w = createBeta6Combat(defs, { bounds: 30, gadgets: true }), a = w.add('salmon', { automatic: false, next: 0, team: 'a' }), b = w.add('red', { automatic: false, team: 'b', x: 6, hp: 1e6 }); if (gadget) assert(w.gadget(a));
+    let n = 0; const start = a.charge; while (a.charge < 20 && n < 9) { a.next = 0; a.ammo = 5; assert(w.fire(a, b)); for (let i = 0; i < 180; i++) { w.update(1 / 60); b.x = 6; b.z = 0; } n++; } return [start, n]; };
+  assert.deepEqual([captures(before), captures(after), captures(after, true)], [[0, 5], [0, 4], [6, 3]]); assert.match(after.salmon.basicAttack.description, /궁 5포인트 회복/); assert.match(after.salmon.gadget.summary, /즉시 30% 충전/);
+  const bot = charge => { const w = createBeta6Combat(after, { bounds: 30, gadgets: true }), a = w.add('salmon', { team: 'a', charge }); w.add('red', { automatic: false, team: 'b', x: 6, hp: 1e6 }); a.next = 99; w.update(1 / 60); return a.gadgetReadyAt > 0; };
+  assert.deepEqual([0, 14, 15].map(bot), [true, true, false]);
+}
 console.log('PASS 정식 시즌 1-2 캐릭터: 퍼플 사거리 11·가시 360도, 옐로 2400/2900, 화잇 벌레 무한 추적, 마룬 1600.');
