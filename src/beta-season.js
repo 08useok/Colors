@@ -49,7 +49,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=173";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=174";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -62,7 +62,7 @@ import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=6";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak } from "./official/ranked-net.js?v=5";
+import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=6";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=9";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -1078,7 +1078,9 @@ function rankedRemoteAction(seat, action) {
   if (!world || !actor || bot.dead || !goldRushState.active || goldRushState.ended) return;
   const guest = rankedMatch?.role === 'guest', angle = action.angle ?? actor.angle;
   const point = action.point ?? { x: actor.x + Math.cos(angle) * world.range(actor), z: actor.z + Math.sin(angle) * world.range(actor) };
-  const target = { x: point.x, z: point.z, vx: 0, vz: 0, hp: 1 };
+  const spot = { x: point.x, z: point.z, vx: 0, vz: 0, hp: 1 };
+  const targeted = action.kind === 'cast' && TARGETED_ULTIMATES.has(actor.id), target = targeted ? targetAtPoint(world.actors, actor, point) : spot;
+  if (!target) return;
   // The sender's own engine already checked ammo and cooldowns; a guest's copy must always play.
   if (action.kind === 'fire') { actor.ammo = Math.max(actor.ammo, 1); actor.next = Math.min(actor.next, world.time); if (guest) { actor.lockUntil = 0; actor.malfunctionUntil = 0; } world.fire(actor, target, angle); }
   else if (action.kind === 'cast') {
@@ -8496,7 +8498,7 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
   if (beta6Combat !== world) return;
   if (fired) {
-    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: ultimate ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
+    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: ultimate && !TARGETED_ULTIMATES.has(actor.id) ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
       ...(ultimate && actor.id === "maroon" ? { seq: ++rankedMaroonSeq } : {}) });
     if (actor.id !== "salmon" || ultimate || actor.attackCount > attackCountBefore) startModelAttackMotion(IS_BETA8_TEST && ultimate ? actor.id + "Ultimate" : actor.id);
     player.rotation.y = Math.PI / 2 - actor.angle;

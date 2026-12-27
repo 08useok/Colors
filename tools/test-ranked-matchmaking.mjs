@@ -3,7 +3,7 @@
 // Run: node tools/test-ranked-matchmaking.mjs
 import assert from 'node:assert/strict';
 import * as M from '../src/official/ranked-match.js';
-import { createRankedSession, viewSnapshot, viewInput, viewAction, packFighter, unpackFighter, rankedServerUrl, acceptGuestWallBreak } from '../src/official/ranked-net.js';
+import { createRankedSession, viewSnapshot, viewInput, viewAction, packFighter, unpackFighter, rankedServerUrl, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from '../src/official/ranked-net.js';
 
 const R = M.RANKED_QUEUE_RULES;
 const at = s => s * 1000;
@@ -253,5 +253,22 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   const c = createRankedSession({ adapter: C.adapter, roster, url: 'x', WebSocketImpl: hub.FakeSocket });
   c.queue({ mode: 'gemGrab', charType: 'red', points: 0 }); await tick(); c.cancel(); hub.advance(R.fillAfter);
   assert(!C.log.started && !C.log.offline && C.log.status.at(-1) === null && !c.queued);
+}
+{ // Black and Crystal: a networked ultimate reaches the real enemy near the sent point and deals damage.
+  const { createBeta6Combat } = await import('../src/combat/beta6-combat.js'), { officialCharacters } = await import('../src/wiki-data/official-live.js'), { wikiCharacters } = await import('../src/wiki-data/current.js');
+  const definitions = officialCharacters(wikiCharacters('official'));
+  assert.deepEqual([...TARGETED_ULTIMATES].sort(), ['black', 'crystal']);
+  for (const id of TARGETED_ULTIMATES) {
+    const world = createBeta6Combat(definitions, { bounds: 40 });
+    const caster = world.add(id, { team: 'a', automatic: false, x: 0, z: 0, charge: 99 });
+    world.add('red', { team: 'a', automatic: false, x: 5, z: .5 }); // a teammate standing closer to the point is never picked
+    const foe = world.add('red', { team: 'b', automatic: false, x: 5, z: 1.5 }), before = foe.hp;
+    const target = targetAtPoint(world.actors, caster, { x: 5, z: 0 });
+    assert.equal(target, foe, id + ' finds the enemy');
+    assert.equal(world.cast(caster, target, { point: { x: 5, z: 0 } }), true, id + ' casts');
+    for (let i = 0; i < 600; i++) world.update(1 / 60);
+    assert(foe.hp < before, id + ' ultimate deals damage');
+    assert.equal(targetAtPoint(world.actors, caster, { x: -20, z: 0 }), null);
+  }
 }
 console.log('ranked matchmaking: ok');

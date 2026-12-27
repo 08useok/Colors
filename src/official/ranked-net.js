@@ -181,3 +181,16 @@ export function createRankedSession({ adapter, roster, url = rankedServerUrl(), 
   }
   return session;
 }
+
+// Black and Crystal ultimates grab one fighter, but the network only carries a point: find the enemy standing there.
+// `reach` allows for the movement between the sender's screen and this one.
+export const TARGETED_ULTIMATES = new Set(['black', 'crystal']);
+export function targetAtPoint(actors, actor, point, reach = 4) {
+  let best = null, nearest = reach;
+  for (const other of actors) {
+    if (other === actor || !(other.hp > 0) || (actor.team && other.team === actor.team)) continue;
+    const gap = Math.hypot(other.x - point.x, other.z - point.z);
+    if (gap <= nearest) { best = other; nearest = gap; }
+  }
+  return best;
+}
