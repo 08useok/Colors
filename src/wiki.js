@@ -2,6 +2,7 @@ import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WI
 import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-10';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
+import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=1';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
@@ -29,6 +30,7 @@ function wikiPath() {
 const copy = {
   ko: {
     wiki: "게임 위키", home: "홈", characters: "캐릭터", systems: "게임 가이드", shop: "상점",
+    tiers: "티어", tiersDesc: "정식 시즌 1-2 수치로 정리한 캐릭터 티어와 의존도입니다.",
     patches: "패치노트", history: "역사", historyDesc: "첫 버전부터 지금까지 COLORS가 걸어온 길입니다.", play: "게임 플레이", official: "OFFICIAL GAME WIKI",
     heroTitle: "전장에 들어가기 전,<br><em>모든 색을 알아보세요.</em>",
     heroDesc: "캐릭터 능력치부터 전투 규칙, 맵과 시즌 업데이트까지 COLORS의 모든 정보를 한곳에서 확인하세요.",
@@ -47,6 +49,7 @@ const copy = {
   },
   en: {
     wiki: "Game Wiki", home: "Home", characters: "Characters", systems: "Game Guide", shop: "Shop",
+    tiers: "Tiers", tiersDesc: "Fighter tiers and dependence, based on Official Season 1-2 numbers.",
     patches: "Patch Notes", history: "History", historyDesc: "How COLORS grew from its first version to today.", play: "Play Game", official: "OFFICIAL GAME WIKI",
     heroTitle: "Before entering battle,<br><em>learn every color.</em>",
     heroDesc: "Explore character stats, combat rules, maps, seasons, and everything else in COLORS.",
@@ -646,6 +649,24 @@ function renderHistory() {
     ${historyVisible().map(group => `<section class="history-era"><h2>${loc(group.era)}</h2><ol class="history-list">${group.events.map(event).join("")}</ol></section>`).join("")}`;
 }
 
+function renderTiers() {
+  const ko = lang === "ko", roster = wikiCharacters("official"), ids = Object.keys(TIERS), grades = [..."SABCD"];
+  const color = (id) => `--char:#${roster[id].color.toString(16).padStart(6,"0")}`;
+  const chip = (id) => `<button class="history-chip" ${LIVE_CHARACTERS[id] ? `data-open="char:${id}"` : "disabled"} style="${color(id)}">${displayName(id)}</button>`;
+  const badge = (g) => `<span class="tier-badge tier-${g}">${g}</span>`;
+  const board = (title, desc, grade) => `<section class="tier-board"><h2>${title}</h2><p>${desc}</p>${grades.map(g => [g, ids.filter(id => grade(TIERS[id]) === g)]).filter(([,list]) => list.length).map(([g,list]) => `<div class="tier-row">${badge(g)}<div class="history-chips">${list.map(chip).join("")}</div></div>`).join("")}</section>`;
+  const level = (n) => `<span class="dep dep-${n}">${(ko ? ["낮음","보통","높음"] : ["Low","Medium","High"])[n - 1]}</span>`;
+  const table = (head, row) => `<div class="tier-scroll" tabindex="0"><table class="tier-table"><thead><tr><th scope="col">${tr("characters")}</th>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${ids.map(id => `<tr><th scope="row">${chip(id)}</th>${row(TIERS[id]).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const best = (t) => { const top = grades.find(g => t.modes.includes(g)); return TIER_MODES.filter((_, i) => t.modes[i] === top).map(([, name]) => loc(name)).join(", "); };
+  return `${sectionHead(tr("tiers"), tr("tiersDesc"))}
+    <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준 · 봇끼리 치른 경기로 정리했습니다. 이웃한 등급은 차이가 작고, 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} · Based on bot matches. Neighbouring tiers are close, and results can differ in the hands of players.`}</p>
+    ${board(ko ? "종합 티어" : "Overall", ko ? "7개 모드를 모두 합친 등급입니다." : "All seven modes combined.", t => t.overall)}
+    <div class="tier-pair">${board(ko ? "3대3 티어" : "3v3", ko ? "녹아웃·젬 그랩·핫 존·사커 킥·찹 우드를 합친 등급입니다." : "Knockout, Gem Grab, Hot Zone, Soccer Kick, and Chop Wood combined.", t => t.team)}
+    ${board(ko ? "1대1 티어" : "1v1", ko ? "녹아웃 맵에서 한 명씩 겨룬 등급입니다." : "One-on-one fights on the Knockout maps.", t => t.duel)}</div>
+    <section class="tier-board"><h2>${ko ? "모드별 티어" : "By mode"}</h2><p>${ko ? "모드마다 따로 매긴 등급입니다. 쇼다운+는 쇼다운과 같습니다." : "Graded separately for each mode. Showdown+ matches Showdown."}</p>${table(TIER_MODES.map(([, name]) => loc(name)), t => [...t.modes].map(badge))}</section>
+    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are."}</p>${table(ko ? ["가젯","궁극기","모드","가장 잘하는 모드"] : ["Gadget","Ultimate","Mode","Best modes"], t => [level(t.gadget), level(t.ultimate), level(t.mode), best(t)])}</section>`;
+}
+
 function renderPatches() {
   const patchCard = (p) => `<article class="patch-card">
     <time>${p.date}</time>
@@ -677,11 +698,12 @@ const routePaths = {
   shop: `${BASE}wiki/shop/`,
   patches: `${BASE}wiki/patches/`,
   history: `${BASE}wiki/history/`,
+  tiers: `${BASE}wiki/tiers/`,
 };
 
 function renderRoute(nextRoute, updateUrl = true) {
-  route = ["home","characters","systems","shop","patches","history"].includes(nextRoute) ? nextRoute : "home";
-  const renderers = { home:renderHome, characters:renderCharacters, systems:renderSystems, shop:renderShop, patches:renderPatches, history:renderHistory };
+  route = ["home","characters","systems","shop","patches","history","tiers"].includes(nextRoute) ? nextRoute : "home";
+  const renderers = { home:renderHome, characters:renderCharacters, systems:renderSystems, shop:renderShop, patches:renderPatches, history:renderHistory, tiers:renderTiers };
   const selector=`<section class="info-panel wiki-edition"><label for="wiki-edition">${lang==='ko'?'데이터 버전':'Data edition'}</label> <select id="wiki-edition">${Object.entries(WIKI_EDITIONS).map(([id,label])=>`<option value="${id}" ${id===edition?'selected':''}>${loc(label)}</option>`).join('')}</select><p>${tr('liveDataDesc')} ${lang==='ko'?'버전별 캐릭터와 시스템을 구분해서 표시합니다.':'Rosters and systems are shown separately for each edition.'}</p></section>`;
   $("#page-content").innerHTML = selector+renderers[route]();
   $$("[data-route]").forEach((el) => el.classList.toggle("active", el.dataset.route === route));
@@ -693,6 +715,7 @@ function renderRoute(nextRoute, updateUrl = true) {
     shop: `${tr("shop")} | COLORS 위키`,
     patches: `${tr("patches")} | COLORS 위키`,
     history: `${tr("history")} | COLORS 위키`,
+    tiers: `${tr("tiers")} | COLORS 위키`,
   };
   document.title = titles[route];
 }
@@ -801,6 +824,7 @@ function routeFromPath() {
   if (path.startsWith("/wiki/shop")) return { route: "shop" };
   if (path.startsWith("/wiki/patches")) return { route: "patches" };
   if (path.startsWith("/wiki/history")) return { route: "history" };
+  if (path.startsWith("/wiki/tiers")) return { route: "tiers" };
   return { route: "home" };
 }
 

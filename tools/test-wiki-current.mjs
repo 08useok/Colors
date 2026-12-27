@@ -24,7 +24,7 @@ for(const edition of Object.keys(WIKI_EDITIONS)) {
 assert.equal(JSON.stringify(BETA_CHARACTERS),before,'wiki must not mutate game definitions');
 let source=fs.readFileSync(new URL('../src/wiki.js',import.meta.url),'utf8');
 source=source.replace(/from (["'])(\.\/[^"']+)\1/g,(_,quote,path)=>'from '+quote+new URL('../src/'+path.slice(2),import.meta.url).href+quote);
-source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,renderHistory,openCharacter,openGuide,search,routeFromPath};';
+source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,renderHistory,renderTiers,openCharacter,openGuide,search,routeFromPath};';
 for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en']) {
  const elements=new Map();
  function element(selector){
@@ -41,7 +41,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  }
  globalThis.history={pushState(a,b,path){assert(path.startsWith('/Colors/wiki/'));if(edition!=='main')assert(path.includes('edition='+edition),'edition preserved in deep links');}};
  const wiki=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+edition+' '+language).toString('base64'));
- for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches','renderHistory']) {
+ for(const name of ['renderHome','renderCharacters','renderSystems','renderShop','renderPatches','renderHistory','renderTiers']) {
   const html=wiki[name]();assert(!/NaN|undefined/.test(html),edition+' '+language+' '+name);
  }
  const initialPath=location.pathname;
@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=history-10'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=tiers-1'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
@@ -97,4 +97,8 @@ const dates=HISTORY.flatMap(g=>g.events.map(e=>e.date));assert.deepEqual(dates,[
 const game=fs.readFileSync(new URL('../src/beta-season.js',import.meta.url),'utf8');
 for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js',import.meta.url),'utf8').matchAll(/from '\.\.\/([\w/.-]+)\?v=([^']+)'/g))
  assert(game.includes('./'+name+'?v='+v),'wiki uses the game version of '+name);
+// 티어: 공개된 캐릭터만, 모든 모드의 등급과 의존도를 갖는다.
+const {TIERS,TIER_MODES}=await import('../src/wiki-data/tiers.js');
+assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>id!=='brown').sort());
+for(const [id,t]of Object.entries(TIERS)){assert(/^[SABCD]$/.test(t.overall+'')&&/^[SABCD]$/.test(t.team)&&/^[SABCD]$/.test(t.duel),id);assert.match(t.modes,new RegExp(`^[SABCD]{${TIER_MODES.length}}$`));for(const k of ['gadget','ultimate','mode'])assert([1,2,3].includes(t[k]),id+' '+k);}
 console.log('PASS: main/beta/official data isolation; 17/18/22 fighters; both languages; six routes; all character articles; counter lines from the counter cycle, current guides, search, subpath links and unchanged game definitions. Rendering uses a DOM adapter; browser visuals are unverified.');
