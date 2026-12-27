@@ -2,7 +2,7 @@ import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WI
 import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-10';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-1';
-import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=1';
+import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
@@ -649,6 +649,9 @@ function renderHistory() {
     ${historyVisible().map(group => `<section class="history-era"><h2>${loc(group.era)}</h2><ol class="history-list">${group.events.map(event).join("")}</ol></section>`).join("")}`;
 }
 
+// 추천 모드: 잘하는 순서대로 등급과 함께 보여 준다.
+const modePicks = (t) => `<div class="mode-picks">${t.best.map(id => { const i = TIER_MODES.findIndex(([mode]) => mode === id), g = t.modes[i]; return `<span class="mode-pick"><span class="tier-badge tier-${g}">${g}</span>${loc(TIER_MODES[i][1])}</span>`; }).join("")}</div>`;
+
 function renderTiers() {
   const ko = lang === "ko", roster = wikiCharacters("official"), ids = Object.keys(TIERS), grades = [..."SABCD"];
   const color = (id) => `--char:#${roster[id].color.toString(16).padStart(6,"0")}`;
@@ -657,14 +660,14 @@ function renderTiers() {
   const board = (title, desc, grade) => `<section class="tier-board"><h2>${title}</h2><p>${desc}</p>${grades.map(g => [g, ids.filter(id => grade(TIERS[id]) === g)]).filter(([,list]) => list.length).map(([g,list]) => `<div class="tier-row">${badge(g)}<div class="history-chips">${list.map(chip).join("")}</div></div>`).join("")}</section>`;
   const level = (n) => `<span class="dep dep-${n}">${(ko ? ["낮음","보통","높음"] : ["Low","Medium","High"])[n - 1]}</span>`;
   const table = (head, row) => `<div class="tier-scroll" tabindex="0"><table class="tier-table"><thead><tr><th scope="col">${tr("characters")}</th>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${ids.map(id => `<tr><th scope="row">${chip(id)}</th>${row(TIERS[id]).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const best = (t) => { const top = grades.find(g => t.modes.includes(g)); return TIER_MODES.filter((_, i) => t.modes[i] === top).map(([, name]) => loc(name)).join(", "); };
   return `${sectionHead(tr("tiers"), tr("tiersDesc"))}
     <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준 · 봇끼리 치른 경기로 정리했습니다. 이웃한 등급은 차이가 작고, 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} · Based on bot matches. Neighbouring tiers are close, and results can differ in the hands of players.`}</p>
     ${board(ko ? "종합 티어" : "Overall", ko ? "7개 모드를 모두 합친 등급입니다." : "All seven modes combined.", t => t.overall)}
     <div class="tier-pair">${board(ko ? "3대3 티어" : "3v3", ko ? "녹아웃·젬 그랩·핫 존·사커 킥·찹 우드를 합친 등급입니다." : "Knockout, Gem Grab, Hot Zone, Soccer Kick, and Chop Wood combined.", t => t.team)}
     ${board(ko ? "1대1 티어" : "1v1", ko ? "녹아웃 맵에서 한 명씩 겨룬 등급입니다." : "One-on-one fights on the Knockout maps.", t => t.duel)}</div>
     <section class="tier-board"><h2>${ko ? "모드별 티어" : "By mode"}</h2><p>${ko ? "모드마다 따로 매긴 등급입니다. 쇼다운+는 쇼다운과 같습니다." : "Graded separately for each mode. Showdown+ matches Showdown."}</p>${table(TIER_MODES.map(([, name]) => loc(name)), t => [...t.modes].map(badge))}</section>
-    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are."}</p>${table(ko ? ["가젯","궁극기","모드","가장 잘하는 모드"] : ["Gadget","Ultimate","Mode","Best modes"], t => [level(t.gadget), level(t.ultimate), level(t.mode), best(t)])}</section>`;
+    <section class="tier-board"><h2>${ko ? "추천 모드" : "Recommended modes"}</h2><p>${ko ? "캐릭터마다 잘하는 모드를 최대 3개까지 순서대로 적었습니다." : "Up to three modes each fighter does best in, strongest first."}</p>${table([ko ? "추천 모드" : "Recommended modes"], t => [modePicks(t)])}</section>
+    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are."}</p>${table(ko ? ["가젯","궁극기","모드"] : ["Gadget","Ultimate","Mode"], t => [level(t.gadget), level(t.ultimate), level(t.mode)])}</section>`;
 }
 
 function renderPatches() {
@@ -764,6 +767,7 @@ function openCharacter(id, updateUrl = true) {
 
       <section class="character-section" id="char-section-5"><h3><span>5</span>${labels[4]}</h3>
         <div class="tip-box">${loc(meta.tip)}<br><small>${tr("guideNote")}</small></div>
+        ${edition === "official" && TIERS[id] ? `<h4 class="mode-title">${lang === "ko" ? "추천 모드" : "Recommended modes"}</h4>${modePicks(TIERS[id])}<p><small>${lang === "ko" ? "정식 시즌 1-2 수치로 봇끼리 치른 경기 기준입니다." : "Based on bot matches with Official Season 1-2 numbers."}</small></p>` : ""}
       </section>
 
       <section class="character-section" id="char-section-6"><h3><span>6</span>${labels[5]}</h3>

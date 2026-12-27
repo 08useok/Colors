@@ -307,3 +307,6 @@ footer > a:last-child { color:#fff; font-weight:800; }
 @media (max-width: 760px) { .tier-pair { grid-template-columns:minmax(0, 1fr); gap:0; } .tier-board { padding:16px 14px; } }
 .nav-link { white-space:nowrap; }
 @media (min-width: 981px) and (max-width: 1240px) { .nav-link { padding-left:11px; padding-right:11px; } .nav-link.active::after { left:11px; right:11px; } }
+.mode-title { margin:18px 0 8px; font-size:13px; }
+.mode-picks { display:flex; flex-wrap:wrap; gap:8px 16px; }
+.mode-pick { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; }
