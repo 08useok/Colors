@@ -10149,7 +10149,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   clearYellowCircuit();
   if (goldRushState.ended) return;
   if (rankedMatch) rankedMatchEnding(message, playerWon, abandoned);
-  const wasRanked = goldRushState.ranked;
+  const wasRanked = goldRushState.ranked, playedMode = goldRushState.hotZone ? "hotZone" : goldRushState.mode, playedPlus = !!goldRushState.showdownPlus;
   const completedRecord = IS_BETA8_TEST && goldRushState.active ? betaRecords.finish(goldRushState.recordMatch, {
     ...goldRushState.questStats, deaths:goldRushState.recordDeaths || 0,
     duration:Math.max(0,clock.elapsedTime-goldRushState.startedAt),
@@ -10263,7 +10263,9 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   // Knockout has its own replay button; the other modes go straight into another match of the lobby's mode.
   if (completedRecord && IS_OFFICIAL_SEASON && !wasKnockout && !wasRanked && !abandoned) {
     const again = Object.assign(document.createElement("button"), { type: "button", textContent: "다시 플레이" });
-    again.addEventListener("click", () => { closeBetaModal(); document.querySelector("[data-lobby-play]")?.click(); });
+    const lobbyButton = document.querySelector("[data-lobby-play]");
+    // The public lobby also picks the rotation map; the test page has no such button and starts the same mode itself.
+    again.addEventListener("click", () => { closeBetaModal(); if (lobbyButton) lobbyButton.click(); else startGoldRush(playedMode, playedPlus); });
     modalContent.querySelector("[data-record-view]")?.before(again, " ");
   }
 }
