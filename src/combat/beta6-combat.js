@@ -1,4 +1,5 @@
 import { createSalmonCombat } from "./salmon-combat.js?v=7";
+import { hexCells, insideHex } from '../config/hacienda.js?v=1';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
@@ -492,6 +493,10 @@ export function createBeta6Combat(definitions, options = {}) {
     for(const zone of zones) if(zone.kind==='ivory' && enemies(a,zone.owner) && zone.until>time
       && distance(a,zone)<zone.radius+speed*.3+1.2)
       threats.push({x:zone.x,z:zone.z,radius:zone.radius,eta:.3,key:zone.key,ultimate:zone.ultimate});
+    for(const zone of zones) if(zone.kind==='hex' && enemies(a,zone.owner) && (!zone.burst||zone.fence)) for(const cell of zone.cells) {
+      const eta=zone.burst?.3:Math.max(1/60,zone.burstAt-time);
+      if(distance(a,cell)<zone.cellRadius+speed*eta+.5)threats.push({...cell,radius:zone.cellRadius,eta,key:zone.key,ultimate:zone.cells.length>1});
+    }
     if(!threats.length)return null;
     const bounds=options.bounds??24;
     let best=null,bestScore=-Infinity;
@@ -585,16 +590,40 @@ export function createBeta6Combat(definitions, options = {}) {
     if (round.stage === stages.length) a.dash = null;
   }
 
+  // Hacienda: every attack lays its hexagons at the aimed point; they burst once, d.hexDelay later, even if the owner has fallen.
+  const expanded = a => a.id === 'hacienda' && time < (a.expandUntil ?? 0);
+  function placeHexes(a, x, z, yaw, fence) {
+    const d = a.d, cells = hexCells({ x, z }, yaw, d.hexRadius, expanded(a) ? a.u.cells : 1), burstAt = time + d.hexDelay;
+    zones.push({ key: ++serial, owner: a, kind: 'hex', x, z, yaw, cells, cellRadius: d.hexRadius, damage: d.hexDamage, placedAt: time, burstAt, burst: false, fence: !!fence, until: burstAt + (fence ? a.g.duration : .05) });
+  }
+  function updateHexes(zone) {
+    const a = zone.owner, inside = b => alive(b) && canHit(a, b) && zone.cells.some(cell => insideHex(cell, zone.yaw, zone.cellRadius, b));
+    if (!zone.burst) {
+      if (time + 1e-9 < zone.burstAt) return;
+      zone.burst = true;
+      // One hit per enemy however many cells touch it, one charge per attack however many enemies it hits.
+      let award = 1;
+      for (const b of actors) if (inside(b) && hit(a, b, zone.damage, true, award) > 0 && isFighter(b) && !friendlyFire(a, b)) award = 0;
+      emit('hexBurst', { owner: a, x: zone.x, z: zone.z, cells: zone.cells, radius: zone.cellRadius, yaw: zone.yaw });
+    }
+    // 농장 울타리: the cells stay and slow. Overlapping fences never add up.
+    if (zone.fence) for (const b of actors) if (inside(b) && !friendlyFire(a, b)) {
+      const previousSlow = time < b.slowUntil ? b.slow : 0;
+      b.slowUntil = Math.max(b.slowUntil, time + .05); b.slow = Math.max(previousSlow, a.g.slowPercent);
+      control(b, a);
+    }
+  }
   function fire(a, target, manualAngle) {
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.fire(a, target);
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
     // Blue 오토 트래커 (12.17): auto shots spend no ammo (and charge no ultimate, see below).
-    const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || onTrial(a); // 시험 사격 spends no ammo
+    const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || onTrial(a) || a.empoweredAttack === 'fence'; // 시험 사격 and 농장 울타리 spend no ammo
     if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
     const d = a.d, id = a.id;
     const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.gearSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
     const windupLead = a.automatic ? (d.attackWindup ?? 0) * (d.botAimWindupLeadFactor ?? 0) : 0;
-    const lead = distance(a, target) / speed * (a.automatic ? d.botAimLeadFactor ?? .65 : .65) + windupLead;
+    // Hexagons do not fly: only their burst delay is led.
+    const lead = id === 'hacienda' ? d.hexDelay * (d.botAimLeadFactor ?? 1) : distance(a, target) / speed * (a.automatic ? d.botAimLeadFactor ?? .65 : .65) + windupLead;
     const initialAimYaw=Math.atan2(target.z + target.vz * lead - a.z - a.vz * windupLead, target.x + target.vx * lead - a.x - a.vx * windupLead);
     let yaw = manualAngle ?? initialAimYaw + (random() * 2 - 1) * (options.aimError ?? .08);
     const yawError=yaw-initialAimYaw;
@@ -622,6 +651,11 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
     if (id === 'tan') fireGun(a, yaw, d);
+    else if (id === 'hacienda') {
+      const reach = Math.min(d.attackRange, Math.hypot(target.x + target.vx * lead - a.x, target.z + target.vz * lead - a.z)), fence = a.empoweredAttack === 'fence';
+      a.empoweredAttack = null;
+      placeHexes(a, a.x + Math.cos(yaw) * reach, a.z + Math.sin(yaw) * reach, yaw, fence);
+    }
     else if (id === 'maroon') {
       let charged = false;
       for (const delay of d.attackImpactTimes) after(delay, a, () => {
@@ -763,6 +797,10 @@ export function createBeta6Combat(definitions, options = {}) {
         if (top) { a.overdriveUntil = time + u.overdriveDuration; a.ammo = a.d.maxAmmo; } else equipGun(a, a.gunStage + 1);
         emit('gunChange', { owner: a, stage: a.gunStage, overdrive: top });
       });
+    }
+    if (a.id === 'hacienda') {
+      if (expanded(a) || (a.automatic && (!target || distance(a, target) > range(a) + 1))) return false;
+      return beginUltimate(a, target ?? a, () => { a.expandUntil = time + u.duration; emit('hexExpand', { owner: a, until: a.expandUntil }); });
     }
     if (a.id === 'brown') {
       // Bots set it where they stand, only in a fight, and keep a healthy one they are still using.
@@ -1359,6 +1397,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (time + 1e-9 >= zone.until) { zones.splice(i, 1); continue; }
       // Lavender's fragrance field follows her, so it ends as soon as she goes down.
       if (zone.kind === 'fragrance' && !alive(a)) { zones.splice(i, 1); continue; }
+      if (zone.kind === 'hex') { updateHexes(zone); continue; }
       if (zone.kind === 'fragrance') { zone.x = a.x; zone.z = a.z; }
       const center = zone.kind === 'lock' ? a : zone;
       for (const b of actors) if (alive(b) && canHit(a, b) && distance(center, b) <= zone.radius) {
