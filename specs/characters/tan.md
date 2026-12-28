@@ -1,6 +1,6 @@
 # 탄 (Tan)
 
-**상태: 출시 준비 완료 (2026-12-28).** 2027-02-23 00:00(KST)부터 공개판에서 1,900크레딧(가격은 사용자 확정 대기, `NEW_CHARACTERS`). 그 전에는 정식 테스트판 전용. 공지 초안은 [여기](../official-season-1-3-tan-announcement.md). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 정식 테스트판은 [탄 전용 59,999면 모델](../../assets/3d/tan/normal/model-motions-60k.glb)의 대기·걷기·일반 공격 모션을 사용한다. [권총·기관단총·산탄총·돌격소총·미니건](../../assets/3d/tan/weapons/)을 각각 GLB로 제작했다. 각 무기에는 손잡이와 총구 기준점이 있다. `src/visuals/tan-guns.js`가 지금 단계의 총을 오른손에 들려 주고(로비·상세 화면은 권총), 쏘는 동안 정면을 겨눈다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
+**상태: 출시 준비 완료 (2026-12-28).** 2027-02-23 00:00(KST)부터 공개판에서 1,900크레딧(2026-12-28 사용자 확정, `NEW_CHARACTERS`). 그 전에는 정식 테스트판 전용. 공지 초안은 [여기](../official-season-1-3-tan-announcement.md). 수치는 `src/config/tan.js`, 총알 그림은 `src/visuals/tan-visuals.js`. 정식 테스트판은 [탄 전용 59,999면 모델](../../assets/3d/tan/normal/model-motions-60k.glb)의 대기·걷기·일반 공격 모션을 사용한다. [권총·기관단총·산탄총·돌격소총·미니건](../../assets/3d/tan/weapons/)을 각각 GLB로 제작했다. 각 무기에는 손잡이와 총구 기준점이 있다. `src/visuals/tan-guns.js`가 지금 단계의 총을 오른손에 들려 주고(로비·상세 화면은 권총), 쏘는 동안 정면을 겨눈다. 일정은 [로드맵](../official-season-1-roadmap.md)을 따른다.
 
 ## 사용자 결정
 
@@ -117,6 +117,5 @@
 
 ## 다음 할 일
 
-1. 가격(1,900크레딧) 확정
-2. 발사음
-3. 사커 킥에서 약한 이유 보기, 젬 그랩이 계속 높은지 확인
+1. 발사음
+2. 사커 킥에서 약한 이유 보기, 젬 그랩이 계속 높은지 확인
