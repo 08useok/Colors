@@ -19,6 +19,19 @@
 
 현재 메인(시즌 8)과 기본 베타에서 재생되지 않는 지난 곡은 `assets/unused/`로 옮겼다. 지난 시즌 테스트 페이지(`?test=beta5~7`)와 메인의 지난 시즌 분기는 그 경로를 그대로 가리킨다.
 
+## 정식 시즌 1-3 음악 — 2026-12-28
+
+2027-01-31 00:00(KST)부터 나온다. 원곡 끝의 무음(약 2.5초)을 잘라 반복이 끊기지 않게 했다.
+
+| 장면 | 음원 |
+|---|---|
+| 로비 | `assets/official-gearbox-carnival.mp3` |
+| 녹아웃·쇼다운(쇼다운+ 포함) | `assets/official-iron-pendulum.mp3` |
+| 사커 킥 | `assets/official-anvil-brass-blitz.mp3` |
+| 젬 그랩 | `assets/official-center-court-rush.mp3` (1-2 재사용) |
+| 찹 우드·핫 존·골드 러쉬 | `assets/official-ring-tempo.mp3` (1-2 재사용) |
+| 훈련장 | `assets/beta8-violet-courtyard-study.mp3` |
+
 ## 시즌별 로비 BGM 연결
 
 2026-09-16 코드와 로컬 MP3 확인 기준이다. 전투 BGM은 로비 BGM과 별도로 선택한다.
