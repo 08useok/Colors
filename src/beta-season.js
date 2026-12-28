@@ -51,19 +51,19 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=181";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=182";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=19";
-import { createOfficialUi } from "./official/official-ui.js?v=24";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=20";
+import { createOfficialUi } from "./official/official-ui.js?v=25";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=8";
+import { createLobbyPlay } from "./official/lobby-play.js?v=9";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=8";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=10";
@@ -920,15 +920,18 @@ const officialUi = IS_OFFICIAL_SEASON ? createOfficialUi({ state: betaState, sav
   onChange: () => {
     syncOfficialOwnedSkins();
     if (modalContent.querySelector('[data-official-upgrade], [data-official-gadget]')) renderCharacters();
-    updateChristmasBadge();
+    updateEventButtons();
   } }) : null;
-// Red dot on the lobby's Christmas button while a gift reward or today's calendar box is waiting.
-function updateChristmasBadge() {
+// Lobby event buttons: a red dot while something is waiting to be claimed, hidden outside the event.
+function updateEventButtons() {
   const button = document.getElementById('official-christmas-open');
   button?.classList.toggle('has-reward', !!officialUi?.christmasReady());
   if (button) button.hidden = !!officialUi?.christmasOver();
+  const factory = document.getElementById('official-factory-open');
+  factory?.classList.toggle('has-reward', !!officialUi?.factoryReady());
+  if (factory) factory.hidden = !officialUi?.factoryVisible();
 }
-if (officialUi) { updateChristmasBadge(); setInterval(updateChristmasBadge, 60000); }
+if (officialUi) { updateEventButtons(); setInterval(updateEventButtons, 60000); }
 // Power level used in matches: the chosen character's power (bots match it); ranked is power 11 for everyone.
 const officialPowerLevel = () => !IS_OFFICIAL_SEASON ? 1 : goldRushState.ranked ? POWER_MAX : powerOf(betaState.official, betaState.selectedCharacter);
 const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMultiplier(officialPowerLevel())) : base;
@@ -3945,6 +3948,7 @@ function openPanel(panel) {
   if (panel === "gemshop") officialUi?.renderGemShop();
   if (panel === "ranked") officialUi?.renderRanked();
   if (panel === "christmas") officialUi?.renderChristmas();
+  if (panel === "factory") officialUi?.renderFactory();
   if (panel === "modes") lobbyPlay?.renderModes();
   if (panel === "quests") IS_BETA8_TEST ? renderBeta8Quests() : IS_BETA7_TEST ? renderBeta7Quests() : showToast("베타 시즌 7 전용 퀘스트입니다.");
 }
@@ -10205,7 +10209,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   }
   if (goldRushState.mode === "soccer" || goldRushState.mode === "gemGrab") betaSfx.play(playerWon ? "win" : "lose");
   // Official Season 1: battle pass XP every match; ranked matches move rank points instead of trophies.
-  const officialNote = officialUi && goldRushState.active ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked }) : '';
+  const officialNote = officialUi && goldRushState.active ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked, mode: playedMode }) : '';
   if (goldRushState.ranked) trophyDelta = 0;
   if (officialNote) setTimeout(() => showToast(officialNote), 1500);
   betaState.characterTrophies[characterId] = Math.max(0, previousTrophies + trophyDelta);

@@ -2,6 +2,7 @@
 // Pure functions over the saved `official` block so they can be tested without the page.
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeChristmas } from './christmas-event.js?v=1';
+import { normalizeFactory } from './factory-event.js?v=1';
 import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=9';
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
@@ -352,6 +353,7 @@ export function normalizeOfficial(saved = {}) {
     pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string' && r !== 'black-or-white') : [],
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
+    factory: normalizeFactory(saved.factory),
     blackWhite: normalizeBlackWhite(saved.blackWhite),
     // Characters bought outside the Character Road (NEW_CHARACTERS).
     charactersBought: [...new Set((Array.isArray(saved.charactersBought) ? saved.charactersBought : []).filter(id => typeof id === 'string'))],

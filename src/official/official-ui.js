@@ -1,7 +1,9 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
-// block on character cards, and the Christmas event. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=19';
+// block on character cards, and the Christmas and factory events. The page passes its save, modal and match starter; this file owns no game state.
+import * as P from './progression.js?v=20';
 import * as X from './christmas-event.js?v=1';
+import * as F from './factory-event.js?v=1';
+import { modeOpen } from '../config/mode-rotation.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
 const rewardText = r => r.label ?? [r.coins ? `코인 ${num(r.coins)}` : '', r.credits ? `크레딧 ${num(r.credits)}` : '', r.gems ? `💎 ${num(r.gems)}` : ''].filter(Boolean).join(' + ');
@@ -196,6 +198,57 @@ export function createOfficialUi({ state, save, title, content, toast, character
   // After the event the button stays only while opened rewards are left to claim.
   const christmasOver = () => X.christmasPhase(now()) === 'ended' && !christmasReady();
 
+  // ── Factory event 「공장 가동」 (정식 시즌 1-3) ─────────────────────────────
+  const FACTORY_MODE_LABEL = { knockout: '녹아웃', soccer: '사커 킥', goldRush: '골드 러쉬', showdown: '쇼다운' };
+  const orderText = o => o.id === 'play' ? `경기 ${o.goal}판 완료` : o.id === 'win' ? `${o.goal}번 승리` : `${FACTORY_MODE_LABEL[o.mode]} ${o.goal}판 완료`;
+  function renderFactory() {
+    current = renderFactory;
+    const t = now(), event = official().factory, phase = F.factoryPhase(t), parts = F.partsLeft(event), today = F.kstDay(t);
+    const status = phase === 'before' ? `1월 31일 0시에 시작합니다 (${until(F.FACTORY_START - t)} 남음)`
+      : phase === 'open' ? `진행 중 · 종료까지 ${until(F.FACTORY_END - t)}` : '이벤트가 끝났습니다. 남은 부품으로 계속 만들 수 있습니다.';
+    const made = F.productsMade(event), full = event.earned >= F.PARTS_MAX, ready = F.masterpieceReady(event);
+    title.textContent = '🏭 공장 가동';
+    content.innerHTML = `<section class="factory-head"><p><strong>1.31 ~ 3.15</strong> · ${status}</p>
+        <p class="factory-parts"><b>🔩 부품 ${num(parts)}개</b> <span>지금까지 ${num(event.earned)} / ${num(F.PARTS_MAX)}</span></p>
+        ${phase === 'ended' ? '' : `<p>${full ? '모든 제품을 만들 만큼 부품을 모았습니다.' : '판을 하면 부품을 받습니다: 승리 3 · 무승부 2 · 패배 1 (중도 이탈 0)'}</p>`}</section>
+      ${t < F.SEOLLAL_END && t >= F.SEOLLAL_START ? `<h3>🧧 설날 선물</h3>
+      <p>2월 6일부터 9일까지 하루에 하나씩, 그날에만 받을 수 있습니다.</p>
+      <div class="factory-grid factory-seollal">${F.SEOLLAL_GIFTS.map(g => {
+        const claimed = event.seollal.includes(g.day), isToday = g.day === today;
+        return `<article class="factory-card${g.special ? ' special' : ''}${claimed ? ' claimed' : isToday ? ' ready' : ''}"><b>${g.date} ${g.name}</b><span>${rewardText(g)}</span><button data-factory-seollal="${g.day}" ${isToday && !claimed ? '' : 'disabled'}>${claimed ? '✓ 받음' : isToday ? '받기' : g.day < today ? '지남' : '🔒'}</button></article>`;
+      }).join('')}</div>` : ''}
+      ${phase === 'open' ? `<h3>📋 오늘의 작업 지시</h3>
+      <p>끝내면 부품이 바로 들어옵니다. ${until(X.nextKstDay(t) - t)} 뒤에 새 지시로 바뀝니다.</p>
+      <div class="factory-grid">${F.todayOrders(event, t).map(o => `<article class="factory-card${o.done ? ' claimed' : ''}"><b>${orderText(o)}</b><span>🔩 부품 +${o.parts}</span><em>${o.done ? '✓ 완료' : `${o.progress} / ${o.goal}${o.mode && o.mode !== 'showdown' ? modeOpen(o.mode, t) ? ' · 지금 열림' : ' · 지금은 닫힘(로테이션)' : ''}`}</em></article>`).join('')}</div>` : ''}
+      <h3>⚙️ 생산 라인</h3>
+      <p>부품을 넣을 기계를 골라 가동하세요. 기계마다 제품을 5개까지 만들고, 만들수록 부품이 더 들지만 보상도 커집니다.</p>
+      <div class="factory-grid">${F.MACHINES.map(m => {
+        const level = event.levels[m.id], next = F.nextProduct(event, m.id), ok = next && parts >= next.cost && phase !== 'before';
+        return `<article class="factory-card factory-machine${!next ? ' claimed' : ok ? ' ready' : ''}"><div class="factory-belt" aria-hidden="true"><i>⚙️</i><span>${m.icon}</span></div><b>${m.name}</b>
+          <ol>${m.products.map((p, i) => `<li class="${i < level ? 'made' : i === level ? 'next' : ''}">${rewardText(p)}<small>${i < level ? '✓' : `🔩 ${p.cost}`}</small></li>`).join('')}</ol>
+          <button data-factory-produce="${m.id}" ${ok ? '' : 'disabled'}>${!next ? '생산 완료' : ok || phase === 'before' ? `가동 (부품 ${next.cost})` : `부품 ${next.cost - parts}개 부족`}</button></article>`;
+      }).join('')}</div>
+      <article class="factory-card factory-masterpiece${event.masterpiece ? ' claimed' : ready ? ' ready' : ''}"><b>🏆 최종 완성품 · 제품 ${made} / ${F.PRODUCTS_TOTAL}</b><span>세 기계의 제품을 모두 만들면: ${rewardText(F.MASTERPIECE)}</span>
+        <button data-factory-masterpiece ${ready ? '' : 'disabled'}>${event.masterpiece ? '✓ 받음' : ready ? '받기' : '잠김'}</button></article>`;
+  }
+  function produceFactory(id) {
+    const result = F.produce(state, id, now());
+    if (!result.ok) return toast({ parts: `부품이 ${result.missing}개 더 필요합니다.`, complete: '이 기계의 제품을 모두 만들었습니다.', before: '아직 시작하지 않은 이벤트입니다.' }[result.reason]);
+    save(); toast(`생산 완료: ${rewardText(result.reward)}`); rerender();
+  }
+  function claimFactoryMasterpiece() {
+    const result = F.claimMasterpiece(state);
+    if (!result.ok) return toast(result.reason === 'claimed' ? '이미 받았습니다.' : '모든 제품을 먼저 만들어야 합니다.');
+    save(); toast(`최종 완성품: ${rewardText(result.reward)}`); rerender();
+  }
+  function claimSeollalGift(day) {
+    const result = F.claimSeollal(state, day, now());
+    if (!result.ok) return toast({ claimed: '이미 받았습니다.', missed: '지난 날의 선물은 받을 수 없습니다.', locked: '아직 받을 수 없는 선물입니다.' }[result.reason] ?? '받을 수 없습니다.');
+    save(); toast(`설날 선물: ${rewardText(result.reward)}`); rerender();
+  }
+  const factoryReady = () => F.factoryReady(official().factory, now());
+  const factoryVisible = () => F.factoryVisible(official().factory, now());
+
   // ── Ranked ──────────────────────────────────────────────────────────────
   function renderRanked(selected = state.selectedCharacter) {
     current = () => renderRanked(selected); rankedPick = selected;
@@ -226,6 +279,9 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.dataset.officialExchange) exchange(b.dataset.officialExchange);
     else if (b.dataset.xmasTrack) claimTrack(Number(b.dataset.xmasTrack));
     else if (b.dataset.xmasDay) claimDay(Number(b.dataset.xmasDay));
+    else if (b.dataset.factoryProduce) produceFactory(b.dataset.factoryProduce);
+    else if (b.hasAttribute('data-factory-masterpiece')) claimFactoryMasterpiece();
+    else if (b.dataset.factorySeollal) claimSeollalGift(b.dataset.factorySeollal);
     else if (b.dataset.officialRankedPick) renderRanked(b.dataset.officialRankedPick);
     else if (b.dataset.officialRankedStart) {
       const id = rankedPick || state.selectedCharacter;
@@ -246,16 +302,19 @@ export function createOfficialUi({ state, save, title, content, toast, character
 
   return {
     powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady, christmasOver,
+    renderFactory, factoryReady, factoryVisible,
     stopRendering() { current = null; },
-    // Called by the page when a match ends: battle pass XP, Christmas gifts, and rank points for ranked matches.
-    matchEnded({ won, draw, abandoned, ranked }) {
+    // Called by the page when a match ends: battle pass XP, event gifts and parts, and rank points for ranked matches.
+    matchEnded({ won, draw, abandoned, ranked, mode }) {
       const xp = P.passXpForMatch({ won, draw, abandoned });
       const before = P.passTier(official()), after = P.addPassXp(official(), xp);
       const gifts = X.addChristmasGifts(official(), { won, draw, abandoned }, now());
+      const factory = F.recordFactoryMatch(official(), { won, draw, abandoned, mode }, now());
       const rankedResult = ranked ? P.recordRanked(official(), { won, draw, abandoned }) : null;
       const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
-      const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : ''}` : '', gifts ? `🎁 선물 +${gifts}` : ''];
+      const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : ''}` : '', gifts ? `🎁 선물 +${gifts}` : '',
+        factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : ''];
       if (bwCounted) parts.push(`블랙·화잇 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);
       return parts.filter(Boolean).join(' · ');
