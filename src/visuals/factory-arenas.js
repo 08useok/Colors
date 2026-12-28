@@ -31,7 +31,7 @@ export function themeFactoryArena(group, { halfWidth, halfDepth }) {
 }
 
 // Yellow / black warning stripes, repeated along a strip.
-function hazardTexture() {
+export function hazardTexture() {
   const size = 64, data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
     data.set((x + y) % size < size / 2 ? [242, 184, 31, 255] : [28, 30, 34, 255], (y * size + x) * 4);

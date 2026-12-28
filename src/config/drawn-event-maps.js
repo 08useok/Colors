@@ -3,7 +3,7 @@
 // Fields: team modes 40 x 60 (2-tile cells, 20 x 15 drawn), Chop Wood 30 x 60 (2-tile, 15 x 15),
 // Soccer 38 x 38 (2-tile, 19 x 9 + middle row), Gold Rush 40 x 40 (2-tile, 20 x 10), Showdown 100 x 100 (5-tile, 20 x 10).
 import { drawnMap, drawnTeamMap, mirrorDrawnRows } from './drawn-map.js';
-import { SEASON_1_3 } from '../official/season-theme.js?v=8';
+import { SEASON_1_3 } from '../official/season-theme.js?v=9';
 import { gemSpringsMap, GEM_SPRINGS_MAP_INDEX } from './beta-gem-springs-map.js';
 
 const team = (top, meta) => () => drawnTeamMap(mirrorDrawnRows(top), meta);
