@@ -51,7 +51,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=183";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=184";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -239,6 +239,9 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   return [mode, track];
 })) : {};
 let betaSeasonMusicStarted = false;
+// The lobby start point is inside the training ground. Its music starts only when the player goes there on purpose
+// (a training button, or walking out and back in), so arriving in the lobby plays the lobby track.
+let trainingMusicOn = false;
 // 젬 그랩 경기 동안만 흐르는 전용 음악. 경기가 끝나면 로비 음악으로 돌아간다.
 const gemGrabBgm = new Audio("./assets/unused/beta7-before-the-vault-closes.mp3?v=1");
 gemGrabBgm.loop = true;
@@ -10259,6 +10262,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
     TRAINING_TELEPORT_POINT.y,
     TRAINING_TELEPORT_POINT.z,
   );
+  trainingMusicOn = false;
   resetPlayer();
   if (wasKnockout && !abandoned) showKnockoutResult(message);
   else if (playerWon) showDailyRewardReveal();
@@ -11135,6 +11139,7 @@ function resetPlayer() { clearLavenderPractice(); clearAzureWave(); clearCrystal
 resetPlayer();
 document.getElementById("reset-btn").addEventListener("click", () => {
   if (goldRushState.active && goldRushState.mode === "knockout") { showToast("KNOCKOUT 경기 중에는 훈련장으로 이동할 수 없습니다."); return; }
+  trainingMusicOn = true;
   resetPlayer();
 });
 goldRushToggle.addEventListener("click", () => startGoldRush("goldRush"));
@@ -11154,7 +11159,7 @@ if (IS_OFFICIAL_SEASON) {
     if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 훈련장으로 갈 수 없습니다."); return; }
     closeBetaModal();
     initialSpawnPoint.set(TRAINING_TELEPORT_POINT.x, TRAINING_TELEPORT_POINT.y, TRAINING_TELEPORT_POINT.z);
-    keys.clear(); resetPlayer();
+    keys.clear(); trainingMusicOn = true; resetPlayer();
     showToast("훈련장으로 이동했습니다.");
   });
 }
@@ -11253,7 +11258,8 @@ function updateBetaLobbyMusic() {
   if (currentArenaMode !== "lobby") return;
   const { x, z } = player.position;
   const inTraining = x < -28 && z >= -28 && z <= 28;
-  setBetaMatchMusic(inTraining ? beta8MatchBgm.training : null);
+  if (!inTraining) trainingMusicOn = true;
+  setBetaMatchMusic(inTraining && trainingMusicOn ? beta8MatchBgm.training : null);
 }
 
 function updateBossHealthHud() {
