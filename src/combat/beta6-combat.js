@@ -102,6 +102,12 @@ export function createBeta6Combat(definitions, options = {}) {
     a.gunStage = clamp(stage, 0, a.d.guns.length - 1); dressGun(a);
     a.ammo = ammo ?? a.d.maxAmmo; a.reload = 0;
   }
+  // Ranked guest: put the host's gun in this copy's hands. A change made here less than a second ago is kept, because the
+  // host may not have received that ultimate yet; a fallen one is left alone (its respawn takes the step down).
+  function syncGun(a, stage) {
+    if (!a.d.guns || !alive(a) || a.gunStage === stage || time - (a.gunChangedAt ?? -Infinity) < 1) return;
+    equipGun(a, stage);
+  }
   function endTrial(a) { a.empoweredAttack = null; a.empoweredUntil = 0; dressGun(a); }
   const firingStream = a => !!gunOf(a)?.stream && time < (a.streamUntil ?? 0);
   // Tan's own movement changes: faster after a pistol hit, slower while the minigun fires (not during its overdrive).
@@ -817,7 +823,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // Bots change guns at once, but keep the minigun's overdrive for a target in reach.
       if (a.automatic && top && (!target || distance(a, target) > range(a))) return false;
       return beginUltimate(a, target ?? a, () => {
-        if (top) { a.overdriveUntil = time + u.overdriveDuration; a.ammo = a.d.maxAmmo; } else equipGun(a, a.gunStage + 1);
+        if (top) { a.overdriveUntil = time + u.overdriveDuration; a.ammo = a.d.maxAmmo; } else { equipGun(a, a.gunStage + 1); a.gunChangedAt = time; }
         emit('gunChange', { owner: a, stage: a.gunStage, overdrive: top });
       });
     }
@@ -1505,7 +1511,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, friendlyFire, emit,
     cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
-  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, gunSpeed, get time() { return time; },
+  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, syncGun, gunSpeed, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
       for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&actors[i].owner===actor)actors.splice(i,1);

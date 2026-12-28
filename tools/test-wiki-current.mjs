@@ -14,7 +14,7 @@ assert.equal(wikiCharacters('official').red.ultimate.duration,2);
 assert.equal(Object.keys(GADGETS).length,20);
 for(const edition of Object.keys(WIKI_EDITIONS)) {
  const characters=wikiCharacters(edition);
- assert.equal(Object.keys(characters).length,edition==='main'?17:edition==='beta'?18:22);
+ assert.equal(Object.keys(characters).length,edition==='main'?17:edition==='beta'?18:23);
  assert.equal(Boolean(characters.black),edition==='official');
  for(const [id,d]of Object.entries(characters)) {
   const attack=wikiAttackStats(id,d);
@@ -49,7 +49,7 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  assert.equal(wiki.routeFromPath().character,edition==='official'?'black':'red');
  location.pathname=initialPath;
  const cards=wiki.renderCharacters();
- assert.equal((cards.match(/class="character-card"/g)??[]).length,edition==='main'?17:edition==='beta'?18:22);
+ assert.equal((cards.match(/class="character-card"/g)??[]).length,edition==='main'?17:edition==='beta'?18:23);
  const cycle=BETA8_COUNTER_CYCLE.filter(id=>wikiCharacters(edition)[id]);
  for(const id of Object.keys(wikiCharacters(edition))) {
   wiki.openCharacter(id);
@@ -69,11 +69,11 @@ for(const edition of Object.keys(WIKI_EDITIONS))for(const language of ['ko','en'
  }
  wiki.search(language==='ko'?'살몬':'Salmon');assert(element('#search-results').innerHTML.includes('char:salmon'));
 }
-for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown']){
+for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown','tan']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-11'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-12'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
@@ -99,7 +99,7 @@ for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js
  assert(game.includes('./'+name+'?v='+v),'wiki uses the game version of '+name);
 // 티어: 공개된 캐릭터만, 모든 모드의 등급과 의존도를 갖는다.
 const {TIERS,TIER_MODES}=await import('../src/wiki-data/tiers.js');
-assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>id!=='brown').sort());
+assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>!['brown','tan'].includes(id)).sort());
 for(const [id,t]of Object.entries(TIERS)){assert(/^[SABCD]$/.test(t.overall+'')&&/^[SABCD]$/.test(t.team)&&/^[SABCD]$/.test(t.duel),id);assert.match(t.modes,new RegExp(`^[SABCD]{${TIER_MODES.length}}$`));assert(t.best.length>=1&&t.best.length<=3&&t.best.every(m=>TIER_MODES.some(([id])=>id===m)),id+' best');for(const k of ['gadget','ultimate','mode'])assert([1,2,3].includes(t[k]),id+' '+k);}
 // Official gadgets and abilities all have English text, before and after each segment's balance change.
 {

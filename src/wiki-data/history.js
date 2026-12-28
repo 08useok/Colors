@@ -35,6 +35,7 @@ export const HISTORY = [
     { date: '2026.12.29', from: '2026-12-29T00:00:00+09:00', title: ['정식 시즌 1-2 · 챔피언의 링', "Official Season 1-2 · Champion's Ring"], text: ['근접 탱커 마룬이 합류했습니다.', 'The melee tank Maroon joined.'], chars: ['maroon'], major: true },
     { date: '2027.01.31', from: '2027-01-31T00:00:00+09:00', title: ['정식 시즌 1-3', 'Official Season 1-3'], text: ['시즌 1의 세 번째 구간이 시작됐습니다.', 'The third segment of Season 1 began.'], major: true },
     { date: '2027.02.02', from: '2027-02-02T00:00:00+09:00', title: ['브라운 출시', 'Brown joins'], text: ['톱니를 튕기고 회복 장치를 세우는 캐릭터입니다.', 'A fighter who bounces gears and sets up a healing station.'], chars: ['brown'] },
+    { date: '2027.02.23', from: '2027-02-23T00:00:00+09:00', title: ['탄 출시', 'Tan joins'], text: ['권총부터 미니건까지 총 다섯 자루를 바꿔 쓰는 캐릭터입니다.', 'A fighter who upgrades through five guns, from pistol to minigun.'], chars: ['tan'] },
   ] },
 ];
 export const historyVisible = (now = Date.now()) => HISTORY

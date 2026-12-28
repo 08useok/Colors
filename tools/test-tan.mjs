@@ -78,6 +78,14 @@ const make = (options = {}) => {
   const { world, still, run } = make(), a = still('tan', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 });
   world.gadget(a); a.charge = 2; assert(world.cast(a, foe)); run(1); assert.equal(a.gunStage, 1); assert.equal(a.d.gunName, '산탄총'); assert.equal(a.ammo, SMG.maxAmmo); run(2.1); assert.equal(a.d.gunName, '기관단총');
 }
+{ // Ranked guest: the copy takes the host's gun, keeps one just changed here for a second, and is left alone once fallen.
+  const { viewSnapshot } = await import('../src/official/ranked-net.js');
+  assert.deepEqual(viewSnapshot({ t: 0, f: [], gn: [[3, 2]] }, true).guns, [{ seat: 3, stage: 2 }]);
+  const { world, still, run } = make(), a = still('tan', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 });
+  world.syncGun(a, 3); assert.equal(a.d.gunName, RIFLE.name); assert.equal(a.ammo, RIFLE.maxAmmo); a.ammo = 1; world.syncGun(a, 3); assert.equal(a.ammo, 1, 'same gun: ammo untouched');
+  a.charge = 2; assert(world.cast(a, foe)); run(.1); assert.equal(a.gunStage, 4); world.syncGun(a, 3); assert.equal(a.gunStage, 4, 'kept right after the ultimate');
+  run(1.1); world.syncGun(a, 3); assert.equal(a.gunStage, 3); a.hp = 0; world.syncGun(a, 0); assert.equal(a.gunStage, 3);
+}
 assert.equal(attackGuide('tan', { ...TAN, ...SHOTGUN })[0].type, 'fan'); assert.equal(attackGuide('tan', TAN)[0].range, PISTOL.attackRange);
 { // Each gun has a model with a grip and a muzzle, light enough to need no copy in assets/3d-lite; the minigun has a rotor.
   const source = fs.readFileSync(new URL('../src/visuals/tan-guns.js', import.meta.url), 'utf8');

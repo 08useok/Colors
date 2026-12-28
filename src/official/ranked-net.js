@@ -17,7 +17,7 @@ export function rankedServerUrl(loc = globalThis.location) {
 // ── Snapshot (host frame) → what one player sees ──────────────────────────
 // Snapshot: { t, f: [[seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge]], g: [[x, z]],
 //   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
-//   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
+//   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); gn?: [[seat, stage]]: each Tan's gun (0 pistol … 4 minigun); bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
 const r2 = v => Math.round(v * 100) / 100;
 export function packFighter({ seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge }) {
   return [seat, r2(x), r2(z), r2(angle), Math.round(hp), Math.round(maxHp), dead ? 1 : 0, life | 0, gems | 0, r2(charge || 0), r2(transformCharge || 0)];
@@ -34,6 +34,7 @@ export function viewSnapshot(snap, flipped) {
     gems: (snap.g || []).map(([x, z]) => point(x, z)),
   };
   if (snap.st) out.stations = snap.st.map(([seat, x, z, hp, maxHp]) => ({ seat, ...point(x, z), hp, maxHp }));
+  if (snap.gn) out.guns = snap.gn.map(([seat, stage]) => ({ seat, stage }));
   if (snap.bw) out.brokenWalls = snap.bw.map(([x, z]) => point(x, z));
   if (snap.gem) out.gem = { escape: viewScore({ a: snap.gem.ea, b: snap.gem.eb }, flipped), spawned: snap.gem.sp, nextIn: snap.gem.nx };
   if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner]) => ({ ...point(x, z), owner: viewTeam(owner, flipped) })) };

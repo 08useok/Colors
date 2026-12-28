@@ -51,20 +51,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=185";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=186";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=104";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=20";
-import { createOfficialUi } from "./official/official-ui.js?v=25";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=21";
+import { createOfficialUi } from "./official/official-ui.js?v=26";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=9";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=8";
+import { createLobbyPlay } from "./official/lobby-play.js?v=10";
+import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=10";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -76,9 +76,9 @@ import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=7';
 import { BROWN, BROWN_MODEL } from './config/brown.js?v=7';
 import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?v=1';
-import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=5';
+import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=6';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
-import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=10';
+import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_STAND_IN } from './config/hacienda.js?v=2';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
@@ -121,9 +121,9 @@ const MAROON_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacter
 const BROWN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("brown"));
 // Ranked shares one server between the test page and the public page, so a character the public page does not have yet
 // cannot be picked there. A local server (localhost) has no public players, so it is allowed for testing.
-const rankedLocked = id => !newCharacterReleased(id) && !(id !== "tan" && ["localhost", "127.0.0.1"].includes(location.hostname));
-// Tan (정식 시즌 1-3, 2027-02-23): combat prototype, test page only.
-const TAN_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+const rankedLocked = id => !newCharacterReleased(id) && !["localhost", "127.0.0.1"].includes(location.hostname);
+// Tan (정식 시즌 1-3): same rule as Brown, from 2027-02-23 00:00 KST.
+const TAN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("tan"));
 // Hacienda (정식 시즌 1-3, 2027-02-23): combat prototype with a stand-in model, test page only.
 const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
@@ -795,10 +795,10 @@ function loadBetaState() {
     // 브라운: 마룬과 같은 규칙. 공개판은 2027-02-02부터 900크레딧.
     if (IS_OFFICIAL_TEST || (BROWN_AVAILABLE && state.official.charactersBought.includes('brown'))) { if (!state.ownedCharacters.includes('brown')) state.ownedCharacters.push('brown'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'brown');
-    // 탄: 출시 전이라 테스트판에서만 무료로 쓴다. 저장 키가 같은 공개판에서는 뺀다.
-    if (TAN_AVAILABLE) { if (!state.ownedCharacters.includes('tan')) state.ownedCharacters.push('tan'); }
+    // 탄: 마룬과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
+    if (IS_OFFICIAL_TEST || (TAN_AVAILABLE && state.official.charactersBought.includes('tan'))) { if (!state.ownedCharacters.includes('tan')) state.ownedCharacters.push('tan'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'tan');
-    // 하시엔다: 탄과 같은 규칙.
+    // 하시엔다: 출시 전이라 테스트판에서만 무료로 쓴다. 저장 키가 같은 공개판에서는 뺀다.
     if (HACIENDA_AVAILABLE) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
     if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
@@ -1041,6 +1041,8 @@ function rankedHostSnapshot() {
   if (maroonBrokenWalls.length) snap.bw = maroonBrokenWalls.map(w => [Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100]);
   // Always sent, so guests also learn that a station is gone.
   snap.st = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].flatMap(([seat, actor]) => { const s = seat != null && actor?.id === 'brown' && beta6Combat?.stationOf(actor); return s ? [packStation(seat, s)] : []; });
+  const tans = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].filter(([seat, actor]) => seat != null && actor?.id === 'tan');
+  if (tans.length) snap.gn = tans.map(([seat, actor]) => [seat, actor.gunStage]);
   if (goldRushState.hotZone && hotZoneState) snap.hot = { s: [hotZoneState.score.a, hotZoneState.score.b], z: hotZoneState.zones.map(z => [z.x, z.z, z.owner]) };
   else if (goldRushState.mode === 'gemGrab') snap.gem = { ea: since(gemGrabState.escapeA), eb: since(gemGrabState.escapeB), sp: gemGrabState.spawnedGems, nx: gemGrabState.nextGemAt - now };
   if (goldRushState.mode === 'knockout' && knockoutMatch) { const k = knockoutMatch; snap.ko = { r: k.round, p: k.phase, w: [k.wins.a, k.wins.b], u: k.until - now, s: now - k.startedAt, lw: k.lastWinner, lr: k.lastReason ?? null, win: k.winner }; }
@@ -1077,6 +1079,10 @@ function rankedApplySnapshot(view) {
   if (view.stations && beta6Combat) {
     for (const [seat, actor] of [[rankedMatch.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])])
       if (actor?.id === 'brown') beta6Combat.syncStation(actor, view.stations.find(s => s.seat === seat) ?? null);
+  }
+  for (const { seat, stage } of view.guns ?? []) {
+    const actor = seat === rankedMatch.mySeat ? beta6PlayerActor : rankedBot(seat)?.combatActor;
+    if (actor?.id === 'tan') beta6Combat?.syncGun(actor, stage);
   }
   if (view.brokenWalls) applyRankedBrokenWalls(view.brokenWalls);
   rankedReconcileGuestWalls(view.brokenWalls ?? []);
@@ -8818,7 +8824,7 @@ function haciendaExpanded() {
   return actor?.id === "hacienda" && !goldRushState.dead && world.time < (actor.expandUntil ?? 0);
 }
 
-// Tan (test page): his current gun lives on the engine fighter.
+// Tan: his current gun lives on the engine fighter.
 function tanActor() {
   if (betaState.selectedCharacter !== "tan") return null;
   const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;

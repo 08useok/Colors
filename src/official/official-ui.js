@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas and factory events. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=20';
+import * as P from './progression.js?v=21';
 import * as X from './christmas-event.js?v=1';
 import * as F from './factory-event.js?v=1';
 import { modeOpen } from '../config/mode-rotation.js?v=1';
@@ -15,7 +15,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   const official = () => state.official;
   // Korean display names for the official screens (several characters still carry English names in CHARACTERS).
   const KO_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
-    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬', brown: '브라운' };
+    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬', brown: '브라운', tan: '탄' };
   const name = id => KO_NAMES[id] ?? characters.find(c => c.id === id)?.name ?? id;
   let current = null, rankedPick = null;
   const rerender = () => { onChange(); current?.(); };
