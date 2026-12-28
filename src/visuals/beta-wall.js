@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelUrl } from './model-quality.js?v=5';
+import { createModelLoader } from './model-cache.js?v=1';
+import { modelUrl } from './model-quality.js?v=6';
 
 const assetUrl = new URL('../../assets/3d/environment/beta-wall/wall.glb?v=1', import.meta.url);
 let templatePromise;
 
 function loadWall() {
-  return templatePromise ??= new GLTFLoader().loadAsync(modelUrl(assetUrl.href)).then(({ scene }) => {
+  return templatePromise ??= createModelLoader().loadAsync(modelUrl(assetUrl.href)).then(({ scene }) => {
     scene.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(scene);
     const size = bounds.getSize(new THREE.Vector3());

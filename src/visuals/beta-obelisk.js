@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelUrl } from './model-quality.js?v=5';
+import { createModelLoader } from './model-cache.js?v=1';
+import { modelUrl } from './model-quality.js?v=6';
 
 let obeliskPromise;
 function loadObelisk() {
-  return obeliskPromise ??= new GLTFLoader().loadAsync(
+  return obeliskPromise ??= createModelLoader().loadAsync(
     modelUrl(new URL('../../assets/3d/environment/beta-obelisk/obelisk.glb?v=1', import.meta.url).href),
   ).then(({ scene }) => {
     scene.updateMatrixWorld(true);

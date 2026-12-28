@@ -1,7 +1,8 @@
-// 면을 줄인 모델을 만든다. 원본(assets/3d)은 그대로 둔다.
+// 게임이 받는 모델을 만든다. 원본(assets/3d)은 그대로 둔다.
+// 모두 압축한다: 그림은 WebP, 메시와 동작은 meshopt. 걷기 파일 3개(출발·반복·정지)는 동작만 다르므로 walk.glb 하나로 합친다.
 //   낮음·모바일용: assets/3d-lite, 목록은 src/config/lite-models.js
-//   중간·높음용(면이 5만 개가 넘는 모델만): assets/3d-opt, 목록은 src/config/optimized-models.js
-//     면은 Blender의 Decimate로 줄인다(tools/decimate-models.py). Blender 위치가 다르면 BLENDER=<blender.exe>로 알려 준다.
+//   중간·높음용: assets/3d-opt, 목록은 src/config/optimized-models.js
+//     면이 5만 개가 넘는 모델(HEAVY)만 면을 줄이고 나머지는 원본 면을 그대로 둔다. 면은 Blender의 Decimate로 줄인다(tools/decimate-models.py). Blender 위치가 다르면 BLENDER=<blender.exe>로 알려 준다.
 //   node tools/build-lite-models.mjs            바뀐 원본만 다시 만든다
 //   node tools/build-lite-models.mjs --check    원본이 바뀌었는데 다시 만들지 않은 모델이 있으면 실패한다
 // FBX 원본은 먼저 GLB로 바꿔 둔다: 정적 서버로 tools/lite-fbx-export.html을 열고 exportFbx(주소)의 결과를
@@ -52,28 +53,62 @@ const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry origina
 const SPLIT_TEXTURE = /^(mint\/|ivory\/skins\/skeleton\/|lavender\/skins\/ghost-bride\/)/;
 const PROFILES = [
   { dir: 'assets/3d-lite', list: 'src/config/lite-models.js', name: 'LITE_MODELS', sources: SOURCES, triangles: f => TRIANGLES[f] ?? 10000, texture: 512, quality: 82, error: .05 },
-  { dir: 'assets/3d-opt', list: 'src/config/optimized-models.js', name: 'OPTIMIZED_MODELS', sources: HEAVY, triangles: f => KEEP[f] ? 34000 : 30000, texture: 2048, quality: 90, error: .02, blender: f => !SPLIT_TEXTURE.test(f) },
+  { dir: 'assets/3d-opt', list: 'src/config/optimized-models.js', name: 'OPTIMIZED_MODELS', sources: SOURCES, triangles: f => !HEAVY.includes(f) ? Infinity : KEEP[f] ? 34000 : 30000, texture: 2048, quality: 90, error: .02, blender: f => HEAVY.includes(f) && !SPLIT_TEXTURE.test(f) },
 ];
-// The hash is also the ?v= players' browsers cache by: raise FBX_BUILD when the way FBX copies are made changes.
-const FBX_BUILD = '2';
-const hash = file => crypto.createHash('sha1').update(fs.readFileSync(file)).update(file.endsWith('.fbx') ? FBX_BUILD : '').digest('hex').slice(0, 8);
-const outName = f => f.replace(/\.fbx$/, '.glb');
+// walk-m1s (start), walk-m2l (loop) and walk-m3e (stop) hold the same mesh, textures and rig; only the clip differs.
+const WALK = /walk-(m1s|m2l|m3e)(?=\.(?:glb|fbx)$)/;
+const walkSet = f => ['m1s', 'm2l', 'm3e'].map(m => f.replace(WALK, `walk-${m}`));
+const merged = f => WALK.test(f) && walkSet(f).every(x => SOURCES.includes(x));
+// The hash is also the ?v= players' browsers cache by: raise BUILD when the way the copies are made changes.
+const BUILD = '3';
+const hash = f => { const h = crypto.createHash('sha1'); for (const x of merged(f) ? walkSet(f) : [f]) h.update(fs.readFileSync(path.join(SRC, x))); return h.update(BUILD).digest('hex').slice(0, 8); };
+const outName = f => (merged(f) ? f.replace(WALK, 'walk') : f).replace(/\.fbx$/, '.glb');
 for (const p of PROFILES) {
   p.out = path.join(root, p.dir); p.file = path.join(root, p.list);
   p.known = fs.existsSync(p.file) ? (await import(pathToFileURL(p.file)))[p.name] : {};
-  p.stale = p.sources.filter(f => p.known[f] !== hash(path.join(SRC, f)) || !fs.existsSync(path.join(p.out, outName(f))));
+  p.stale = p.sources.filter(f => p.known[f] !== hash(f) || !fs.existsSync(path.join(p.out, outName(f))));
 }
 
 if (process.argv.includes('--check')) {
   const stale = PROFILES.flatMap(p => p.stale.map(f => `${p.dir}: ${f}`));
   if (stale.length) { console.error(`FAIL 가벼운 모델을 다시 만들어야 합니다 (node tools/build-lite-models.mjs):\n  ${stale.join('\n  ')}`); process.exit(1); }
-  console.log(`PASS lite models: ${SOURCES.length} + ${HEAVY.length} files match their sources`);
+  console.log(`PASS lite models: ${SOURCES.length} files match their sources`);
 } else {
-  const { NodeIO } = await import('@gltf-transform/core'), { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+  const { NodeIO } = await import('@gltf-transform/core'), { ALL_EXTENSIONS, EXTMeshoptCompression } = await import('@gltf-transform/extensions');
   const F = await import('@gltf-transform/functions'), sharp = (await import('sharp')).default;
   const load = createRequire(process.env.MESHOPT_FROM ? path.join(process.env.MESHOPT_FROM, 'x.js') : import.meta.url);
-  const { MeshoptSimplifier } = load('meshoptimizer'); await MeshoptSimplifier.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const { MeshoptSimplifier, MeshoptEncoder } = load('meshoptimizer'); await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+  // Floats compress well once the digits nobody can see are zero: a grid of 1/16384 of the largest value.
+  const roundFloats = accessor => {
+    const a = accessor?.getArray(); if (!(a instanceof Float32Array)) return;
+    let max = 0; for (const v of a) max = Math.max(max, Math.abs(v)); if (!max) return;
+    const step = 2 ** (Math.ceil(Math.log2(max)) - 14); accessor.setArray(a.map(v => Math.round(v / step) * step));
+  };
+  const pack = async doc => {
+    for (const p of doc.getRoot().listMeshes().flatMap(m => m.listPrimitives())) roundFloats(p.getAttribute('POSITION'));
+    for (const a of doc.getRoot().listAnimations()) for (const s of a.listSamplers()) roundFloats(s.getOutput());
+    // Positions stay floats: quantized ones would move the scale into the bones the game poses.
+    await doc.transform(F.reorder({ encoder: MeshoptEncoder, target: 'size' }), F.quantize({ pattern: /^(NORMAL|TEXCOORD_\d|WEIGHTS_\d|JOINTS_\d)$/, patternTargets: /^$/, quantizeNormal: 10, quantizeTexcoord: 14, quantizeWeight: 8 }));
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  };
+  // Adds the loop and stop clips to the document of the start file. The three clips are named after their files.
+  const addWalkClips = async (doc, file) => {
+    const root = doc.getRoot(), buffer = root.listBuffers()[0], nodes = new Map(root.listNodes().map(n => [n.getName(), n]));
+    const rig = r => r.listSkins().map(s => s.listJoints().map(j => j.getName()).join()).join('|') + r.listMeshes().flatMap(m => m.listPrimitives()).map(p => p.getAttribute('POSITION').getCount()).join();
+    const own = rig(root), copy = a => doc.createAccessor().setType(a.getType()).setArray(a.getArray().slice()).setNormalized(a.getNormalized()).setBuffer(buffer);
+    root.listAnimations()[0].setName('walk-m1s');
+    for (const other of walkSet(file).slice(1)) {
+      const from = (await io.read(source(other))).getRoot(), clip = from.listAnimations()[0], anim = doc.createAnimation(WALK.exec(other)[0]);
+      if (rig(from) !== own) throw new Error(`${other}: 걷기 파일끼리 모델이 다릅니다`);
+      for (const c of clip.listChannels()) {
+        if (c.getTargetPath() === 'weights') continue;
+        const target = nodes.get(c.getTargetNode().getName()), s = c.getSampler(); if (!target) throw new Error(`${other}: 뼈가 없습니다`);
+        const sampler = doc.createAnimationSampler().setInput(copy(s.getInput())).setOutput(copy(s.getOutput())).setInterpolation(s.getInterpolation());
+        anim.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(target).setTargetPath(c.getTargetPath()).setSampler(sampler));
+      }
+    }
+  };
   const count = p => (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3;
   // The rigs carry one empty shape key (every offset and weight is 0). Without it the vertices weld and shrink.
   const dropEmptyTargets = doc => {
@@ -137,7 +172,7 @@ if (process.argv.includes('--check')) {
     let doc, prims, before;
     for (const keepNormals of [true, false]) {
       doc = await io.read(input); prims = () => doc.getRoot().listMeshes().flatMap(m => m.listPrimitives());
-      before = prims().reduce((n, p) => n + count(p), 0); dropEmptyTargets(doc);
+      before = prims().reduce((n, p) => n + count(p), 0); if (merged(file)) await addWalkClips(doc, file); dropEmptyTargets(doc);
       if (profile.blender?.(file)) await transplant(doc, path.join(profile.temp, file.replaceAll('/', '__') + '.glb'));
       if (!keepNormals) for (const p of prims()) { p.setAttribute('NORMAL', null); p.setAttribute('TANGENT', null); }
       const steps = [F.dedup({ propertyTypes: ['Accessor', 'Texture'] }), F.weld()];
@@ -150,14 +185,15 @@ if (process.argv.includes('--check')) {
     // Phong materials of the FBX sources: matte, and their emissive intensity of 0 has no GLB equivalent.
     // The exporter marks opaque FBX materials as see-through, which draws the far side over the near side.
     if (isFbx) for (const m of doc.getRoot().listMaterials()) m.setEmissiveFactor([0, 0, 0]).setMetallicFactor(0).setRoughnessFactor(1).setAlphaMode('OPAQUE');
-    const steps = [F.resample(), F.textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [profile.texture, profile.texture], quality: profile.quality }), F.prune({ keepLeaves: true, keepAttributes: true })];
-    await doc.transform(...steps);
+    const steps = [F.resample(), F.dedup({ propertyTypes: ['Accessor', 'Texture'] }), F.textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [profile.texture, profile.texture], quality: profile.quality }), F.prune({ keepLeaves: true, keepAttributes: true })];
+    await doc.transform(...steps); await pack(doc);
     fs.mkdirSync(path.dirname(out), { recursive: true }); await io.write(out, doc);
-    made[file] = hash(src);
+    for (const f of merged(file) ? walkSet(file) : [file]) made[f] = hash(f);
     const mb = f => (fs.statSync(f).size / 1048576).toFixed(2);
-    console.log(`${file}  ${Math.round(before)} → ${Math.round(prims().reduce((n, p) => n + count(p), 0))}  ${mb(src)} → ${mb(out)} MB`);
+    console.log(`${file}  ${Math.round(before)} → ${Math.round(prims().reduce((n, p) => n + count(p), 0))}  ${mb(src)}${merged(file) ? '×3' : ''} → ${mb(out)} MB`);
   };
   for (const p of PROFILES) {
+    p.stale = p.stale.filter(f => !merged(f) || /walk-m1s/.test(f));
     const made = { ...p.known };
     const decimate = p.blender ? p.stale.filter(p.blender) : [];
     if (decimate.length) {

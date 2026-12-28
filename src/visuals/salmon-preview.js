@@ -1,9 +1,10 @@
 import { createSalmonMotion } from './salmon-motion.js?v=1';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createModelCache } from './model-cache.js?v=1';
+import { modelUrl } from './model-quality.js?v=6';
 
 // Rigged idle preview only: Salmon has no playable combat implementation yet.
-export function createSalmonPreview(map, solids, manager, canvas) {
+export function createSalmonPreview(map, solids, canvas) {
   const root = new THREE.Group(); root.name = 'salmon-model-preview';
   root.position.set(-4, 1.5, -2); map.add(root);
   const pedestal = new THREE.Mesh(new THREE.BoxGeometry(3.4, .35, 2.4), new THREE.MeshStandardMaterial({ color: 0x48394f, roughness: .8 }));
@@ -21,7 +22,7 @@ export function createSalmonPreview(map, solids, manager, canvas) {
   sign.position.set(0, 3.9, 0); root.add(sign);
   caption('살몬 · 모델 준비 중'); canvas.dataset.salmonModel = 'loading';
   let motion = null;
-  const ready = new GLTFLoader(manager).loadAsync('./assets/3d/salmon/normal/salmon-preview.glb?v=4').then(({ scene: model, animations }) => {
+  const ready = createModelCache().loadAsync(modelUrl('./assets/3d/salmon/normal/salmon-preview.glb?v=4')).then(({ scene: model, animations }) => {
     // GLB already supplies Y-up coordinates and its original-color materials.
     const bounds = new THREE.Box3().setFromObject(model, true);
     const size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());

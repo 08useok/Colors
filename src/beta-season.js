@@ -14,7 +14,7 @@ import { RIG_ATTACK_PROFILES as LEGACY_ATTACK_PROFILES, applyRigAttackPose as ap
 import { BETA_ATTACK_PROFILES, applyBetaAttackPose, restoreBetaAttackPose } from "./visuals/beta-attack-motion.js?v=1";
 import { crystalWalkInPlace } from "./visuals/crystal-motion.js?v=1";
 import { betaShowdownProfile, safeShowdownSpawn } from "./config/beta-showdown.js?v=1";
-import { createSalmonPreview } from "./visuals/salmon-preview.js?v=4";
+import { createSalmonPreview } from "./visuals/salmon-preview.js?v=5";
 import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
@@ -51,7 +51,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=180";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=181";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -66,7 +66,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=8";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=8";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=9";
+import { createTransformModels } from "./visuals/transform-models.js?v=10";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=4";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
@@ -88,11 +88,12 @@ import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=7";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=9";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=8";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=10";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=7";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=5";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=8";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=6";
+import { createModelCache, createModelLoader } from "./visuals/model-cache.js?v=1";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
 
@@ -1411,7 +1412,7 @@ createBeta7AncientRuinDecor();
 // Official Season 1 is Christmas themed: trees, candy canes, presents and snow in the lobby spots.
 const seasonLobbyDecor = IS_OFFICIAL_SEASON ? (OFFICIAL_THEME_1_3 ? createFactoryLobby(scene, map) : OFFICIAL_THEME_1_2 ? createChampionRingLobby(scene, map) : createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_1_1, snowDensity: GRAPHICS_QUALITY[gameSettings.quality].snowDensity })) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
 const beta8LobbyRooms = IS_BETA8_TEST ? createBeta8LobbyRooms(map, solids) : null;
-const salmonPreview = IS_BETA8_TEST ? createSalmonPreview(map, solids, modelLoading.manager, canvas) : null;
+const salmonPreview = IS_BETA8_TEST ? createSalmonPreview(map, solids, canvas) : null;
 
 const iceCreamShowdownMap = new THREE.Group();
 iceCreamShowdownMap.visible = false;
@@ -1756,9 +1757,12 @@ crown.visible = false;
 player.add(crown);
 const skinAccessory = new THREE.Group();
 player.add(skinAccessory);
-const characterLoader = new GLTFLoader(modelLoading.manager);
-const transformModels = createTransformModels({ THREE, loader: new GLTFLoader(), clone: skeletonClone, enableCrimson: IS_OFFICIAL_TEST });
+const characterLoader = createModelCache(modelLoading.manager);
+const transformModels = createTransformModels({ THREE, loader: createModelLoader(), clone: skeletonClone, enableCrimson: IS_OFFICIAL_TEST });
 const staticCharacterLoader = lightFbxLoader(new FBXLoader(modelLoading.manager), characterLoader);
+// The character page loads its preview without the loading screen, so the model is already there when the player selects it.
+const previewCharacterLoader = createModelCache();
+const staticPreviewCharacterLoader = lightFbxLoader(new FBXLoader(), previewCharacterLoader);
 let activeCharacterModel = null;
 let activeCharacterMixer = null;
 let activeCharacterAction = null;
@@ -2268,6 +2272,8 @@ function tintStandIn(model, tint) {
 
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
+  // index.html and official.html start downloading this file on the next visit, before the scripts are ready.
+  try { localStorage.setItem(IS_OFFICIAL_TEST ? "colorsLastModelTest" : "colorsLastModel", skinSource.paths.stop.split("#")[0]); } catch { /* Storage may be unavailable. */ }
   if (skinSource.authoredSkin) {
     Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId, betaState.selectedSkins[characterId])]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
@@ -2575,33 +2581,7 @@ function setPlayerModel(characterId) {
     loadCharacterMotionSet(characterId, token);
     return;
   }
-  const modelPath = null;
-  body.visible = !modelPath;
-  visor.visible = !modelPath;
-  if (!modelPath) return;
-
-  characterLoader.load(modelPath, (gltf) => {
-    if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
-    const model = prepareCharacterScene(skeletonClone(gltf.scene), characterId);
-    player.add(model);
-    activeCharacterModel = model;
-    canvas.dataset.characterModel = characterId;
-    if (gltf.animations.length) {
-      activeCharacterMixer = new THREE.AnimationMixer(model);
-      activeCharacterAction = activeCharacterMixer.clipAction(gltf.animations[0]);
-      activeCharacterAction.setLoop(THREE.LoopRepeat, Infinity);
-      activeCharacterAction.play();
-      activeCharacterAction.paused = true;
-      activeCharacterAction.time = 0;
-      activeCharacterMixer.update(0);
-      activeCharacterWasMoving = false;
-    }
-  }, undefined, () => {
-    if (token !== characterLoadToken) return;
-    body.visible = true;
-    visor.visible = true;
-    showToast(`${characterId === "blue" ? "블루" : "핑크"} 모델을 불러오지 못했습니다.`);
-  });
+  body.visible = visor.visible = true;
 }
 
 function selectCharacter(id) {
@@ -3158,7 +3138,7 @@ function mountCharacterPose(characterId) {
   animate();
 
   const source = getCharacterMotionSource(characterId, skinId);
-  Promise.all([source.motionLoader.loadAsync(source.paths.stop), heldGunModels(characterId, skinId)]).then(([asset, guns]) => {
+  Promise.all([(source.usesFbxMotion ? staticPreviewCharacterLoader : previewCharacterLoader).loadAsync(source.paths.stop), heldGunModels(characterId, skinId)]).then(([asset, guns]) => {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
