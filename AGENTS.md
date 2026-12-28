@@ -43,7 +43,7 @@ The user deploys (`npm run deploy`) — just say when Worker code changed.
 - The working tree usually holds the user's uncommitted edits. Never commit
   them: build changes from `git show HEAD:path`, then stage with
   `git hash-object -w` + `git update-index --cacheinfo`.
-- Commit locally; push only when the user asks.
+- Commit locally; push only when the user asks. Git hooks (`post-commit` etc.) run `tools/sync-latest.mjs`, which moves `../Colors-head` (what the `.cmd` launchers open) to master.
 - Patch notes go in the same commit as the change:
   - Official: `src/config/beta9-patch-notes.js`.
   - Season 8 archive: `main-season8.html` patch entry +
