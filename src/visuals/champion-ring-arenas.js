@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RING_COLORS } from './champion-ring-lobby.js';
+import { recolorArena, showArenaDecor } from './arena-recolor.js?v=1';
 
 // 정식 시즌 1-2 「챔피언의 링」 match arenas: same maps, new look. Only colours change (floors, walls, bushes,
 // water) plus decor outside the playing field (ring posts, ropes, a warm spotlight). Map data, collision
@@ -23,48 +24,23 @@ const RECOLOR = new Map([
 const WALL_TINT = 0xd08a7c; // multiplies the stone wall texture → maroon brick
 const GOLD_WALL_TINT = 0xffd67a; // belt gold, for arenas whose floor is already red (keeps cover readable)
 
-// One themed copy per source material, shared the same way the source is.
-const themedCopies = { [WALL_TINT]: new WeakMap(), [GOLD_WALL_TINT]: new WeakMap() };
-
-function themedMaterial(material, wallTint = WALL_TINT) {
-  if (!material?.color || material.userData.ringThemed || material.isMeshBasicMaterial) return null;
-  const hex = material.color.getHex();
-  const target = material.map && hex === 0xffffff ? wallTint : RECOLOR.get(hex);
-  if (target == null) return null;
-  const copies = themedCopies[wallTint];
-  if (copies.has(material)) return copies.get(material);
-  const copy = material.clone();
-  copy.color.setHex(target); copy.userData = { ...material.userData, ringThemed: true };
-  copies.set(material, copy);
-  return copy;
-}
-
-// Recolour every mesh in an arena group (safe to call again: themed materials are skipped).
+// Recolour every mesh in an arena group (safe to call again).
 export function themeChampionRingArena(group, { goldWalls = false } = {}) {
-  const recolor = material => themedMaterial(material, goldWalls ? GOLD_WALL_TINT : WALL_TINT);
-  group.traverse(mesh => {
-    if (!(mesh.isMesh || mesh.isInstancedMesh) || mesh.userData.ringDecor) return;
-    // Wall models load later and replace this box: beta-wall.js asks for the themed material then.
-    if (mesh.userData.betaWall) mesh.userData.themeWallMaterial = recolor;
-    if (Array.isArray(mesh.material)) {
-      const next = mesh.material.map(m => recolor(m) ?? m);
-      if (next.some((m, i) => m !== mesh.material[i])) mesh.material = next;
-    } else {
-      const next = recolor(mesh.material);
-      if (next) mesh.material = next;
-    }
+  recolorArena(group, material => {
+    const hex = material.color.getHex();
+    return material.map && hex === 0xffffff ? (goldWalls ? GOLD_WALL_TINT : WALL_TINT) : RECOLOR.get(hex) ?? null;
   });
 }
 
 // Ring decor just outside the field: gold-capped maroon corner posts, three ropes a side and one warm spotlight.
 // halfWidth / halfDepth: the playing field; floorY: the floor top. Nothing here is a solid.
 export function addChampionRingDecor(group, { halfWidth, halfDepth, floorY = 0, margin = 1.6 }) {
-  if (group.userData.ringDecor) return group.userData.ringDecor;
-  const decor = new THREE.Group(); decor.name = 'champion-ring-arena-decor'; decor.userData.ringDecor = true;
+  return showArenaDecor(group, 'champion-ring-arena-decor', () => {
+  const decor = new THREE.Group();
   const standard = (color, metalness = .1, roughness = .6) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
   const post = standard(RING_COLORS.maroon), cap = standard(RING_COLORS.gold, .75, .3), rope = standard(RING_COLORS.rope, 0, .8), pad = standard(RING_COLORS.darkMaroon);
   const x = halfWidth + margin, z = halfDepth + margin, H = 2.6;
-  const add = (geometry, material, px, py, pz) => { const m = new THREE.Mesh(geometry, material); m.position.set(px, py, pz); m.userData.ringDecor = true; m.castShadow = false; decor.add(m); return m; };
+  const add = (geometry, material, px, py, pz) => { const m = new THREE.Mesh(geometry, material); m.position.set(px, py, pz); m.castShadow = false; decor.add(m); return m; };
   const postGeo = new THREE.CylinderGeometry(.28, .32, H, 12), capGeo = new THREE.SphereGeometry(.34, 12, 8), padGeo = new THREE.BoxGeometry(.7, .9, .7);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     add(postGeo, post, sx * x, floorY + H / 2, sz * z);
@@ -78,7 +54,7 @@ export function addChampionRingDecor(group, { halfWidth, halfDepth, floorY = 0, 
   }
   const spot = new THREE.SpotLight(0xffd9a0, 40, 0, Math.PI / 4, .6, 1.2);
   spot.position.set(0, floorY + 26, 0); spot.target.position.set(0, floorY, 0); spot.castShadow = false;
-  spot.userData.ringDecor = true; decor.add(spot, spot.target);
-  group.add(decor); group.userData.ringDecor = decor;
+  decor.add(spot, spot.target);
   return decor;
+  });
 }

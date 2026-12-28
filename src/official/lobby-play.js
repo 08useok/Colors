@@ -3,7 +3,7 @@
 // rotation clock so everyone plays the same map in the same 6-hour block. See specs/lobby-play-button.md.
 import { ROTATION, activeRotation, modeOpen, showdownPlusOpen, MODE_NAMES } from '../config/mode-rotation.js?v=1';
 import { EVENT_MAPS } from '../config/event-maps.js?v=5';
-import { DRAWN_EVENT_MAPS } from '../config/drawn-event-maps.js?v=1';
+import { DRAWN_EVENT_MAPS, drawnMapInSeason } from '../config/drawn-event-maps.js?v=2';
 import { PLAZA_LAYOUTS } from './plaza-maps.js?v=1';
 import * as P from './progression.js?v=19';
 
@@ -17,10 +17,11 @@ export const RANKED_SEASON_REWARDS = Object.freeze({ bronze: [1000, 200, 0], sil
 
 // Map numbers of each mode (the old 맵 유형 list): the three shared layouts plus the drawn maps made for that mode.
 // Showdown+ shares Showdown's drawn map, as the arena code does.
-export const ROTATION_MAPS = Object.freeze(Object.fromEntries(LOBBY_MODES.map(mode => {
+// Seasonal maps (정식 시즌 1-3 factory) are listed only on their dates.
+export function rotationMaps(mode, now = Date.now()) {
   const drawnMode = mode === 'showdownPlus' ? 'showdown' : mode;
-  return [mode, Object.freeze([0, 1, 2, ...DRAWN_EVENT_MAPS.filter(m => m.modes.includes(drawnMode)).map(m => m.index)])];
-})));
+  return [0, 1, 2, ...DRAWN_EVENT_MAPS.filter(m => m.modes.includes(drawnMode) && drawnMapInSeason(m, now)).map(m => m.index)];
+}
 export function mapName(mode, index) {
   const drawn = DRAWN_EVENT_MAPS.find(m => m.index === index && m.modes.includes(mode === 'showdownPlus' ? 'showdown' : mode));
   if (drawn) return drawn.label.split('·').pop().trim();
@@ -32,7 +33,7 @@ export function mapName(mode, index) {
 // through all their maps; Showdown and Showdown+ are open every block and step every block.
 export function rotationMap(mode, now = Date.now()) {
   const block = Math.floor(now / BLOCK), step = ['showdown', 'showdownPlus'].includes(mode) ? block : Math.floor(block / 2);
-  const maps = ROTATION_MAPS[mode], index = maps[step % maps.length];
+  const maps = rotationMaps(mode, now), index = maps[step % maps.length];
   return { index, name: mapName(mode, index) };
 }
 

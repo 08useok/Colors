@@ -1,17 +1,23 @@
 // Public lobby: rotation map rule, time labels, mode windows and the remembered mode (official/lobby-play.js).
 import assert from 'node:assert/strict';
-import { LOBBY_MODES, ROTATION_MAPS, rotationMap, mapName, modeWindow, timeLabel, pickMode } from '../src/official/lobby-play.js';
+import { LOBBY_MODES, rotationMaps, rotationMap, mapName, modeWindow, timeLabel, pickMode } from '../src/official/lobby-play.js';
 import { modeOpen, activeRotation } from '../src/config/mode-rotation.js';
 
 const kst = s => Date.parse(s + '+09:00'), BLOCK = 6 * 3600e3;
+const DEC = kst('2026-12-01T00:00:00'), LAST = kst('2027-01-30T23:59:59'), JAN31 = kst('2027-01-31T00:00:00'), MAR16 = kst('2027-03-16T00:00:00');
+// 정식 시즌 1-3 factory maps join the rotation on their dates only.
+for (const [mode, index, name] of [['knockout', 15, '컨테이너 하역장'], ['soccer', 16, '압착기 구장'], ['goldRush', 17, '용광로 작업장'], ['showdown', 18, '폐공장 단지'], ['showdownPlus', 18, '폐공장 단지']]) {
+  assert.deepEqual([LAST, JAN31, MAR16 - 1, MAR16].map(at => rotationMaps(mode, at).includes(index)), [false, true, true, false], mode);
+  assert.equal(mapName(mode, index), name);
+}
 assert.deepEqual(LOBBY_MODES.length, 8);
-assert.deepEqual(ROTATION_MAPS.gemGrab, [0, 1, 2, 4, 5]);
-assert.deepEqual(ROTATION_MAPS.hotZone, [0, 1, 2, 4, 5, 6, 7, 8]);
-assert.deepEqual(ROTATION_MAPS.knockout, [0, 1, 2]);
-assert.deepEqual(ROTATION_MAPS.chopWood, [0, 1, 2, 9, 10, 11]);
-assert.deepEqual(ROTATION_MAPS.showdown, [0, 1, 2, 14]);
-assert.deepEqual(ROTATION_MAPS.showdownPlus, [0, 1, 2, 14]);
-for (const mode of LOBBY_MODES) for (const i of ROTATION_MAPS[mode]) assert.ok(mapName(mode, i), `${mode} ${i} has a name`);
+assert.deepEqual(rotationMaps('gemGrab', DEC), [0, 1, 2, 4, 5]);
+assert.deepEqual(rotationMaps('hotZone', DEC), [0, 1, 2, 4, 5, 6, 7, 8]);
+assert.deepEqual(rotationMaps('knockout', DEC), [0, 1, 2]);
+assert.deepEqual(rotationMaps('chopWood', DEC), [0, 1, 2, 9, 10, 11]);
+assert.deepEqual(rotationMaps('showdown', DEC), [0, 1, 2, 14]);
+assert.deepEqual(rotationMaps('showdownPlus', DEC), [0, 1, 2, 14]);
+for (const mode of LOBBY_MODES) for (const i of rotationMaps(mode, DEC)) assert.ok(mapName(mode, i), `${mode} ${i} has a name`);
 assert.equal(mapName('gemGrab', 0), '크리스마스 광장');
 assert.equal(mapName('chopWood', 9), '갈래 오솔길');
 
@@ -28,8 +34,8 @@ for (const mode of LOBBY_MODES) {
     const i = rotationMap(mode, at).index;
     if (seen.at(-1) !== i) seen.push(i);
   }
-  assert.deepEqual([...new Set(seen)].sort((x, y) => x - y), [...ROTATION_MAPS[mode]].sort((x, y) => x - y), `${mode} goes through all its maps`);
-  const list = ROTATION_MAPS[mode], first = list.indexOf(seen[0]);
+  assert.deepEqual([...new Set(seen)].sort((x, y) => x - y), [...rotationMaps(mode, DEC)].sort((x, y) => x - y), `${mode} goes through all its maps`);
+  const list = rotationMaps(mode, DEC), first = list.indexOf(seen[0]);
   assert.deepEqual(seen.slice(0, list.length), list.map((_, j) => list[(first + j) % list.length]), `${mode} maps in order`);
 }
 

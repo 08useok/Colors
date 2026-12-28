@@ -3,10 +3,14 @@
 // Fields: team modes 40 x 60 (2-tile cells, 20 x 15 drawn), Chop Wood 30 x 60 (2-tile, 15 x 15),
 // Soccer 38 x 38 (2-tile, 19 x 9 + middle row), Gold Rush 40 x 40 (2-tile, 20 x 10), Showdown 100 x 100 (5-tile, 20 x 10).
 import { drawnMap, drawnTeamMap, mirrorDrawnRows } from './drawn-map.js';
+import { SEASON_1_3 } from '../official/season-theme.js?v=8';
 import { gemSpringsMap, GEM_SPRINGS_MAP_INDEX } from './beta-gem-springs-map.js';
 
 const team = (top, meta) => () => drawnTeamMap(mirrorDrawnRows(top), meta);
 const field = (top, meta, cell = 2, middle = null) => () => drawnMap(mirrorDrawnRows(top, middle), meta, cell);
+
+// 정식 시즌 1-3 factory maps: in the public rotation only during 1-3, always in the factory look (theme).
+const FACTORY = { theme: 'factory', from: SEASON_1_3.start, until: SEASON_1_3.end };
 
 export const DRAWN_EVENT_MAPS = Object.freeze([
   { index: GEM_SPRINGS_MAP_INDEX, modes: ['gemGrab', 'hotZone'], label: '젬 그랩 · 보석 샘터', build: gemSpringsMap },
@@ -167,11 +171,66 @@ export const DRAWN_EVENT_MAPS = Object.freeze([
     '                    ',
     '      #      #      ',
   ], { id: 'showdown-reed-marsh', name: '갈대 늪지', profile: 'marsh' }, 5) },
+  { index: 15, ...FACTORY, modes: ['knockout'], label: '녹아웃 · 컨테이너 하역장', build: team([
+    '                    ',
+    '       B  B  B      ',
+    '                    ',
+    '   ----      ----   ',
+    '                    ',
+    ' **     ##       ** ',
+    ' **     ##   |   ** ',
+    '             |      ',
+    '   ##        |      ',
+    '   ##   ---      ~~~',
+    '                 ~~~',
+    '       |    **      ',
+    ' ---   |    **  ##  ',
+    '       |        ##  ',
+    '                    ',
+  ], { id: 'knockout-container-yard', name: '컨테이너 하역장', profile: 'yard' }) },
+  { index: 16, ...FACTORY, modes: ['soccer'], label: '사커 킥 · 압착기 구장', build: field([
+    '                   ',
+    ' **             ** ',
+    ' **             ** ',
+    '                   ',
+    '   ---       ---   ',
+    '                   ',
+    '**     |   |     **',
+    '**  #  |   |  #  **',
+    '    #         #    ',
+  ], { id: 'soccer-press-works', name: '압착기 구장', profile: 'press' }, 2, ' *               * ') },
+  { index: 17, ...FACTORY, modes: ['goldRush'], label: '골드 러쉬 · 용광로 작업장', build: field([
+    '                    ',
+    '   |    ----    |   ',
+    '   |            |   ',
+    '      **    **      ',
+    ' ~~              ~~ ',
+    ' ~~  ##      ##  ~~ ',
+    '                    ',
+    '  #              #  ',
+    '  # |          | #  ',
+    '                    ',
+  ], { id: 'goldRush-furnace-floor', name: '용광로 작업장', profile: 'furnace' }) },
+  { index: 18, ...FACTORY, modes: ['showdown'], label: '쇼다운 · 폐공장 단지', build: field([
+    '                    ',
+    '  ##   ------   **  ',
+    '  #             **  ',
+    '      *    |        ',
+    '  |        |   ~~~  ',
+    '  | ~~         ~~~  ',
+    '    ~~    **     #  ',
+    '  **   --       ##  ',
+    '  **                ',
+    '      #      #      ',
+  ], { id: 'showdown-old-factory', name: '폐공장 단지', profile: 'factory' }, 5) },
 ]);
+
+// Seasonal maps leave the rotation outside their dates.
+export const drawnMapInSeason = (entry, now) => (entry.from == null || now >= entry.from) && (entry.until == null || now < entry.until);
 
 // The drawn map for this mode and list number, or null (then the mode keeps its usual layouts).
 export function drawnEventMap(mode, index) {
   const entry = DRAWN_EVENT_MAPS.find(e => e.index === index && e.modes.includes(mode));
   if (!entry) return null;
-  return { ...entry.build(), index: entry.index };
+  return { ...entry.build(), index: entry.index, theme: entry.theme };
 }

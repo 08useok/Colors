@@ -1,7 +1,7 @@
 // Drawn event maps (drawn-event-maps.js): every map is inside its field, 180° symmetric, keeps each mode's
 // spawns / objective areas clear, and every start can walk (bot navigation) to its objective.
 import assert from 'node:assert/strict';
-import { DRAWN_EVENT_MAPS, drawnEventMap } from '../src/config/drawn-event-maps.js';
+import { DRAWN_EVENT_MAPS, drawnEventMap, drawnMapInSeason } from '../src/config/drawn-event-maps.js';
 import { TEAM_ARENA, TEAM_ARENA_RESERVED } from '../src/config/beta9-team-arena.js';
 import { HOT_ZONE_LAYOUTS, createHotZone } from '../src/config/hot-zone.js';
 import { mapBlocked, navigateEventMap } from '../src/config/event-maps.js';
@@ -12,6 +12,7 @@ const ring = (radius, n = 9) => Array.from({ length: n }, (_, i) => ({ x: Math.s
 const teamSpawns = TEAM_ARENA_RESERVED.gemGrab.filter(([, z]) => z !== 0).map(([x, z]) => ({ x, z }));
 const FIELDS = {
   gemGrab: { half: [20, 30], spawns: teamSpawns, goals: () => [{ x: 0, z: 0 }], open: [{ x: 0, z: 0, r: 3 }] },
+  knockout: { half: [20, 30], spawns: TEAM_ARENA_RESERVED.knockout.filter(([, z]) => z !== 0).map(([x, z]) => ({ x, z })), goals: () => [{ x: 0, z: 0 }], open: [{ x: 0, z: 0, r: 1.5 }] },
   hotZone: { half: [20, 30], spawns: teamSpawns, goals: map => map.hotZones, open: [] },
   chopWood: { half: [15, 30], spawns: [-8, 0, 8].flatMap(x => [{ x, z: -28 }, { x, z: 28 }]),
     goals: () => [{ x: 0, z: 22 }, { x: 0, z: -22 }], open: [{ x: 0, z: -25, r: 4 }, { x: 0, z: 25, r: 4 }] },
@@ -67,4 +68,9 @@ for (const entry of DRAWN_EVENT_MAPS) {
 // Old list numbers keep their old meaning; a number from another mode falls back to the usual layouts.
 assert.equal(drawnEventMap('gemGrab', 3), null); assert.equal(drawnEventMap('knockout', 6), null); assert.equal(drawnEventMap('gemGrab', 9), null);
 assert.deepEqual(createHotZone(1).zones.map(({ x, z }) => [x, z]), HOT_ZONE_LAYOUTS[1].map(({ x, z }) => [x, z]), 'shared hot zone layouts unchanged');
+// 정식 시즌 1-3 factory maps: one each for four modes, listed 2027-01-31 – 03-15 KST only.
+const factory = DRAWN_EVENT_MAPS.filter(e => e.theme === 'factory'), at = iso => Date.parse(iso + '+09:00');
+assert.deepEqual(factory.map(e => [e.index, e.modes[0]]), [[15, 'knockout'], [16, 'soccer'], [17, 'goldRush'], [18, 'showdown']]);
+for (const e of factory) assert.deepEqual(['2027-01-30T23:59:59', '2027-01-31T00:00:00', '2027-03-15T23:59:59', '2027-03-16T00:00:00'].map(t => drawnMapInSeason(e, at(t))), [false, true, true, false]);
+assert(DRAWN_EVENT_MAPS.filter(e => !e.theme).every(e => drawnMapInSeason(e, 0)));
 console.log(`PASS drawn event maps: ${DRAWN_EVENT_MAPS.length} maps (${DRAWN_EVENT_MAPS.map(e => e.index).join(', ')}), fields/symmetry/spawns/objectives/paths ok.`);

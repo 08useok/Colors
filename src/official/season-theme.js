@@ -11,7 +11,7 @@ export const SEASON_1_2 = Object.freeze({
   name: '정식 시즌 1-2', start: Date.parse('2026-12-29T00:00:00+09:00'), end: Date.parse('2027-01-31T00:00:00+09:00'),
   character: '마룬',
 });
-// 정식 시즌 1-3 (1.31 00:00 – 3.16 00:00 KST, last day 3.15): only its balance is dated so far, the theme is not decided.
+// 정식 시즌 1-3 (1.31 00:00 – 3.16 00:00 KST, last day 3.15): factory arenas and maps (its lobby is not made yet).
 export const SEASON_1_3 = Object.freeze({
   name: '정식 시즌 1-3', start: Date.parse('2027-01-31T00:00:00+09:00'), end: Date.parse('2027-03-16T00:00:00+09:00'),
 });
@@ -22,6 +22,8 @@ export const season111Active = (now, { test = false } = {}) => (test || SEASON_1
 // 1-3 has no theme of its own yet: the ring look stays on after 1-2 ends (it used to fall back to the Christmas plaza
 // in late January). When a newer theme is added, end this one at that theme's start.
 export const season12Active = (now, { test = false } = {}) => (test || SEASON_1_2_PUBLIC) && now >= SEASON_1_2.start;
+// Factory arenas (visuals/factory-arenas.js): matches only, 1.31 – 3.15. The lobby keeps the ring until 1-3 has its own.
+export const season13ArenaActive = now => within(SEASON_1_3, now);
 // Segment shown in the lobby title while the ring theme is on: 1-2, then 1-3, then the season name.
 export const ringSegment = now => within(SEASON_1_2, now) ? { name: SEASON_1_2.name, label: 'SEASON 1-2', launch: SEASON_1_2.character }
   : within(SEASON_1_3, now) ? { name: SEASON_1_3.name, label: 'SEASON 1-3' } : { name: '정식 시즌 1', label: 'SEASON 1' };
