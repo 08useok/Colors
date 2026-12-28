@@ -51,7 +51,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=184";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=185";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=103";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -110,7 +110,7 @@ const OFFICIAL_THEME_NOW = themeNow({ test: IS_OFFICIAL_TEST, search: location.s
 const OFFICIAL_THEME_1_1_1 = IS_OFFICIAL_SEASON && season111Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_3 = IS_OFFICIAL_SEASON && season13Active(OFFICIAL_THEME_NOW);
-// 1-3 has its own lobby, Knockout, Showdown and Soccer Kick tracks; the other modes keep the 1-2 tracks.
+// 1-3 has its own lobby, Knockout, Showdown, Soccer Kick and Gold Rush tracks; the other modes keep the 1-2 tracks.
 const OFFICIAL_RING_MUSIC = OFFICIAL_THEME_1_2 || OFFICIAL_THEME_1_3;
 // Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
 const OFFICIAL_1_2_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || Date.now() >= SEASON_1_2.start);
@@ -232,6 +232,8 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   officialGemGrab: OFFICIAL_RING_MUSIC ? "official-center-court-rush" : "official-victory-under-snowfall",
   officialSoccer: OFFICIAL_THEME_1_3 ? "official-anvil-brass-blitz" : "official-championship-sleigh-ride",
   ...(OFFICIAL_RING_MUSIC ? { ringTempo: "official-ring-tempo" } : {}),
+  // 정식 시즌 1-3 골드 러쉬: 베타 시즌 2(골드 러쉬 테마) 로비 곡
+  ...(OFFICIAL_THEME_1_3 ? { factoryGoldRush: "unused/beta2-lobby-bgm" } : {}),
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
   track.loop = true;
@@ -10574,11 +10576,12 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   }
   resetAllUltimateCharges();
   // 경기 중에 다른 모드를 바로 시작해도 음악이 남지 않게 여기서 한 번에 고른다.
-  const useRingTempo = OFFICIAL_RING_MUSIC && (hotZone || ["chopWood", "goldRush"].includes(mode) || (mode === "soccer" && !OFFICIAL_THEME_1_3));
+  const useRingTempo = OFFICIAL_RING_MUSIC && (hotZone || mode === "chopWood" || (["soccer", "goldRush"].includes(mode) && !OFFICIAL_THEME_1_3));
   const officialTracks = {
     chopWood: beta8MatchBgm.officialChopWood,
     gemGrab: beta8MatchBgm.officialGemGrab,
     soccer: beta8MatchBgm.officialSoccer,
+    goldRush: beta8MatchBgm.factoryGoldRush,
   };
   const modeTrack = hotZone ? beta8MatchBgm.hotZone : IS_OFFICIAL_SEASON ? officialTracks[mode] : null;
   setBetaMatchMusic(

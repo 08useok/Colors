@@ -29,7 +29,8 @@
 | 녹아웃·쇼다운(쇼다운+ 포함) | `assets/official-iron-pendulum.mp3` |
 | 사커 킥 | `assets/official-anvil-brass-blitz.mp3` |
 | 젬 그랩 | `assets/official-center-court-rush.mp3` (1-2 재사용) |
-| 찹 우드·핫 존·골드 러쉬 | `assets/official-ring-tempo.mp3` (1-2 재사용) |
+| 골드 러쉬 | `assets/unused/beta2-lobby-bgm.mp3` (베타 시즌 2 로비 곡, 30초 반복. 폴더 이름과 달리 쓰는 파일이니 지우지 않는다) |
+| 찹 우드·핫 존 | `assets/official-ring-tempo.mp3` (1-2 재사용) |
 | 훈련장 | `assets/beta8-violet-courtyard-study.mp3` |
 
 ## 시즌별 로비 BGM 연결
