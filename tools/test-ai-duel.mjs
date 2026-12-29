@@ -26,6 +26,10 @@ const save = () => ({ coins: 0, credits: 0, ownedCharacters: ['red', 'green', 'g
 { // 대응법: 모든 캐릭터에 레드·그린 상대가 하나씩
   const ids = [...Object.keys(season9CycleConfig()), 'black', 'white'];
   assert.deepEqual(Object.keys(CHARACTER_TIPS).sort(), ids.sort()); assert.equal(STAGE_TIPS.length, AI_DUEL_STAGES.length);
-  for (const id of ids) for (const stage of AI_DUEL_STAGES) { const tips = aiDuelTips(id, stage); assert.equal(tips.length, 5); assert(tips.every(t => typeof t === 'string' && t.length > 10), id); }
+  for (const id of ids) for (const stage of AI_DUEL_STAGES) { const tips = aiDuelTips(id, stage); assert.equal(tips.length, 5); assert(tips.every(t => typeof t === 'string' && t.length > 10), id); assert.equal(CHARACTER_TIPS[id][stage.character], tips[0]); }
+}
+{ // 두뇌 파일을 부르는 곳의 버전이 모두 같아야 옛 두뇌가 남지 않는다.
+  const src = (await import('node:fs')).readFileSync(new URL('../src/beta-season.js', import.meta.url), 'utf8');
+  assert.equal(new Set(src.match(/learned-brains\.js\?v=\d+/g)).size, 1);
 }
 console.log('ai duel passed');

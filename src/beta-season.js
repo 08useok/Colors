@@ -1,6 +1,6 @@
 import { createLearnedPilot } from "./combat/learned-bot.js?v=1";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=2";
-import { aiDuelTips } from "./config/ai-duel-tips.js?v=1";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=3";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
 import { createBetaRecords } from './beta-records.js?v=8';
@@ -54,7 +54,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=196";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=197";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=109";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -10488,9 +10488,9 @@ function resetKnockoutRound() {
 function updateKnockoutHud() {
   if (!knockoutMatch) return;
   const m=knockoutMatch, aliveA=goldRushBots.filter(b=>b.team==="a"&&!b.dead).length+(goldRushState.dead?0:1),aliveB=goldRushBots.filter(b=>b.team==="b"&&!b.dead).length;
-  goldRushRivalsEl.textContent=`BLUE ${m.wins.a} : ${m.wins.b} RED · 생존 ${aliveA} : ${aliveB}`;
+  goldRushRivalsEl.textContent=aiDuel?`나 ${m.wins.a} : ${m.wins.b} AI`:`BLUE ${m.wins.a} : ${m.wins.b} RED · 생존 ${aliveA} : ${aliveB}`;
   goldRushTimerEl.textContent=m.phase==="fighting"?`${Math.ceil(Math.max(0,KNOCKOUT_RULES.roundSeconds-clock.elapsedTime+m.startedAt))}초`:`${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`;
-  goldRushStatusEl.textContent=m.phase==="countdown"?`${m.round}라운드 준비 · ${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`:m.phase==="intermission"?`${m.lastWinner===null?(m.lastReason==="timeout"?"시간 종료·무승부":"동시 전멸·무승부"):m.lastWinner==="a"?"BLUE 라운드 승리":"RED 라운드 승리"} · 다음 라운드 준비`:goldRushState.dead?"탈락 · 살아 있는 아군을 관전합니다":clock.elapsedTime-m.startedAt>=KNOCKOUT_RULES.poisonStarts?"독안개가 좁혀옵니다 · 중앙으로 이동하세요":"상대 팀을 모두 쓰러뜨리세요 · 라운드 중 부활 없음";
+  goldRushStatusEl.textContent=m.phase==="countdown"?`${m.round}라운드 준비 · ${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`:m.phase==="intermission"?`${m.lastWinner===null?(m.lastReason==="timeout"?"시간 종료·무승부":"동시 전멸·무승부"):m.lastWinner==="a"?(aiDuel?"라운드 승리":"BLUE 라운드 승리"):aiDuel?"AI 라운드 승리":"RED 라운드 승리"} · 다음 라운드 준비`:goldRushState.dead?"탈락 · 살아 있는 아군을 관전합니다":clock.elapsedTime-m.startedAt>=KNOCKOUT_RULES.poisonStarts?"독안개가 좁혀옵니다 · 중앙으로 이동하세요":"상대 팀을 모두 쓰러뜨리세요 · 라운드 중 부활 없음";
   Object.assign(canvas.dataset,{knockoutRound:String(m.round),knockoutPhase:m.phase,knockoutScore:`${m.wins.a}:${m.wins.b}`,knockoutAlive:`${aliveA}:${aliveB}`});
   updateGoldRushCombatHud();
 }
@@ -10536,7 +10536,7 @@ async function startAiDuel(stage) {
   if (!aiDuelOpen(betaState, stage)) { showToast("앞 단계를 먼저 이겨야 합니다."); return; }
   const info = AI_DUEL_STAGES[stage - 1];
   try {
-    const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=1");
+    const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=2");
     aiDuelNext = { ...info, id: info.character, brain: LEARNED_BRAINS[info.brain].w };
   } catch { showToast("AI를 불러오지 못했습니다. 다시 시도해 주세요."); return; }
   startGoldRush("knockout");
@@ -10545,7 +10545,7 @@ async function startAiDuel(stage) {
 const aiDuelTipsHtml = (stage, open = false) => `<details class="ai-duel-tips" style="text-align:left" ${open ? "open" : ""}><summary>대응하기 · ${aiDuelName(betaState.selectedCharacter)}</summary><ul>${aiDuelTips(betaState.selectedCharacter, stage).map(tip => `<li>${tip}</li>`).join("")}</ul></details>`;
 async function openAiDuel() {
   if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 열 수 없습니다."); return; }
-  const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=1");
+  const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=2");
   const cleared = betaState.official.aiDuel.cleared;
   modal.classList.remove("hidden"); modalTitle.textContent = "🤖 AI 대결";
   modalContent.innerHTML = `<section class="storybook-intro"><span>스스로 배운 AI와 1대1</span><h2>${cleared} / ${AI_DUEL_STAGES.length}단계 완료</h2><p>단계가 오를수록 더 강한 AI가 나와요. 벽 없는 링에서 2라운드를 먼저 이기면 승리예요. 가젯과 변신은 쓸 수 없고, 보상은 단계마다 처음 이겼을 때 한 번 받아요. 트로피와 기록은 바뀌지 않아요.</p></section>

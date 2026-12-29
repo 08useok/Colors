@@ -46,7 +46,7 @@ if (!isMainThread) {
   const config = definitions();
   parentPort.on('message', ({ id: job, jobs }) => parentPort.postMessage({ job, out: jobs.map(j => { let win = 0, gap = 0, fast = 0; for (const [foe, rival, seed] of j.games) { const r = match(config, j.id, foe, j.w, rival, seed); win += r.win; gap += r.gap; fast += r.win * (1 - r.time / 45); } return { win: win / j.games.length, gap: gap / j.games.length, fast: fast / j.games.length }; }) }));
 } else if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'export') {
-  const rows = ['red-1', 'green-1', 'red-2', 'green-2'].map(id => { const { played, w } = JSON.parse(fs.readFileSync(new URL(`./learned/${id}.json`, import.meta.url))); return `  '${id}': ${JSON.stringify({ played, w })},\n`; });
+  const rows = ['red-1', 'green-1', 'red-2', 'green-2', 'blue-2'].map(id => { const { played, w } = JSON.parse(fs.readFileSync(new URL(`./learned/${id}.json`, import.meta.url))); return `  '${id}': ${JSON.stringify({ played, w })},\n`; });
   fs.writeFileSync(new URL('../src/config/learned-brains.js', import.meta.url), `// 스스로 배운 봇의 두뇌. tools/learn-bot.mjs export가 만든다. 손으로 고치지 않는다.\nexport const LEARNED_BRAINS = {\n${rows.join('')}};\n`);
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , mode, ...rest] = process.argv, crew = Array.from({ length: 4 }, () => new Worker(fileURLToPath(import.meta.url), { workerData }));

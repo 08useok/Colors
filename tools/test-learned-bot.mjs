@@ -7,7 +7,7 @@ import { LEARNED_BRAINS } from '../src/config/learned-brains.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 import { atCharacterLevel } from './simulate-beta6-balance.mjs';
 const config = atCharacterLevel(season9CycleConfig(), 6);
-assert.deepEqual(Object.keys(LEARNED_BRAINS), ['red-1', 'green-1', 'red-2', 'green-2']);
+assert.deepEqual(Object.keys(LEARNED_BRAINS), ['red-1', 'green-1', 'red-2', 'green-2', 'blue-2']);
 for (const [name, brain] of Object.entries(LEARNED_BRAINS)) {
   assert.equal(brain.w.length, BRAIN_SIZE); assert(brain.w.every(Number.isFinite));
   assert.deepEqual(brain.w, JSON.parse(fs.readFileSync(new URL(`./learned/${name}.json`, import.meta.url))).w, `${name}: learned-brains.js is out of date`);
@@ -19,7 +19,7 @@ function duel(id, foe, fps, seed, still) {
   return b.hp <= 0 && a.hp > 0;
 }
 // 화면 속도(30·60·144fps)가 달라도 비슷하게 싸우고, 가만히 있는 상대는 확실히 쓰러뜨린다.
-for (const id of ['red', 'green']) {
+for (const id of ['red', 'green', 'blue']) {
   const wins = fps => Array.from({ length: 40 }, (_, i) => duel(id, 'red', fps, 100 + i)).filter(Boolean).length, rates = [30, 60, 144].map(wins);
   assert(Math.min(...rates) >= 20, `${id} ${rates}`);
   const still = ['cyan', 'lavender', 'gold', 'crimson'].map(foe => Array.from({ length: 10 }, (_, i) => duel(id, foe, 60, 300 + i, true)).filter(Boolean).length);

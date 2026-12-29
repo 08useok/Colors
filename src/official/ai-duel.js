@@ -6,7 +6,7 @@ export const AI_DUEL_STAGES = Object.freeze([
   { character: 'green', brain: 'green-1', health: 1, drops: 10 },
   { character: 'red', brain: 'red-2', health: 1, drops: 25 },
   { character: 'green', brain: 'green-2', health: 1, drops: 50 },
-  { character: 'green', brain: 'green-2', health: 1.5, drops: 0, top: 1 },
+  { character: 'blue', brain: 'blue-2', health: 1.5, drops: 0, top: 1 },
 ].map((stage, i) => Object.freeze({ stage: i + 1, top: 0, ...stage })));
 export const normalizeAiDuel = saved => ({ cleared: Math.min(AI_DUEL_STAGES.length, Math.max(0, Math.floor(Number(saved?.cleared)) || 0)) });
 export const aiDuelRewardText = s => s.top ? `최상위 등급 「${STAR_REWARD_TIERS.at(-1).name}」 별 보상 ${s.top}개` : `별 보상 ${s.drops}개`;
