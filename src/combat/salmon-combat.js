@@ -67,5 +67,5 @@ export function createSalmonCombat(h) {
     }
   }
   function remove(a){for(const list of [flights,floats])for(let i=list.length-1;i>=0;i--)if(list[i].owner===a)list.splice(i,1);}
-  return {flights,floats,devices,fire,cast,tick,moveBlocked,slots,remove,clear(){flights.length=floats.length=devices.length=0;}};
+  return {flights,floats,devices,cancelRide:a=>h.cancelRide?.(a),fire,cast,tick,moveBlocked,slots,remove,clear(){flights.length=floats.length=devices.length=0;}};
 }

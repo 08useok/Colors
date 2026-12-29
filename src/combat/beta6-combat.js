@@ -1,11 +1,11 @@
-import { createSalmonCombat } from "./salmon-combat.js?v=8";
+import { createSalmonCombat } from "./salmon-combat.js?v=9";
 import { hexCells, insideHex } from '../config/hacienda.js?v=4';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
 // Straight basic shots Ivory's 스푼 튕기기 can block (no arcs, waves, boomerangs or ultimate thorns).
-const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'tanBullet', 'gadgetCoin', 'gadgetReflect']);
+const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'tanBullet', 'pin', 'gadgetCoin', 'gadgetReflect']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const segmentDistance = (p, a, b) => {
@@ -153,7 +153,7 @@ export function createBeta6Combat(definitions, options = {}) {
   // Damage dealt by a gadget must pass award 0 to hit() so it never charges the ultimate or transform.
   function gadget(a, aim = {}) {
     const g = a.g;
-    if (!g || !alive(a) || a.isSalmonDevice || time < (a.gadgetReadyAt ?? 0) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne || a.leap || (a.dash && g.kind !== 'brake')) return false; // 급제동 can be armed mid-dash
+    if (!g || !alive(a) || a.isSalmonDevice || time < (a.gadgetReadyAt ?? 0) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne || a.leap || a.flight || a.pulling || (a.dash && g.kind !== 'brake')) return false; // 급제동 can be armed mid-dash
     if (g.kind === 'dash') {
       if (rooted(a)) return false;
       const yaw = aim.angle ?? a.angle, from = { x: a.x, z: a.z };
@@ -182,6 +182,17 @@ export function createBeta6Combat(definitions, options = {}) {
         target.lockUntil = Math.max(target.lockUntil, until); target.slowUntil = Math.max(target.slowUntil, until); target.slow = 1; control(target, a);
         emit('gadgetStun', { owner: a, target, until });
       }
+    } else if (g.kind === 'stab') {
+      // Beige 찌르기: the nearest enemy in a short strip ahead, `delay` s after the press. Free, and never charges the ultimate.
+      const yaw = aim.angle ?? a.angle; a.angle = yaw;
+      after(g.delay, a, () => {
+        if (time < a.lockUntil || time < a.frozenUntil || time < (a.malfunctionUntil ?? 0) || a.salmonAirborne) return;
+        const front = b => (b.x - a.x) * Math.cos(yaw) + (b.z - a.z) * Math.sin(yaw), side = b => Math.abs(-(b.x - a.x) * Math.sin(yaw) + (b.z - a.z) * Math.cos(yaw));
+        const target = actors.filter(b => alive(b) && enemies(a, b) && !splitImmune(b) && time >= b.invulnerableUntil && front(b) >= 0 && front(b) <= g.range + 1e-9 && side(b) <= g.width / 2 + .55 && pathClear(a, b))
+          .sort((b, c) => distance(a, b) - distance(a, c))[0];
+        if (target && hit(a, target, g.damage, false, 0) > 0) stun(target, g.stunDuration, a);
+        emit('gadgetStab', { owner: a, target: target ?? null, yaw, range: g.range });
+      });
     } else if (g.kind === 'empowerAttack') {
       a.empoweredAttack = g.effect;
       if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
@@ -224,6 +235,85 @@ export function createBeta6Combat(definitions, options = {}) {
     const marker = b.angelMarkOwner;
     b.angelMarkUntil = 0; b.angelMarkOwner = null;
     if (hit(by, b, b.hp, false, 0, false, true) > 0) emit('angelExecute', { owner: by, marker, target: b });
+  }
+  // Stops movement, attacks, ultimates and gadgets. Stuns never add up: the later end time counts.
+  function stun(b, duration, by) {
+    if (!alive(b) || b.isHealStation || b.isSalmonDevice || time < b.invulnerableUntil) return;
+    const until = time + duration;
+    b.lockUntil = Math.max(b.lockUntil, until); b.stunUntil = Math.max(b.stunUntil ?? 0, until);
+    if (b.dash) b.dash = null;
+    emit('stun', { owner: by, target: b, until: b.stunUntil });
+    control(b, by);
+  }
+  // Beige 실타래 포획: a.pulling and b.pull point at each other until the target arrives, is blocked, or either one falls.
+  const pullable = b => alive(b) && isFighter(b) && !b.d.boss && !b.salmonAirborne && !b.leap && !b.flight && !b.pull && !b.analysisOwner && !b.analysisTarget && time >= b.invulnerableUntil;
+  function startPull(a, b) {
+    if (a.pulling || !alive(a) || !pullable(b)) return;
+    if (b.pulling) endPull(b.pulling); // the caught Beige lets go of their own catch
+    b.dash = null; if (b.wave) { salmon.cancelRide(b); b.wave = false; }
+    b.pull = { by: a, until: time + a.u.pullLimit }; a.pulling = b;
+    if (time + .05 > b.lockUntil) b.lockUntil = b.pullLock = time + .05;
+    b.stunUntil = Math.max(b.stunUntil ?? 0, time + .05);
+    emit('pull', { owner: a, target: b });
+    control(b, a);
+  }
+  function endPull(b, arrived = false) {
+    const a = b.pull?.by; if (!a) return;
+    b.pull = null; if (a.pulling === b) a.pulling = null;
+    if (b.pullLock && b.lockUntil <= b.pullLock + 1e-9) b.lockUntil = time;
+    b.pullLock = 0; if (b.stunUntil <= time + .05 + 1e-9) b.stunUntil = time;
+    if (arrived) stun(b, a.u.stunDuration, a);
+    emit('pullEnd', { owner: a, target: b, arrived });
+  }
+  function updatePull(b, dt) {
+    const { by: a, until } = b.pull;
+    if (!alive(a) || !alive(b) || !actors.includes(a) || b.salmonAirborne || b.flight || time < b.invulnerableUntil) return endPull(b);
+    const gap = distance(a, b), left = gap - a.u.pullDistance;
+    if (left <= 1e-6 || time >= until) return endPull(b, true);
+    // Its own hold, renewed every tick, so a longer stun or malfunction the target already had is left alone.
+    if (time + .05 > b.lockUntil) b.lockUntil = b.pullLock = time + .05;
+    b.stunUntil = Math.max(b.stunUntil ?? 0, time + .05);
+    const step = Math.min(left, a.u.pullSpeed * dt), yaw = Math.atan2(a.z - b.z, a.x - b.x);
+    if (!travel(b, b.x + Math.cos(yaw) * step, b.z + Math.sin(yaw) * step) || step >= left) endPull(b, true);
+  }
+  // Cream 도망치기: moves over walls at a fixed speed, turning freely, and lands on the nearest open floor.
+  const openFloor = (x, z) => !blocked(x, z) && (options.walkable?.(x, z, .55) ?? true);
+  function startFlight(a, yaw) {
+    const until = time + a.u.duration;
+    a.flight = { startedAt: time, until, yaw, moved: 0 }; a.airborne = true;
+    a.invulnerableUntil = Math.max(a.invulnerableUntil, until); a.airInvulnerableUntil = until;
+    emit('flight', { owner: a, until });
+  }
+  function fleeYaw(a) {
+    const edge = options.bounds ?? 24, foes = actors.filter(b => alive(b) && enemies(a, b) && isFighter(b) && !hidden(b, a));
+    const left = Math.max(.1, a.flight ? a.flight.until - time : a.u.duration) * a.u.speed, s = options.suddenDeath;
+    const safe = s && time >= s.start - 2 ? s.startRadius + (s.endRadius - s.startRadius) * clamp((time - s.start) / Math.max(.001, s.end - s.start), 0, 1) - 1 : Infinity;
+    let best = a.angle + Math.PI, bestScore = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const yaw = i * Math.PI / 8, x = clamp(a.x + Math.cos(yaw) * left, -edge, edge), z = clamp(a.z + Math.sin(yaw) * left, -edge, edge);
+      const score = Math.min(20, ...foes.map(b => Math.hypot(x - b.x, z - b.z))) - Math.max(0, Math.hypot(x, z) - safe) * 3 - (openFloor(x, z) ? 0 : 2)
+        + (a.flight ? Math.cos(yaw - a.flight.yaw) * .5 : 0);
+      if (score > bestScore) { bestScore = score; best = yaw; }
+    }
+    return best;
+  }
+  function updateFlight(a, dt) {
+    const f = a.flight, edge = options.bounds ?? 24, px = a.x, pz = a.z;
+    if (a.automatic) f.yaw = fleeYaw(a);
+    const step = Math.min(a.u.speed * dt, Math.max(0, a.u.range - f.moved)); f.moved += step;
+    a.x = clamp(a.x + Math.cos(f.yaw) * step, -edge, edge); a.z = clamp(a.z + Math.sin(f.yaw) * step, -edge, edge); a.angle = f.yaw;
+    a.flightHeight = Math.sin(clamp((time - f.startedAt) / a.u.duration, 0, 1) * Math.PI) * a.u.height;
+    if (time + 1e-9 >= f.until) {
+      a.flight = null; a.airborne = false; a.flightHeight = 0;
+      if (a.invulnerableUntil <= f.until + 1e-9) a.invulnerableUntil = time;
+      const from = { x: a.x, z: a.z };
+      search: for (let r = 0; !openFloor(a.x, a.z) && r <= edge * 2; r += .25) for (let i = 0; i < 32; i++) {
+        const x = from.x + Math.cos(i * Math.PI / 16) * r, z = from.z + Math.sin(i * Math.PI / 16) * r;
+        if (Math.abs(x) <= edge && Math.abs(z) <= edge && openFloor(x, z)) { a.x = x; a.z = z; break search; }
+      }
+      emit('flightEnd', { owner: a });
+    }
+    a.vx = (a.x - px) / dt; a.vz = (a.z - pz) / dt;
   }
   const poisonImmune = b => time < (b.poisonImmuneUntil ?? 0);
   // Chartreuse CC round: one of every crowd control in the game, equal odds.
@@ -390,7 +480,7 @@ export function createBeta6Combat(definitions, options = {}) {
     }
   }
   function knock(a, yaw, amount, by, stopAtWalls = false) {
-    if (by && friendlyFire(by, a)) return;
+    if (a.flight || (by && friendlyFire(by, a))) return;
     control(a, by);
     const applied = amount * (1 - clamp(a.d.knockbackResistance ?? 0, 0, 1));
     const displace = stopAtWalls ? travel : move;
@@ -490,11 +580,11 @@ export function createBeta6Combat(definitions, options = {}) {
   function landingEvasion(a, speed) {
     if (!a.d.botAvoidLandingZones || time < a.lockUntil || time < a.frozenUntil) return null;
     const threats=[];
-    for(const p of projectiles) if(p.kind==='ivory' && alive(p.owner) && enemies(a,p.owner)) {
+    for(const p of projectiles) if((p.kind==='ivory'||p.kind==='creamBottle') && alive(p.owner) && enemies(a,p.owner)) {
       const remaining=Math.max(0,p.reach-p.traveled);
       const eta=Math.max(0,p.start-time)+remaining/p.speed;
       const center={x:p.x+Math.cos(p.yaw)*remaining,z:p.z+Math.sin(p.yaw)*remaining};
-      const radius=p.ultimate ? (p.owner.u?.zoneRadius ?? p.owner.d.iceCreamZoneRadius) : p.owner.d.iceCreamZoneRadius;
+      const radius=p.kind==='creamBottle' ? p.owner.d.creamRadius : p.ultimate ? (p.owner.u?.zoneRadius ?? p.owner.d.iceCreamZoneRadius) : p.owner.d.iceCreamZoneRadius;
       if(eta<=1.2 && distance(a,center)<radius+speed*eta+.5)
         threats.push({...center,radius,eta:Math.max(1/60,eta),key:p.key,ultimate:p.ultimate});
     }
@@ -647,9 +737,9 @@ export function createBeta6Combat(definitions, options = {}) {
     const homingTarget = a.autoFireAim ?? null; // Blue 오토 트래커: the auto shot homes on this enemy
     // Blue 오토 트래커 (12.17): auto shots spend no ammo (and charge no ultimate, see below).
     const freeShot = (!!homingTarget && !!a.g?.freeAmmo) || onTrial(a) || a.empoweredAttack === 'fence'; // 시험 사격 and 농장 울타리 spend no ammo
-    if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
+    if (a.ultimatePreparing || !alive(a) || (!freeShot && a.ammo <= 0) || time < a.next || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap || a.flight || a.pulling) return false;
     const d = a.d, id = a.id;
-    const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.gearSpeed ?? d.needleSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
+    const speed = id === 'purple' && a.index % 2 ? d.vialSpeed : (d.bulletSpeed ?? d.boomerangSpeed ?? d.bombSpeed ?? d.electricSpeed ?? d.gearSpeed ?? d.needleSpeed ?? d.throwSpeed ?? d.iceBulletSpeed ?? d.chartreuseSpeed ?? (id === 'azure' ? 10 : 20));
     const windupLead = a.automatic ? (d.attackWindup ?? 0) * (d.botAimWindupLeadFactor ?? 0) : 0;
     // Hexagons do not fly: only their burst delay is led.
     const lead = id === 'hacienda' ? d.hexDelay * (d.botAimLeadFactor ?? 1) : distance(a, target) / speed * (a.automatic ? d.botAimLeadFactor ?? .65 : .65) + windupLead;
@@ -673,7 +763,10 @@ export function createBeta6Combat(definitions, options = {}) {
     // Hexagons land at a chosen distance, so the attack event carries that point (ranked draws it on the other screens).
     const hexReach = id === 'hacienda' ? Math.min(d.attackRange, Math.hypot(target.x + target.vx * lead - a.x, target.z + target.vz * lead - a.z)) : 0;
     const hexPoint = id === 'hacienda' ? { x: a.x + Math.cos(yaw) * hexReach, z: a.z + Math.sin(yaw) * hexReach } : undefined;
-    emit('attack', { owner: a, target, kind: id, point: hexPoint });
+    // Cream's bottle lands at a chosen distance too.
+    const throwReach = id === 'cream' ? Math.min(d.attackRange, Math.hypot(target.x + target.vx * lead - a.x, target.z + target.vz * lead - a.z)) : 0;
+    const throwPoint = id === 'cream' ? { x: a.x + Math.cos(yaw) * throwReach, z: a.z + Math.sin(yaw) * throwReach } : undefined;
+    emit('attack', { owner: a, target, kind: id, point: hexPoint ?? throwPoint });
     const resolveAttack = () => {
     if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return;
     if(a.automatic&&d.botTrackTargetDuringWindup&&manualAngle==null&&alive(target)&&!hidden(target,a)){
@@ -683,6 +776,11 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
     if (id === 'tan') fireGun(a, yaw, d);
+    else if (id === 'beige') launch(d.bulletSpeed, d.attackRange, d.needleDamage, { kind: 'pin', radius: d.needleRadius });
+    else if (id === 'cream') {
+      const glass = a.empoweredAttack === 'brokenGlass'; if (glass) a.empoweredAttack = null;
+      launch(d.throwSpeed, throwReach, d.creamDamage, { kind: 'creamBottle', spawn: 0, glass });
+    }
     else if (id === 'hacienda') {
       const fence = a.empoweredAttack === 'fence';
       a.empoweredAttack = null;
@@ -793,7 +891,7 @@ export function createBeta6Combat(definitions, options = {}) {
         const telegraph=a.ultimateTelegraph;
         a.ultimatePreparing = false; a.ultimateTelegraph=null;
         if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || time < (a.airborneUntil ?? 0)) return;
-        if (a.id === 'crystal' && (!alive(target) || target.analysisOwner)) return;
+        if (a.id === 'crystal' && (!alive(target) || target.analysisOwner || target.flight)) return;
         if (telegraph) {
           const dx=target.x-telegraph.x,dz=target.z-telegraph.z;
           const front=dx*Math.cos(telegraph.yaw)+dz*Math.sin(telegraph.yaw),cross=-dx*Math.sin(telegraph.yaw)+dz*Math.cos(telegraph.yaw);
@@ -810,8 +908,8 @@ export function createBeta6Combat(definitions, options = {}) {
   function cast(a, target, aim = {}) {
     const u = a.u;
     if (a.id === 'salmon' && !a.isSalmonDevice) return salmon.cast(a, aim.point ?? target);
-    if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap) return false;
-    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black', 'maroon'].includes(a.id)) return false;
+    if (a.ultimatePreparing || !u || !alive(a) || a.charge < u.chargeRequired || ultimateFieldActive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.wave || a.dash || a.leap || a.flight || a.pulling) return false;
+    if (rooted(a) && ['blue', 'crystal', 'purple', 'azure', 'black', 'maroon', 'cream'].includes(a.id)) return false;
     if (a.id === 'maroon') {
       if (a.automatic && (!target || distance(a, target) > u.range + a.d.attackRange)) return false;
       const point = aim.point ?? target;
@@ -820,6 +918,18 @@ export function createBeta6Combat(definitions, options = {}) {
         a.guardUntil = time + u.duration;
         a.dash = { yaw: a.angle, until: a.guardUntil, startedAt: time, stage: 0, elapsed: 0, blocked: false };
       });
+    }
+    if (a.id === 'beige') {
+      const lead = a.automatic && target ? distance(a, target) / u.speed * .65 : 0;
+      const spot = a.automatic && target ? { x: target.x + target.vx * lead, z: target.z + target.vz * lead } : aim.point ?? target;
+      if (a.automatic && (!target || !isFighter(target) || hidden(target, a) || splitImmune(target) || distance(a, spot) > u.range - .5 || !pathClear(a, target))) return false;
+      a.angle = aim.angle ?? (spot ? Math.atan2(spot.z - a.z, spot.x - a.x) : a.angle);
+      return beginUltimate(a, target ?? a, () => shot(a, a.angle, u.speed, u.range, u.damage, { kind: 'yarn', ultimate: true, radius: u.radius, control: 'pull' }));
+    }
+    if (a.id === 'cream') {
+      if (a.automatic && (!target || distance(a, target) > range(target) + 2 || !(a.hp <= a.d.maxHealth * a.d.botFleeHealth || distance(a, target) <= a.d.botFleeRange))) return false;
+      const yaw = a.automatic ? null : aim.angle ?? a.angle;
+      return beginUltimate(a, target ?? a, () => { if (!rooted(a)) startFlight(a, yaw ?? fleeYaw(a)); });
     }
     if (a.id === 'tan') {
       const top = a.gunStage >= a.d.guns.length - 1;
@@ -892,12 +1002,12 @@ export function createBeta6Combat(definitions, options = {}) {
         if (Number.isFinite(u.width)) {
           // Main's aimed analysis binds the first enemy inside its visible beam.
           const front = b => (b.x-a.x)*Math.cos(yaw)+(b.z-a.z)*Math.sin(yaw);
-          target = actors.filter(b => alive(b) && enemies(a,b) && !hidden(b,a) && !b.analysisOwner
+          target = actors.filter(b => alive(b) && enemies(a,b) && !hidden(b,a) && !b.analysisOwner && !b.flight
             && front(b)>=0 && front(b)<=u.range
             && Math.abs(-(b.x-a.x)*Math.sin(yaw)+(b.z-a.z)*Math.cos(yaw))<=u.width/2)
             .sort((b,c)=>front(b)-front(c))[0];
           if (!target) return false;
-        } else if (dist > u.range || target.analysisOwner) return false;
+        } else if (dist > u.range || target.analysisOwner || target.flight) return false;
         if (a.automatic && !dashPathClear(a, target.x - Math.cos(yaw) * 1.1, target.z - Math.sin(yaw) * 1.1)) return false;
       }
       if (a.automatic && a.id === 'green' && a.ammo > 0 && a.hp > a.d.maxHealth * .4) return false;
@@ -1039,6 +1149,13 @@ export function createBeta6Combat(definitions, options = {}) {
       }
       emit('bottleImpact',{owner:a,x:p.x,z:p.z,radius:big?a.u.radius:d.bottleRadius});
     }
+    if (p.kind === 'creamBottle') {
+      // One charge per bottle however many enemies it splashes.
+      let award = 1;
+      for (const b of actors) if (canHit(a, b) && distance(p, b) <= d.creamRadius + 1e-9 && hit(a, b, p.damage, true, award) > 0 && isFighter(b) && !friendlyFire(a, b)) award = 0;
+      if (p.glass && a.g) { const token = new Map(); for (let i = 0; i < a.g.shards; i++) shot(a, p.yaw + i * Math.PI * 2 / a.g.shards, a.g.shardSpeed, a.g.shardRange, a.g.shardDamage, { x: p.x, z: p.z, origin: { x: p.x, z: p.z }, kind: 'glass', gadgetDamage: true, token }); }
+      emit('bottleImpact', { owner: a, x: p.x, z: p.z, radius: d.creamRadius });
+    }
     if (p.kind === 'vial') area(a, p, d.vialSplashRadius, p.damage, true);
     // The ultimate's zones may keep their own radius (u.zoneRadius) when the basic attack's zone changes.
     if (p.kind === 'ivory') { const zoneRadius = p.ultimate ? (a.u?.zoneRadius ?? d.iceCreamZoneRadius) : d.iceCreamZoneRadius; area(a, p, zoneRadius, p.damage, true, p.ultimate ? (a.u.rechargePerHit ?? 1) : 1, p.ultimate, p.impactHits ?? null); zones.push({ key: ++serial, x: p.x, z: p.z, owner: a, kind: 'ivory', ultimate: p.ultimate, radius: zoneRadius, until: time + d.iceCreamZoneDuration, next: time + d.iceCreamZoneTickInterval }); }
@@ -1070,6 +1187,7 @@ export function createBeta6Combat(definitions, options = {}) {
     for (const a of actors) if (a.split) settleSplit(a);
     for (const a of actors) if (a.encoreReviveAt && time >= a.encoreReviveAt) { const owner = a.encoreReviveOwner; a.encoreReviveAt = 0; a.encoreReviveOwner = null; if (!alive(a)) revive(a, owner); }
     salmon.tick();
+    for (const b of actors) if (b.pull) updatePull(b, dt);
     for (const a of actors) {
       if (a.isHealStation) { updateStation(a); continue; }
       // 시전자가 쓰러져도 대상이 영원히 묶이지 않도록 죽음 검사보다 먼저 푼다
@@ -1111,6 +1229,7 @@ export function createBeta6Combat(definitions, options = {}) {
           if (!alive(a)) continue;
         }
       }
+      if (a.flight) { updateFlight(a, dt); continue; }
       if (a.leap) {
         const leap = a.leap;
         const previousX = a.x, previousZ = a.z;
@@ -1152,6 +1271,7 @@ export function createBeta6Combat(definitions, options = {}) {
           if (low && gap < reach + 1) gadget(a, { angle: Math.atan2(a.z - target.z, a.x - target.x) });
           else if (!low && gap > reach + 1 && gap < reach + a.g.distance + 1) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
+        else if (a.g.kind === 'stab' && gap <= a.g.range && !target.pull && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'empowerAttack' && gap <= Math.min(reach, a.d.guns?.[a.gunStage + 1]?.attackRange ?? reach) && !a.empoweredAttack
           && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)) gadget(a);
         else if (a.g.kind === 'empowerUltimate' && a.u && ((a.charge >= a.u.chargeRequired && !a.empoweredUltimate)
@@ -1169,7 +1289,7 @@ export function createBeta6Combat(definitions, options = {}) {
       }
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
       if (a.automatic && target) cast(a, target);
-      if (a.leap) continue;
+      if (a.leap || a.flight) continue;
       if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && (onTrial(a) || time >= a.next + (a.d.reloadDelay ?? 0))) { const need = a.d.reloadDuration; a.reload += dt; if (a.reload >= need) { a.ammo++; a.reload -= need; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;
       if (!a.automatic) continue;
@@ -1236,7 +1356,7 @@ export function createBeta6Combat(definitions, options = {}) {
       // strafing around it made idle Gem Grab bots circle on the spot.
       const strafe = destination !== target && dist < 1 ? 0 : Math.sin(time * 2.4 + a.phase) * .4;
       const dodging = time < a.dodgeUntil;
-      let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil ? 0 : 1) * gunSpeed(a);
+      let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil || time < (a.stunUntil ?? 0) ? 0 : 1) * gunSpeed(a);
       const landingSpeed=speed*(a.d.botLandingDodgeSpeedMultiplier??1);
       const landing=landingEvasion(a,landingSpeed);
       const evasion=landing??burstEvasion(a,speed)??(dodging?null:ultimateEvasion(a)??splitEvasion(a,speed,destination));
@@ -1290,7 +1410,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.returning) p.yaw = Math.atan2(a.z - p.z, a.x - p.x);
       const before = { x: p.x, z: p.z }, advance = Math.min(p.speed * dt, p.returning ? Infinity : Math.max(0, p.reach - p.traveled));
       p.x += Math.cos(p.yaw) * advance; p.z += Math.sin(p.yaw) * advance; p.traveled += advance;
-      const air = ['ivory', 'vial', 'whiteBottle'].includes(p.kind);
+      const air = ['ivory', 'vial', 'whiteBottle', 'creamBottle'].includes(p.kind);
       let ended = !p.returning && p.traveled >= p.reach;
       // Azure's Big Wave has an arena-wide reach; it ends once it leaves the arena.
       if (p.kind === 'wave' && p.ultimate && Math.max(Math.abs(p.x), Math.abs(p.z)) > (options.bounds ?? 24) + 1) ended = true;
@@ -1327,6 +1447,7 @@ export function createBeta6Combat(definitions, options = {}) {
           shot(b, Math.atan2(a.z - b.z, a.x - b.x), b.g.speed, b.g.range, b.g.damage, { kind: 'gadgetReflect', gadgetDamage: true, spawn: 0 });
           emit('gadgetParry', { owner: b, target: a }); p.parried = true; ended = true; break;
         }
+        if (p.kind === 'glass') { const count = p.token.get(b.key) ?? 0; if (count >= a.g.shardHitLimit) continue; p.token.set(b.key, count + 1); }
         p.hits.add(b.key);
         // Plague executes; with chartreusePlagueExecuteRatio < 1 it only executes at or below that health share.
         const executes = p.kind === 'plague' && ((d.chartreusePlagueExecuteRatio ?? 1) >= 1 || b.hp <= b.d.maxHealth * d.chartreusePlagueExecuteRatio);
@@ -1376,6 +1497,7 @@ export function createBeta6Combat(definitions, options = {}) {
         if (dealt > 0) {
           p.burstChargeHits?.add(b.key);
           b.lastDamageKind = p.kind;
+          if (p.kind === 'yarn') startPull(a, b);
           if ((p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) && !poisonImmune(b)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1;
             // Purple 독 농축 (12.17): the boosted poison ticks ×poisonMultiplier until it would have run out; a plain needle
             // refreshing it does not cancel the boost.
@@ -1433,7 +1555,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (zone.kind === 'hex') { updateHexes(zone); continue; }
       if (zone.kind === 'fragrance') { zone.x = a.x; zone.z = a.z; }
       const center = zone.kind === 'lock' ? a : zone;
-      for (const b of actors) if (alive(b) && canHit(a, b) && distance(center, b) <= zone.radius) {
+      for (const b of actors) if (alive(b) && !b.flight && canHit(a, b) && distance(center, b) <= zone.radius) {
         // Teammates' fields only deal their damage ticks to a split Crimson.
         if (friendlyFire(a, b) && !['perfumeSpray', 'ivory'].includes(zone.kind)) {
           const tick = zone.kind === 'lock' ? a.u.tickDamage : ['fragrance', 'mint'].includes(zone.kind) ? a.u.damagePerSecond : 0;
@@ -1523,6 +1645,8 @@ export function createBeta6Combat(definitions, options = {}) {
       // 사라지는 액터가 걸어 둔 속박도 함께 푼다
       if (actor.analysisTarget) releaseAnalysis(actor);
       if (actor.analysisOwner) releaseAnalysis(actor.analysisOwner);
+      if (actor.pull) endPull(actor);
+      if (actor.pulling) endPull(actor.pulling);
       const index = actors.indexOf(actor); if (index >= 0) actors.splice(index, 1);
       for (const list of [projectiles, zones, scheduled]) for (let i = list.length - 1; i >= 0; i--) if (list[i].owner === actor) list.splice(i, 1);
     },
