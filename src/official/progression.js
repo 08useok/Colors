@@ -388,6 +388,7 @@ export function normalizeOfficial(saved = {}) {
     christmas: normalizeChristmas(saved.christmas),
     factory: normalizeFactory(saved.factory),
     blackWhite: normalizeBlackWhite(saved.blackWhite),
+    aiDuel: { cleared: Math.min(5, n(saved.aiDuel?.cleared)) }, // AI 대결에서 깬 단계 (official/ai-duel.js)
     // Characters bought outside the Character Road (NEW_CHARACTERS).
     charactersBought: [...new Set((Array.isArray(saved.charactersBought) ? saved.charactersBought : []).filter(id => typeof id === 'string'))],
     // Main account ids already carried into this save (official/main-carryover.js), so each is carried once.

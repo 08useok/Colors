@@ -1,0 +1,31 @@
+// AI 대결 단계·보상·대응법과 별 보상 가젯.
+import assert from 'node:assert/strict';
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, normalizeAiDuel, rollStarGadget, starGadgetPool, STAR_GADGET_CHANCE } from '../src/official/ai-duel.js';
+import { STAR_REWARD_TIERS, normalizeOfficial } from '../src/official/progression.js';
+import { LEARNED_BRAINS } from '../src/config/learned-brains.js';
+import { CHARACTER_TIPS, STAGE_TIPS, aiDuelTips } from '../src/config/ai-duel-tips.js';
+import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
+assert.deepEqual(AI_DUEL_STAGES.map(s => s.drops), [1, 10, 25, 50, 0]); assert.equal(AI_DUEL_STAGES[4].top, 1);
+assert.equal(aiDuelRewardText(AI_DUEL_STAGES[4]), '최상위 등급 「영광」 별 보상 1개');
+for (const s of AI_DUEL_STAGES) assert(LEARNED_BRAINS[s.brain], s.brain);
+const save = () => ({ coins: 0, credits: 0, ownedCharacters: ['red', 'green', 'gold'], daily: {}, official: normalizeOfficial({}) });
+{ // 순서대로만 열리고 보상은 한 번
+  const state = save(); assert(aiDuelOpen(state, 1)); assert(!aiDuelOpen(state, 2)); assert.equal(clearAiDuelStage(state, 2), null);
+  for (let i = 1; i <= 5; i++) { assert(clearAiDuelStage(state, i)); assert.equal(clearAiDuelStage(state, i), null); }
+  assert.equal(state.daily.pendingRewards, 86); assert.equal(state.daily.topRewards, 1); assert(!aiDuelOpen(state, 6));
+  assert.equal(normalizeOfficial(JSON.parse(JSON.stringify(state.official))).aiDuel.cleared, 5); assert.equal(normalizeAiDuel({ cleared: 99 }).cleared, 5); assert.equal(normalizeAiDuel(null).cleared, 0);
+}
+{ // 가젯: 확률표, 가진 캐릭터의 없는 가젯만, 공개된 것만
+  assert.equal(STAR_GADGET_CHANCE.length, STAR_REWARD_TIERS.length); assert.equal(STAR_GADGET_CHANCE.at(-1), 1); assert(STAR_GADGET_CHANCE.every((v, i, a) => !i || v >= a[i - 1]));
+  const state = save(), ids = ['red', 'green', 'gold', 'blue'], at = Date.parse('2026-12-29T12:00:00+09:00');
+  assert.deepEqual(starGadgetPool(state, ids, at), ['red', 'green']); assert.deepEqual(starGadgetPool(state, ids, at, true), ['red', 'green', 'gold']);
+  assert.equal(rollStarGadget(state, 0, ids, { now: at, random: () => .5 }), null);
+  const got = [0, 0, 0].map(() => rollStarGadget(state, 11, ids, { now: at, allOpen: true, random: () => .3 })); assert.equal(new Set(got).size, 3);
+  assert.equal(rollStarGadget(state, 11, ids, { now: at, allOpen: true, random: () => .3 }), null); assert.equal(state.official.gadgets.length, 3);
+}
+{ // 대응법: 모든 캐릭터에 레드·그린 상대가 하나씩
+  const ids = [...Object.keys(season9CycleConfig()), 'black', 'white'];
+  assert.deepEqual(Object.keys(CHARACTER_TIPS).sort(), ids.sort()); assert.equal(STAGE_TIPS.length, AI_DUEL_STAGES.length);
+  for (const id of ids) for (const stage of AI_DUEL_STAGES) { const tips = aiDuelTips(id, stage); assert.equal(tips.length, 5); assert(tips.every(t => typeof t === 'string' && t.length > 10), id); }
+}
+console.log('ai duel passed');

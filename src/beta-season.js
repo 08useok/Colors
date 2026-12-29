@@ -1,3 +1,6 @@
+import { createLearnedPilot } from "./combat/learned-bot.js?v=1";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=2";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
 import { createBetaRecords } from './beta-records.js?v=8';
@@ -51,19 +54,19 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=194";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=195";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=109";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=25";
-import { createOfficialUi } from "./official/official-ui.js?v=30";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=26";
+import { createOfficialUi } from "./official/official-ui.js?v=31";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=14";
+import { createLobbyPlay } from "./official/lobby-play.js?v=15";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
@@ -452,6 +455,9 @@ const IS_BETA8_TEST = BETA_SEASON_ID === "beta8";
 const IS_CHAMPIONS_THEME = IS_BETA8_TEST;
 const showdownProfile = betaShowdownProfile(IS_BETA8_TEST);
 let knockoutMatch = null;
+// AI 대결(테스트판): 스스로 배운 봇과 벽 없는 링에서 1대1. 녹아웃 규칙을 쓰고 트로피·퀘스트·기록은 바뀌지 않는다.
+let aiDuel = null, aiDuelNext = null, aiDuelPilot = null;
+const AI_DUEL_START = 7;
 document.getElementById("knockout-toggle").classList.toggle("hidden", !IS_BETA8_TEST);
 if (IS_BETA8_TEST) canvas.dataset.seasonTheme = "champions";
 if (IS_BETA5_TEST) {
@@ -774,6 +780,7 @@ function loadBetaState() {
       rewardAmount: saved.daily?.rewardAmount,
       rewardCurrency: saved.daily?.rewardCurrency,
       lastRewardTierId: saved.daily?.lastRewardTierId,
+      topRewards: Math.max(0, Number(saved.daily?.topRewards) || 0),
     },
   };
   // Official Season 1: power, gems, battle pass and ranked live in their own save block.
@@ -3489,7 +3496,7 @@ function renderDaily(result = "") {
   const pending = betaState.daily.pendingRewards || 0;
   const oneVsOneGames = betaState.oneVsOne.wins + betaState.oneVsOne.losses;
   const oneVsOneRate = oneVsOneGames ? Math.round(betaState.oneVsOne.wins / oneVsOneGames * 100) : 0;
-  const claimed = pending <= 0;
+  const claimed = pending <= 0, top = betaState.daily.topRewards || 0;
   modalTitle.textContent = "승리 별 보상";
   modalContent.innerHTML = `<div class="drop-box">
     <span class="rarity legendary">1승당 별 보상 1회</span>
@@ -3498,6 +3505,8 @@ function renderDaily(result = "") {
     <div class="drop-result">쇼다운 4위 이내 전적: ${betaState.oneVsOne.wins}승 ${betaState.oneVsOne.losses}패 · 승률 ${oneVsOneRate}%</div>
     <p>승리할 때마다 별 보상 1회가 적립됩니다.</p>
     ${claimed ? "" : '<button type="button" data-daily-reveal>별 보상 열기</button>'}
+    ${IS_OFFICIAL_TEST && pending > 1 ? `<button type="button" data-daily-all>${pending}개 모두 열기</button>` : ""}
+    ${top ? `<button type="button" data-daily-top>최상위 등급 별 열기 (${top}개)</button>` : ""}
   </div>`;
 }
 
@@ -3625,6 +3634,7 @@ const BETA_DAILY_REWARD_TIERS = [
 ];
 // 정식은 12단계(11 고귀 · 12 영광) 보상표를 쓴다 (official/progression.js).
 const DAILY_REWARD_TIERS = IS_OFFICIAL_SEASON ? STAR_REWARD_TIERS : BETA_DAILY_REWARD_TIERS;
+let dailyRewardTopDrop = false; // 최상위 등급 확정 별 (AI 대결 5단계)
 let dailyRewardTierIndex = 0;
 let dailyRewardMaxTierIndex = DAILY_REWARD_TIERS.length - 1;
 let dailyRewardSpinning = false;
@@ -3655,6 +3665,11 @@ function renderDailyRewardOdds() {
     <tr><td>별 클릭</td><td>${formatDailyRewardChance(DAILY_REWARD_COMMON_UPGRADE_CHANCE)}</td><td>${formatDailyRewardChance(DAILY_REWARD_UPGRADE_CHANCE)}</td></tr>
     <tr><td>한 번에 사용</td><td>${formatDailyRewardChance(bulkCommon)}</td><td>${formatDailyRewardChance(bulkLater)}</td></tr>
     <tr><td>일반 마지막 기회</td><td>100%</td><td>-</td></tr>`;
+  if (IS_OFFICIAL_TEST) {
+    const odds = document.getElementById("daily-reward-gadget-odds") ?? Object.assign(document.createElement("p"), { id: "daily-reward-gadget-odds" });
+    odds.textContent = `가젯이 덤으로 나올 확률: ${DAILY_REWARD_TIERS.map((tier, i) => `${tier.name} ${formatDailyRewardChance(STAR_GADGET_CHANCE[i])}`).join(" · ")}. 가진 캐릭터 중 아직 없는 가젯만 나옵니다.`;
+    dailyRewardJumpOddsBody.closest("table").after(odds);
+  }
   const totalWeight = DAILY_REWARD_JUMP_WEIGHTS.reduce((sum, item) => sum + item.weight, 0);
   const cells = DAILY_REWARD_JUMP_WEIGHTS.map(({ steps, weight }) =>
     `<td>${steps}단계</td><td>${formatDailyRewardChance(weight / totalWeight)}</td>`);
@@ -3760,14 +3775,16 @@ function updateDailyRewardReveal() {
   triggerDailyRewardTierEffect(dailyRewardTierIndex);
 }
 
-function showDailyRewardReveal() {
-  if ((betaState.daily.pendingRewards || 0) <= 0) {
+function showDailyRewardReveal(top = false) {
+  dailyRewardTopDrop = top === true;
+  if ((betaState.daily[dailyRewardTopDrop ? "topRewards" : "pendingRewards"] || 0) <= 0) {
     showToast("승리해서 별 보상을 획득하세요");
     return false;
   }
   dailyRewardTierIndex = 0;
   dailyRewardMaxTierIndex = betaState.daily.lastRewardTierId === DAILY_REWARD_TIERS.at(-1).id
     ? DAILY_REWARD_TIERS.length - 2 : DAILY_REWARD_TIERS.length - 1;
+  if (dailyRewardTopDrop) dailyRewardTierIndex = dailyRewardMaxTierIndex = DAILY_REWARD_TIERS.length - 1;
   dailyRewardSpinning = false;
   dailyRewardComplete = false;
   dailyRewardAttemptsUsed = 0;
@@ -3788,25 +3805,45 @@ function showDailyRewardReveal() {
   return true;
 }
 
+// 정한 등급의 보상 하나를 지급한다. 저장은 부른 쪽에서 한다.
+function grantDailyReward(tierIndex) {
+  const tier = DAILY_REWARD_TIERS[tierIndex], type = Math.random() < 0.5 ? "coins" : "credits", amount = tier[type];
+  betaState[type] += amount;
+  // 가젯은 코인·크레딧에 덤으로 나온다. 정식 테스트판에서 먼저 확인한다.
+  const gadget = IS_OFFICIAL_TEST ? rollStarGadget(betaState, tierIndex, CHARACTERS.filter(c => GADGETS[c.id] || BETA_CHARACTERS[c.id]?.gadget).map(c => c.id), { allOpen: true }) : null;
+  const daily = betaState.daily, currency = type === "coins" ? "코인" : "크레딧";
+  const pile = dailyRewardTopDrop ? "topRewards" : "pendingRewards";
+  daily[pile] = Math.max(0, (daily[pile] || 0) - 1);
+  daily.winRewards = (daily.winRewards || 0) + 1;
+  Object.assign(daily, { rewardGrade: tier.name, rewardType: type, rewardAmount: amount, rewardCurrency: currency });
+  if (!dailyRewardTopDrop) daily.lastRewardTierId = tier.id;
+  return { tier, type, amount, currency, gadget };
+}
+const starGadgetName = id => `${CHARACTERS.find(c => c.id === id)?.name ?? id} 가젯`;
+
 function finishDailyReward() {
-  const tier = DAILY_REWARD_TIERS[dailyRewardTierIndex];
-  const rewardType = Math.random() < 0.5 ? "coins" : "credits";
-  const rewardAmount = tier[rewardType];
-  const rewardCurrency = rewardType === "coins" ? "코인" : "크레딧";
   dailyRewardComplete = true;
   updateDailyRewardReveal();
-  betaState[rewardType] += rewardAmount;
-  betaState.daily.pendingRewards = Math.max(0, (betaState.daily.pendingRewards || 0) - 1);
-  betaState.daily.winRewards = (betaState.daily.winRewards || 0) + 1;
-  betaState.daily.rewardGrade = tier.name;
-  betaState.daily.rewardType = rewardType;
-  betaState.daily.rewardAmount = rewardAmount;
-  betaState.daily.rewardCurrency = rewardCurrency;
-  betaState.daily.lastRewardTierId = tier.id;
+  const { tier, amount, currency, gadget } = grantDailyReward(dailyRewardTierIndex);
   saveBetaState();
   dailyRewardStar.disabled = true;
-  dailyRewardMessage.textContent = `${tier.name} 보상 · ${rewardAmount} ${rewardCurrency} 획득!`;
+  dailyRewardMessage.textContent = `${tier.name} 보상 · ${amount} ${currency}${gadget ? ` + ${starGadgetName(gadget)}` : ""} 획득!`;
   dailyRewardReturn.classList.remove("hidden");
+}
+
+// 쌓인 별을 모두 연다. 확률은 「한 번에 사용」과 같다.
+function openAllDailyRewards() {
+  const total = { coins: 0, credits: 0 }, gadgets = [], count = betaState.daily.pendingRewards || 0; let best = 0;
+  dailyRewardTopDrop = false;
+  for (let i = 0; i < count; i++) {
+    dailyRewardTierIndex = 0; dailyRewardAttemptsUsed = 0;
+    dailyRewardMaxTierIndex = DAILY_REWARD_TIERS.length - (betaState.daily.lastRewardTierId === DAILY_REWARD_TIERS.at(-1).id ? 2 : 1);
+    while (dailyRewardAttemptsLeft() > 0 && !dailyRewardAtTopTier()) rollDailyRewardUpgrade(DAILY_REWARD_UPGRADE_ALL_BONUS);
+    const reward = grantDailyReward(dailyRewardTierIndex);
+    total[reward.type] += reward.amount; if (reward.gadget) gadgets.push(reward.gadget); best = Math.max(best, dailyRewardTierIndex);
+  }
+  saveBetaState();
+  renderDaily(`별 ${count}개 · 최고 등급 ${DAILY_REWARD_TIERS[best].name}<br>코인 ${total.coins.toLocaleString("ko-KR")} · 크레딧 ${total.credits.toLocaleString("ko-KR")}${gadgets.length ? `<br>가젯: ${gadgets.map(starGadgetName).join(", ")}` : ""}`);
 }
 
 // 남은 기회를 한 번에 소모한다. 판정 확률은 한 번씩 누르는 것과 같다.
@@ -3996,6 +4033,8 @@ modalContent.addEventListener("click", (event) => {
   if (equipSkinButton) equipSkin(equipSkinButton.dataset.skinCharacter, equipSkinButton.dataset.equipSkin);
   const unequipSkinButton = event.target.closest("[data-unequip-skin]");
   if (unequipSkinButton) unequipSkin(unequipSkinButton.dataset.unequipSkin);
+  if (event.target.closest("[data-daily-all]")) { openAllDailyRewards(); return; }
+  if (event.target.closest("[data-daily-top]")) { showDailyRewardReveal(true); return; }
   if (event.target.closest("[data-daily-reveal]")) {
     modal.classList.add("hidden");
     showDailyRewardReveal();
@@ -8891,8 +8930,8 @@ function startBeta6BotCombat(carried = null) {
   beta6Combat = createBeta6Combat(BETA_CHARACTERS, {
     allowRevives: goldRushState.mode !== "knockout",
     breakWallsAt: MAROON_AVAILABLE ? matchBreakWallsAt : undefined,
-    transforms: true,
-    gadgets: IS_OFFICIAL_SEASON,
+    transforms: !aiDuel, // 배운 봇은 변신과 가젯을 모르므로 둘 다 쓰지 않는다
+    gadgets: IS_OFFICIAL_SEASON && !aiDuel,
     seed: Math.floor(Math.random() * 0x7fffffff),
     bounds: combatArenaBound(),
     walkable: (x, z) => groundHeightAt(x, z) > -5 && !(activeEventLayout?.lakes.some(rect => insideMapRect(x, z, rect, 1))),
@@ -8945,6 +8984,7 @@ function startBeta6BotCombat(carried = null) {
   });
   beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
   for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+  if (aiDuel) { const rival = goldRushBots[0].combatActor; rival.automatic = false; rival.d = { ...rival.d, maxHealth: rival.d.maxHealth * aiDuel.health }; rival.hp = goldRushBots[0].health; aiDuelPilot = createLearnedPilot(aiDuel.brain, { halfX: TEAM_ARENA.halfWidth - 1, halfZ: TEAM_ARENA.halfDepth - 1 }); }
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);
 }
@@ -9118,6 +9158,10 @@ function updateBeta6BotCombat(dt) {
     }
   }
   const wasSalmonAirborne = Boolean(hero.salmonAirborne), wasGadgetHopping = Boolean(hero.gadgetHop), wasFlying = Boolean(hero.flight);
+  if (aiDuel && knockoutMatch?.phase === "fighting") {
+    const age = clock.elapsedTime - knockoutMatch.startedAt;
+    aiDuelPilot.step(world, goldRushBots[0].combatActor, hero, dt, { age, goHome: age >= KNOCKOUT_RULES.poisonStarts - 2 });
+  }
   world.update(dt);
   for (const event of beta6PendingEvents.splice(0)) {
     if (beta6Combat !== world) break;
@@ -9267,12 +9311,12 @@ function createGoldRushBots() {
   clearGoldRushBots();
   let playerModelCount = 0;
   const teamMode = ["soccer", "gemGrab", "chopWood", "knockout"].includes(goldRushState.mode);
-  const botCount = teamMode ? 5 : 9;
+  const botCount = aiDuel ? 1 : teamMode ? 5 : 9;
   for (let i = 0; i < botCount; i += 1) {
     const opponents = CHARACTERS.filter(c => c.id !== betaState.selectedCharacter && !c.noBots);
     // Official ranked with other people: bot i is the i-th other seat (my team first), as the server dealt them.
     const netSeat = teamMode ? rankedMatch?.botSeats[i] : null;
-    const character = netSeat ? CHARACTERS.find(c => c.id === netSeat.charType) ?? opponents[i % opponents.length] : opponents[(i + beta6BotRotation) % opponents.length];
+    const character = aiDuel ? CHARACTERS.find(c => c.id === aiDuel.id) : netSeat ? CHARACTERS.find(c => c.id === netSeat.charType) ?? opponents[i % opponents.length] : opponents[(i + beta6BotRotation) % opponents.length];
     const definition = BETA_CHARACTERS[character?.id ?? betaState.selectedCharacter];
     const avatar = createGoldRushBotAvatar(i, character);
     const mesh = avatar.group;
@@ -9288,7 +9332,7 @@ function createGoldRushBots() {
     spawn.y = ground > -5 ? ground + 0.05 : 1.55;
     mesh.position.copy(spawn);
     scene.add(mesh);
-    const maxHealth = officialHealth(definition?.maxHealth || 6000);
+    const maxHealth = officialHealth(definition?.maxHealth || 6000) * (aiDuel?.health ?? 1);
     const maxAmmo = definition?.maxAmmo || 3;
     const bot = {
       id: i + 1,
@@ -9316,7 +9360,7 @@ function createGoldRushBots() {
       reloadDuration: definition?.reloadDuration || 0.5,
       speed: IS_BETA6_TEST ? 8 * definition.moveSpeedMultiplier : 3.8 + (i % 4) * 0.3,
       winCountdownStartedAt: null,
-      team: teamMode ? (i < 2 ? "a" : "b") : null,
+      team: aiDuel ? "b" : teamMode ? (i < 2 ? "a" : "b") : null,
     };
     mesh.userData.goldRushBot = bot;
     mesh.userData.health = bot.health;
@@ -10235,7 +10279,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   }
   if (goldRushState.mode === "soccer" || goldRushState.mode === "gemGrab") betaSfx.play(playerWon ? "win" : "lose");
   // Official Season 1: battle pass XP every match; ranked matches move rank points instead of trophies.
-  const officialNote = officialUi && goldRushState.active ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked, mode: playedMode }) : '';
+  const officialNote = officialUi && goldRushState.active && !aiDuel ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked, mode: playedMode }) : '';
   if (goldRushState.ranked) trophyDelta = 0;
   if (officialNote) setTimeout(() => showToast(officialNote), 1500);
   betaState.characterTrophies[characterId] = Math.max(0, previousTrophies + trophyDelta);
@@ -10259,7 +10303,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   goldRushStatusEl.textContent = message;
   const appliedTrophyDelta = betaState.characterTrophies[characterId] - previousTrophies;
   const trophyDeltaLabel = appliedTrophyDelta > 0 ? `+${appliedTrophyDelta}` : String(appliedTrophyDelta);
-  showToast(`${message} · 🏆 ${trophyDeltaLabel}`);
+  showToast(aiDuel ? message : `${message} · 🏆 ${trophyDeltaLabel}`);
   clearGoldRushBots();
   goldMine.visible = false;
   knockoutArena.visible = false;
@@ -10421,9 +10465,9 @@ function resetKnockoutRound() {
   }
   updateGoldRushAttackEffects(Infinity);
   Object.assign(goldRushState,{dead:false,health:goldRushState.maxHealth,ammo:goldRushState.maxAmmo,reloadTimer:0,respawnAt:Infinity,invulnerableUntil:clock.elapsedTime+KNOCKOUT_RULES.countdown,lastDamageAt:clock.elapsedTime});
-  initialSpawnPoint.set(0,1.55,-TEAM_ARENA.spawnZ); resetPlayer(); player.visible=true;
+  initialSpawnPoint.set(0,1.55,aiDuel?-AI_DUEL_START:-TEAM_ARENA.spawnZ); resetPlayer(); player.visible=true;
   Object.assign(player.userData,{mintIce:0,mintFrozenUntil:0,slowUntil:0,poisonUntil:0,inMalfunctionZone:false});
-  const z0=TEAM_ARENA.spawnZ,positions=[[-6,-z0],[6,-z0],[-6,z0],[0,z0],[6,z0]];
+  const z0=TEAM_ARENA.spawnZ,positions=aiDuel?[[0,AI_DUEL_START]]:[[-6,-z0],[6,-z0],[-6,z0],[0,z0],[6,z0]];
   goldRushBots.forEach((bot,i)=>{
     const [x,z]=positions[i];
     bot.spawn.set(x,1.55,z);bot.mesh.position.copy(bot.spawn);
@@ -10476,11 +10520,45 @@ function updateKnockout(dt) {
   if(event==="round-end")cancelUltimateAim();
   if(event==="match-end") {
     updateKnockoutHud();
+    if(aiDuel){const duel=aiDuel,won=m.winner==="a",score=`${m.wins.a} : ${m.wins.b}`;endGoldRush(`AI 대결 ${won?"승리!":"패배"} · ${score}`,false,null,true);showAiDuelResult(duel,won,score);return;}
     endGoldRush(`KNOCKOUT ${m.winner==="a"?"승리!":"패배"} · ${m.wins.a}:${m.wins.b}`,m.winner==="a");
     return;
   }
   if(!goldRushState.dead)faceGoldRushHealthBarToCamera(playerGoldRushHealthBar);
   updateKnockoutHud();
+}
+
+const aiDuelName = id => CHARACTERS.find(c => c.id === id)?.name ?? id;
+async function startAiDuel(stage) {
+  if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 시작할 수 없습니다."); return; }
+  if (!aiDuelOpen(betaState, stage)) { showToast("앞 단계를 먼저 이겨야 합니다."); return; }
+  const info = AI_DUEL_STAGES[stage - 1];
+  try {
+    const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=1");
+    aiDuelNext = { ...info, id: info.character, brain: LEARNED_BRAINS[info.brain].w };
+  } catch { showToast("AI를 불러오지 못했습니다. 다시 시도해 주세요."); return; }
+  startGoldRush("knockout");
+}
+// 「대응하기」: 지금 고른 캐릭터로 그 단계의 AI를 상대하는 법.
+const aiDuelTipsHtml = (stage, open = false) => `<details class="ai-duel-tips" style="text-align:left" ${open ? "open" : ""}><summary>대응하기 · ${aiDuelName(betaState.selectedCharacter)}</summary><ul>${aiDuelTips(betaState.selectedCharacter, stage).map(tip => `<li>${tip}</li>`).join("")}</ul></details>`;
+async function openAiDuel() {
+  if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 열 수 없습니다."); return; }
+  const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=1");
+  const cleared = betaState.official.aiDuel.cleared;
+  modal.classList.remove("hidden"); modalTitle.textContent = "🤖 AI 대결";
+  modalContent.innerHTML = `<section class="storybook-intro"><span>스스로 배운 AI와 1대1</span><h2>${cleared} / ${AI_DUEL_STAGES.length}단계 완료</h2><p>단계가 오를수록 더 강한 AI가 나와요. 벽 없는 링에서 2라운드를 먼저 이기면 승리예요. 가젯과 변신은 쓸 수 없고, 보상은 단계마다 처음 이겼을 때 한 번 받아요. 트로피와 기록은 바뀌지 않아요.</p></section>
+    <div class="beta-grid">${AI_DUEL_STAGES.map(s => { const done = s.stage <= cleared, open = aiDuelOpen(betaState, s.stage);
+      return `<article class="beta-card"><span class="rarity ${s.top ? "legendary" : done ? "rare" : "epic"}">${done ? "완료" : open ? "도전 가능" : "잠김"}</span><h3>${s.stage}단계 · AI ${aiDuelName(s.character)}</h3><p>${LEARNED_BRAINS[s.brain].played.toLocaleString("ko-KR")}판 연습${s.health > 1 ? ` · 체력 ${s.health}배` : ""}</p><p>보상: ${aiDuelRewardText(s)}${done ? " (받음)" : ""}</p>${aiDuelTipsHtml(s)}<button type="button" data-ai-duel="${s.stage}" ${open ? "" : "disabled"}>${done ? "다시 도전" : open ? "도전" : "앞 단계를 이기면 열려요"}</button></article>`; }).join("")}</div>`;
+  for (const button of modalContent.querySelectorAll("[data-ai-duel]")) button.onclick = () => startAiDuel(Number(button.dataset.aiDuel));
+}
+function showAiDuelResult(duel, won, score) {
+  const reward = won ? clearAiDuelStage(betaState, duel.stage) : null;
+  if (reward) saveBetaState();
+  const next = won && duel.stage < AI_DUEL_STAGES.length;
+  modal.classList.remove("hidden"); modalTitle.textContent = "🤖 AI 대결";
+  modalContent.innerHTML = `<section class="storybook-intro"><span>${duel.stage}단계 · AI ${aiDuelName(duel.id)}</span><h2>${won ? "승리!" : "패배"} · ${score}</h2><p>${reward ? `보상으로 ${aiDuelRewardText(reward)}를 받았어요!` : won ? "이미 보상을 받은 단계예요." : "다시 도전해 보세요."}</p>${won ? "" : aiDuelTipsHtml(AI_DUEL_STAGES[duel.stage - 1], true)}${reward ? '<button data-ai-stars>별 보상 열기</button> ' : ""}${next ? "<button data-ai-next>다음 단계</button> " : ""}<button data-ai-again>다시 붙기</button> <button data-ai-pick>단계 보기</button> <button data-ai-lobby>로비로</button></section>`;
+  const on = (key, run) => { const button = modalContent.querySelector(`[data-ai-${key}]`); if (button) button.onclick = run; };
+  on("stars", () => openPanel("daily")); on("next", () => startAiDuel(duel.stage + 1)); on("again", () => startAiDuel(duel.stage)); on("pick", openAiDuel); on("lobby", closeBetaModal);
 }
 
 function showKnockoutResult(message) {
@@ -10529,6 +10607,7 @@ function prepareBetaEventMap(mode,plus) {
   // Drawn maps (list numbers 4+, beta and official), see drawn-event-maps.js. Hot Zone runs on the Gem Grab arena.
   const drawn=drawnEventMap(goldRushState.hotZone?"hotZone":mode,index);
   if(drawn)activeEventLayout=drawn;
+  if(aiDuel)activeEventLayout={...activeEventLayout,id:"ai-duel",walls:[],lakes:[],bushes:[]};
   if(mode==="showdown")activeEventLayout.navigationStep=showdownProfile.navigationStep;
   const addWall=(r, allowBreak=false)=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(r.width,2.6,r.depth),new THREE.MeshStandardMaterial({color:0x9b7952,roughness:.9}));
@@ -10571,12 +10650,14 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   if (!ranked && rankedSession?.queued) rankedSession.cancel();
   // Official Season 1: only modes in the current rotation start (Showdown always, Showdown+ in the last week).
   const rotationMode = mode === "showdown" && showdownPlus ? "showdownPlus" : mode;
-  if (IS_OFFICIAL_SEASON && !ranked && !modeOpen(rotationMode)) { showToast(`${MODE_NAMES[rotationMode] ?? mode}은(는) 지금 로테이션에 없습니다.`); return; }
+  const duel = aiDuelNext; aiDuelNext = null;
+  if (IS_OFFICIAL_SEASON && !ranked && !duel && !modeOpen(rotationMode)) { showToast(`${MODE_NAMES[rotationMode] ?? mode}은(는) 지금 로테이션에 없습니다.`); return; }
   // Hot Zone runs on the Gem Grab arena, teams and respawns, with zones instead of gems.
   const hotZone = mode === "hotZone";
   if (hotZone) mode = "gemGrab";
   if (mode === "knockout" && !IS_BETA8_TEST) return;
   if (IS_BETA8_TEST && goldRushState.active && !goldRushState.ended) endGoldRush('중도 이탈',false,null,true);
+  aiDuel = duel;
   closeBetaModal();
   respawnShields.clear();
   knockoutMatch = mode === "knockout" ? createKnockoutMatch(clock.elapsedTime) : null;
@@ -10632,7 +10713,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   goldRushState.kills = 0;
   goldRushState.questStats = questStats();
   goldRushState.recordDeaths = 0;
-  goldRushState.recordMatch = betaRecords?.start(hotZone?'hotZone':mode,betaState.selectedCharacter);
+  goldRushState.recordMatch = aiDuel ? null : betaRecords?.start(hotZone?'hotZone':mode,betaState.selectedCharacter);
   goldRushState.startedAt = clock.elapsedTime;
   goldRushState.nextSpawnAt = clock.elapsedTime + 2.5;
   goldRushState.winCountdownStartedAt = null;
@@ -10674,7 +10755,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   createGoldRushBots();
   if (mode === "knockout") {
     resetKnockoutRound();
-    goldRushHud.querySelector("strong").textContent = "KNOCKOUT · 3v3 · 2라운드 선승";
+    goldRushHud.querySelector("strong").textContent = aiDuel ? `AI 대결 ${aiDuel.stage}단계 · ${aiDuelName(aiDuel.id)} · 2라운드 선승` : "KNOCKOUT · 3v3 · 2라운드 선승";
     goldCountEl.parentElement.style.display = "none";
     canvas.dataset.betaMode = "knockout";
     updateKnockoutHud();
@@ -11185,6 +11266,11 @@ if (IS_OFFICIAL_SEASON) {
     keys.clear(); trainingMusicOn = true; resetPlayer();
     showToast("훈련장으로 이동했습니다.");
   });
+  if (IS_OFFICIAL_TEST) {
+    const duelButton = Object.assign(document.createElement("button"), { type: "button", id: "ai-duel-open", textContent: "🤖 AI 대결" });
+    trainingButton.after(duelButton);
+    duelButton.addEventListener("click", openAiDuel);
+  }
 }
 // Official Season 1 rotation: Hot Zone button, open and closed mode buttons, time to the next change.
 if (IS_OFFICIAL_SEASON) {
