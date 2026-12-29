@@ -36,6 +36,7 @@ export const HISTORY = [
     { date: '2027.01.31', from: '2027-01-31T00:00:00+09:00', title: ['정식 시즌 1-3', 'Official Season 1-3'], text: ['시즌 1의 세 번째 구간이 시작됐습니다.', 'The third segment of Season 1 began.'], major: true },
     { date: '2027.02.02', from: '2027-02-02T00:00:00+09:00', title: ['브라운 출시', 'Brown joins'], text: ['톱니를 튕기고 회복 장치를 세우는 캐릭터입니다.', 'A fighter who bounces gears and sets up a healing station.'], chars: ['brown'] },
     { date: '2027.02.23', from: '2027-02-23T00:00:00+09:00', title: ['탄 출시', 'Tan joins'], text: ['권총부터 미니건까지 총 다섯 자루를 바꿔 쓰는 캐릭터입니다.', 'A fighter who upgrades through five guns, from pistol to minigun.'], chars: ['tan'] },
+    { date: '2027.02.23', from: '2027-02-23T00:00:00+09:00', title: ['하시엔다 출시', 'Hacienda joins'], text: ['육각형 구역을 깔아 자리를 차지하는 목장 저택의 주인입니다.', 'The owner of a ranch estate who claims ground with hexagonal plots.'], chars: ['hacienda'] },
   ] },
 ];
 export const historyVisible = (now = Date.now()) => HISTORY

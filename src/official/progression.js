@@ -34,7 +34,7 @@ export const gadgetOwned = (official, id, now = Date.now()) => !!official?.gadge
 // Crimson (Champions reward), Black and White are open from the start. New characters launch with their gadget:
 // add each one (e.g. Maroon) to GADGET_OPEN_FROM_START. Characters on neither list count as open.
 // The test page (official.html) opens everything (`allOpen`). Opening is computed from the clock, not stored.
-export const GADGET_OPEN_FROM_START = Object.freeze(['crimson', 'black', 'white', 'maroon', 'brown', 'tan']);
+export const GADGET_OPEN_FROM_START = Object.freeze(['crimson', 'black', 'white', 'maroon', 'brown', 'tan', 'hacienda']);
 export const GADGET_ROLLOUT = Object.freeze([
   ['1-1', '2026-12-01', ['pink', 'azure', 'red']],
   ['1-2', '2026-12-15', ['salmon', 'green', 'yellow']],
@@ -175,13 +175,14 @@ export function buyBlackWhite(state, id, now = Date.now()) {
   return { ok: true, cost: BLACK_WHITE_PRICE };
 }
 
-// ── New characters sold on the Character Road page (Maroon 12.10, Brown 12.24, Tan 12.28) ──
+// ── New characters sold on the Character Road page (Maroon 12.10, Brown 12.24, Tan 12.28, Hacienda 12.29) ──
 // Each opens on the public page at its release time (00:00 KST) for credits, without a challenge; its gadget opens
 // with it (GADGET_OPEN_FROM_START). The test page (official.html) has them free. Add the next character here.
 export const NEW_CHARACTERS = Object.freeze({
   maroon: Object.freeze({ at: Date.parse('2026-12-29T00:00:00+09:00'), price: 900, day: '12월 29일' }),
   brown: Object.freeze({ at: Date.parse('2027-02-02T00:00:00+09:00'), price: 900, day: '2월 2일' }),
   tan: Object.freeze({ at: Date.parse('2027-02-23T00:00:00+09:00'), price: 1900, day: '2월 23일' }),
+  hacienda: Object.freeze({ at: Date.parse('2027-02-23T00:00:00+09:00'), price: 1900, day: '2월 23일' }),
 });
 export const newCharacterReleased = (id, now = Date.now()) => now >= (NEW_CHARACTERS[id]?.at ?? Infinity);
 // Returns { ok, cost?, reason? } with reason 'owned' | 'locked' | 'credits'.

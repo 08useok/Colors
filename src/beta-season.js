@@ -51,19 +51,19 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=187";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=105";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=188";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=106";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=22";
-import { createOfficialUi } from "./official/official-ui.js?v=27";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=23";
+import { createOfficialUi } from "./official/official-ui.js?v=28";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=11";
+import { createLobbyPlay } from "./official/lobby-play.js?v=12";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=11";
@@ -79,7 +79,7 @@ import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=6';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
-import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=3';
+import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=4';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
@@ -124,8 +124,8 @@ const BROWN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterR
 const rankedLocked = id => !newCharacterReleased(id) && !["localhost", "127.0.0.1"].includes(location.hostname);
 // Tan (정식 시즌 1-3): same rule as Brown, from 2027-02-23 00:00 KST.
 const TAN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("tan"));
-// Hacienda (정식 시즌 1-3, 2027-02-23): combat prototype with a stand-in model, test page only.
-const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+// Hacienda (정식 시즌 1-3): same rule as Tan, from 2027-02-23 00:00 KST.
+const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("hacienda"));
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
 if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : []), ...(HACIENDA_AVAILABLE ? ["hacienda"] : [])]);
@@ -508,7 +508,7 @@ const CHARACTERS = [
   ...(MAROON_AVAILABLE ? [{ id: "maroon", name: "마룬", rarity: "hero", price: 0, color: 0x800000, noBots: !IS_OFFICIAL_TEST, rankedLocked: rankedLocked("maroon") }] : []),
   ...(BROWN_AVAILABLE ? [{ id: "brown", name: "브라운", rarity: "hero", price: 0, color: 0x653700, rankedLocked: rankedLocked("brown") }] : []),
   ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a, rankedLocked: rankedLocked("tan") }] : []),
-  ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: true }] : []),
+  ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: rankedLocked("hacienda") }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -798,8 +798,8 @@ function loadBetaState() {
     // 탄: 마룬과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
     if (IS_OFFICIAL_TEST || (TAN_AVAILABLE && state.official.charactersBought.includes('tan'))) { if (!state.ownedCharacters.includes('tan')) state.ownedCharacters.push('tan'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'tan');
-    // 하시엔다: 출시 전이라 테스트판에서만 무료로 쓴다. 저장 키가 같은 공개판에서는 뺀다.
-    if (HACIENDA_AVAILABLE) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
+    // 하시엔다: 탄과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
+    if (IS_OFFICIAL_TEST || (HACIENDA_AVAILABLE && state.official.charactersBought.includes('hacienda'))) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
     if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
   }
@@ -1139,7 +1139,7 @@ function rankedRelayEvent(event) {
   if (!kind || !rankedHost()) return;
   const owner = event.owner, seat = owner === beta6PlayerActor ? rankedMatch.mySeat : owner?.bot?.netSeat;
   if (seat == null) return;
-  const point = kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : null;
+  const point = kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : event.point ?? null; // attacks: only Hacienda's has a point
   rankedSession.hostEvent(seat, { kind, angle: owner.angle, point });
 }
 
@@ -3021,7 +3021,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan", "hacienda"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : character.id === "hacienda" ? "출시 전 시험용(모델은 임시)" : "출시 전 시험용"}</p>` : ""}
+      ${["brown", "tan", "hacienda"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : "출시 전 시험용"}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -8508,7 +8508,8 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
   if (beta6Combat !== world) return;
   if (fired) {
-    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: ultimate && !TARGETED_ULTIMATES.has(actor.id) ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
+    const hex = !ultimate && actor.id === "hacienda" ? world.zones.findLast(zone => zone.kind === "hex" && zone.owner === actor) : null;
+    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: hex ? { x: hex.x, z: hex.z } : ultimate && !TARGETED_ULTIMATES.has(actor.id) ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
       ...(ultimate && actor.id === "maroon" ? { seq: ++rankedMaroonSeq } : {}) });
     if (actor.id !== "salmon" || ultimate || actor.attackCount > attackCountBefore) startModelAttackMotion(IS_BETA8_TEST && ultimate ? actor.id + "Ultimate" : actor.id);
     player.rotation.y = Math.PI / 2 - actor.angle;

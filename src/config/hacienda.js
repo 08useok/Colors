@@ -1,4 +1,4 @@
-// Hacienda (정식 시즌 1-3, release 2027-02-23; test page only until then). See specs/characters/hacienda.md.
+// Hacienda (정식 시즌 1-3, public release 2027-02-23 00:00 KST; test page before that). See specs/characters/hacienda.md.
 export const HACIENDA_MODEL = 'hacienda/normal/model-motions.glb';
 
 export const HACIENDA = {

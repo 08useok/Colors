@@ -1,5 +1,5 @@
 import { createSalmonCombat } from "./salmon-combat.js?v=8";
-import { hexCells, insideHex } from '../config/hacienda.js?v=3';
+import { hexCells, insideHex } from '../config/hacienda.js?v=4';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
@@ -670,7 +670,10 @@ export function createBeta6Combat(definitions, options = {}) {
     // Mint 급속 냉각: the whole next volley adds its bonus ice once per enemy.
     const rapidFreeze = id === 'mint' && a.empoweredAttack === 'rapidFreeze' ? { hits: new Set(), bonus: a.g?.iceBonus ?? 0, kept: a.g?.iceKept ?? 0 } : null;
     if (rapidFreeze) a.empoweredAttack = null;
-    emit('attack', { owner: a, target, kind: id });
+    // Hexagons land at a chosen distance, so the attack event carries that point (ranked draws it on the other screens).
+    const hexReach = id === 'hacienda' ? Math.min(d.attackRange, Math.hypot(target.x + target.vx * lead - a.x, target.z + target.vz * lead - a.z)) : 0;
+    const hexPoint = id === 'hacienda' ? { x: a.x + Math.cos(yaw) * hexReach, z: a.z + Math.sin(yaw) * hexReach } : undefined;
+    emit('attack', { owner: a, target, kind: id, point: hexPoint });
     const resolveAttack = () => {
     if (!alive(a) || time < (a.malfunctionUntil ?? 0) || time < a.lockUntil || time < a.frozenUntil || a.salmonAirborne) return;
     if(a.automatic&&d.botTrackTargetDuringWindup&&manualAngle==null&&alive(target)&&!hidden(target,a)){
@@ -681,9 +684,9 @@ export function createBeta6Combat(definitions, options = {}) {
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
     if (id === 'tan') fireGun(a, yaw, d);
     else if (id === 'hacienda') {
-      const reach = Math.min(d.attackRange, Math.hypot(target.x + target.vx * lead - a.x, target.z + target.vz * lead - a.z)), fence = a.empoweredAttack === 'fence';
+      const fence = a.empoweredAttack === 'fence';
       a.empoweredAttack = null;
-      placeHexes(a, a.x + Math.cos(yaw) * reach, a.z + Math.sin(yaw) * reach, yaw, fence);
+      placeHexes(a, hexPoint.x, hexPoint.z, yaw, fence);
     }
     else if (id === 'maroon') {
       let charged = false;

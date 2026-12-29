@@ -65,6 +65,10 @@ export const WIKI_NAMES={
   "tan": [
     "탄",
     "Tan"
+  ],
+  "hacienda": [
+    "하시엔다",
+    "Hacienda"
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
@@ -3643,6 +3647,38 @@ const editions={
     }
   },
   "official": {
+    "hacienda": {
+      "color": 10387490,
+      "maxHealth": 8000,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.6,
+      "reloadDuration": 1.4,
+      "maxAmmo": 3,
+      "attackDamage": 2000,
+      "attackRange": 9,
+      "description": "육각형 구역을 깔아 자리를 차지하는 영역 장악형입니다.",
+      "descriptionEn": "An area-control fighter who claims ground by laying hexagonal plots.",
+      "basicAttack": {
+        "name": "육각형 구역",
+        "description": "9타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.",
+        "nameEn": "Hexagon Plot",
+        "descriptionEn": "Lays one hexagon where you aim, up to 9 tiles away. It bursts 0.3 seconds later and deals 2,000 damage to enemies inside. It can be laid beyond walls."
+      },
+      "ultimate": {
+        "name": "영역 확장",
+        "nameEn": "Land Expansion",
+        "chargeRequired": 5,
+        "description": "6초 동안 일반 공격이 서로 맞닿은 육각형 3칸으로 넓어지고 화면이 넓게 보입니다. 같은 적이 여러 칸에 걸려도 피해는 한 번만 받습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
+        "descriptionEn": "For 6 seconds, basic attacks grow to three touching hexagons and your view widens. An enemy caught in several hexagons takes damage only once. Five basic attacks that hit an enemy fill the gauge."
+      },
+      "gadget": {
+        "name": "농장 울타리",
+        "nameEn": "Farm Fence",
+        "cooldown": 15,
+        "summary": "다음 일반 공격의 육각형이 터진 뒤 3초 동안 남아 안에 있는 적의 이동 속도를 40% 줄입니다. 탄약을 쓰지 않습니다.",
+        "summaryEn": "The hexagon of your next basic attack stays for 3 seconds after it bursts and slows enemies inside by 40%. That attack costs no ammo."
+      }
+    },
     "tan": {
       "color": 13213802,
       "maxHealth": 8000,

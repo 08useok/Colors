@@ -51,6 +51,15 @@ const make = () => {
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 5 }), foe = still('crimson', { team: 'b', x: 7 });
   world.cast(a, foe); world.gadget(a); world.fire(a, at(5), 0); run(2.5); assert.equal(world.zones[0].cells.length, 3); assert(world.time < foe.slowUntil);
 }
+{ // Ranked: the attack event names the landing point, and replaying that point and angle in a turned field lays the turned hexagon.
+  const { viewAction } = await import('../src/official/ranked-net.js');
+  const { world, events, still } = make(), a = still('hacienda', { team: 'a', x: 2, z: 1 }), foe = { x: 6, z: 3, vx: 2, vz: -1, hp: 1 };
+  assert(world.fire(a, foe)); const event = events.find(e => e.type === 'attack'), zone = world.zones[0];
+  assert.deepEqual(event.point, { x: zone.x, z: zone.z }); assert(Math.hypot(zone.x - a.x, zone.z - a.z) < 6, 'nearer than full range');
+  const copy = make(), b = copy.still('hacienda', { team: 'a', x: -2, z: -1 }), action = viewAction({ kind: 'fire', angle: a.angle, point: event.point }, true);
+  assert(copy.world.fire(b, { ...action.point, vx: 0, vz: 0, hp: 1 }, action.angle));
+  assert(Math.hypot(copy.world.zones[0].x + zone.x, copy.world.zones[0].z + zone.z) < 1e-6);
+}
 { // Bots use all three.
   const events = [], world = createBeta6Combat(defs, { seed: 3, gadgets: true, onEvent: e => events.push(e) });
   world.add('hacienda', { team: 'a', x: -4, hp: 80000 }); world.add('gold', { team: 'b', x: 4, hp: 80000 }); for (let i = 0; i < 1800; i++) world.update(1 / 60);

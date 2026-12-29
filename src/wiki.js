@@ -1,9 +1,9 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-30';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=22';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-2';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-31';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=23';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
-import {historyVisible} from './wiki-data/history.js?v=history-2';
+import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=10';
 import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
@@ -75,6 +75,7 @@ const characterMeta = {
   maroon: { role: ["근접 탱커", "Melee Tank"] },
   brown: { role: ["중거리 지원형", "Mid-range Support"] },
   tan: { role: ["원거리 딜러", "Ranged Damage"] },
+  hacienda: { role: ["영역 장악형", "Area Control"] },
   raspberry: { role: ["속박 저격수", "Rooting Marksman"], desc: ["아주 먼 거리에서 덩굴탄을 쏴 적의 이동을 묶는 저격수입니다.", "A marksman who fires vines from very long range and roots enemies in place."] },
   black: { role: ["근접 암살자", "Melee Assassin"], desc: ["그림자를 다루는 근접 암살자입니다. 공격하거나 피해를 받으면 3초 동안 드러납니다.", "A melee assassin who moves in the shadows. Attacking or taking damage reveals Black for 3 seconds."] },
   white: { role: ["원거리 소환사", "Ranged Summoner"], desc: ["실험병과 흰 벌레로 견제하는 원거리 소환사입니다.", "A ranged summoner who harasses with test flasks and white bugs."] },
@@ -168,6 +169,12 @@ const characterMeta = {
 };
 
 const characterDetails = {
+  hacienda: {
+    setting: [
+      "정식 시즌 1-3 수치입니다. 2027년 2월 23일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 농장 울타리는 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-3. Unlock Hacienda on the Character Road for 1,900 credits from February 23, 2027 at 00:00 KST. Farm Fence costs 1,000 coins from Power 7.",
+    ],
+  },
   tan: {
     setting: [
       "정식 시즌 1-3 수치입니다. 2027년 2월 23일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 시험 사격은 파워 7부터 1,000코인에 구매할 수 있습니다.",
@@ -340,7 +347,7 @@ for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
     attack:[attack.description??'',attack.descriptionEn??'The Korean description follows the current game configuration.'],
     strong:['최신 실전 상성 미확인','Current live matchup unconfirmed'],weak:['최신 실전 상성 미확인','Current live matchup unconfirmed'],
     matchup:['이전 시즌 시뮬레이션을 현재 버전 승률로 표시하지 않습니다.','Historical simulations are not presented as current-version win rates.'],
-    history:id==='tan'?[['2027.02.23','정식 시즌 1-3 출시','2027.02.23','Official Season 1-3 launch'],...noteHistory(id)]:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch'],...noteHistory(id)]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch'],...noteHistory(id)]:[...(old?.history??[]).filter(row=>row[0]!=='현재'),...noteHistory(id)],
+    history:['tan','hacienda'].includes(id)?[['2027.02.23','정식 시즌 1-3 출시','2027.02.23','Official Season 1-3 launch'],...noteHistory(id)]:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch'],...noteHistory(id)]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch'],...noteHistory(id)]:[...(old?.history??[]).filter(row=>row[0]!=='현재'),...noteHistory(id)],
     other:[ultimate?`${ultimate.name} · ${ultimate.description??''} · 필요 충전 ${ultimate.chargeRequired??d.ultimateChargeRequired??'미확인'}`:'궁극기 정보 미확인',ultimate?`${ultimate.nameEn??ultimate.name} · ${ultimate.descriptionEn??'See the Korean ability description.'} · Charge ${ultimate.chargeRequired??d.ultimateChargeRequired??'unconfirmed'}`:'Ultimate information unconfirmed']};
 }
 
