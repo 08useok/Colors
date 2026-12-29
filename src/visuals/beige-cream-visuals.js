@@ -65,14 +65,15 @@ export function createBeigeCreamVisuals(scene, groundHeightAt) {
         }
       }
       for (let i = effects.length - 1; i >= 0; i--) {
-        const e = effects[i], t = (world.time - e.at) / .22;
+        const e = effects[i], t = (world.time - e.at) / .28;
         if (t >= 1 || t < 0) { dispose(e.mesh); effects.splice(i, 1); continue; }
-        const reach = .5 + Math.sin(Math.min(1, t * 1.6) * Math.PI) * (e.range - .9);
-        e.mesh.position.copy(at(e.owner.x + Math.cos(e.yaw) * reach, e.owner.z + Math.sin(e.yaw) * reach, 1));
+        // The needle's eye stays in front of the chest, in her hands.
+        const reach = 1.35 + Math.sin(Math.min(1, t * 1.6) * Math.PI) * (e.range - 2.1);
+        e.mesh.position.copy(at(e.owner.x + Math.cos(e.yaw) * reach, e.owner.z + Math.sin(e.yaw) * reach, 1.15));
       }
       for (const [key, mesh] of meshes) if (!visible.has(key)) { dispose(mesh); meshes.delete(key); }
     },
-    stab(event) { const mesh = createBeigeNeedle(2); mesh.rotation.y = Math.PI / 2 - event.yaw; mesh.position.copy(at(event.owner.x, event.owner.z, 1)); scene.add(mesh); effects.push({ mesh, at: event.time, owner: event.owner, yaw: event.yaw, range: event.range }); },
+    stab(event) { const mesh = createBeigeNeedle(1.7); mesh.rotation.y = Math.PI / 2 - event.yaw; mesh.position.copy(at(event.owner.x, event.owner.z, 1)); scene.add(mesh); effects.push({ mesh, at: event.time, owner: event.owner, yaw: event.yaw, range: event.range }); },
     clear() { for (const mesh of meshes.values()) dispose(mesh); meshes.clear(); for (const e of effects.splice(0)) dispose(e.mesh); },
   };
 }
