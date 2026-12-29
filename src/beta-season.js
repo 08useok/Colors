@@ -81,7 +81,7 @@ import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=4';
 import { BEIGE, BEIGE_STAND_IN } from './config/beige.js?v=1';
-import { CREAM, CREAM_STAND_IN } from './config/cream.js?v=2';
+import { CREAM, CREAM_STAND_IN } from './config/cream.js?v=3';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=1';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';

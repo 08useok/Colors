@@ -17,7 +17,7 @@ const make = (options = {}) => {
   assert.deepEqual([one, two, out].map(b => hp - b.hp), [CREAM.creamDamage, CREAM.creamDamage, 0]); assert.equal(a.charge, 1); assert.equal(a.ammo, 2);
   run(1); world.fire(a, at(20), 0); run(1); assert(Math.abs(events.filter(e => e.type === 'bottleImpact').at(-1).x - 9) < 1e-6);
 }
-{ // 깨진 유리병: up to 2 of 8 shards per enemy, 3,400 in all, no extra charge, one bottle only.
+{ // 깨진 유리병: up to 2 of 8 shards per enemy, 3,800 in all, no extra charge, one bottle only.
   const { world, still, run, at } = make(), a = still('cream', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 }), side = still('crimson', { team: 'b', x: 7.3 }), far = still('crimson', { team: 'b', x: 5, z: 4 }), hp = foe.hp;
   assert(world.gadget(a)); world.fire(a, at(5), 0); run(1);
   assert.equal(hp - foe.hp, CREAM.creamDamage + G.shardDamage * 2); assert(hp - side.hp >= G.shardDamage && hp - side.hp <= G.shardDamage * 2); assert.equal(far.hp, hp); assert.equal(a.charge, 1);
