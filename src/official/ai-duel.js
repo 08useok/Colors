@@ -1,5 +1,5 @@
-// AI 대결 단계와 보상, 별 보상에서 나오는 가젯. 저장: official.aiDuel = { cleared } , daily.topRewards.
-import { STAR_REWARD_TIERS, gadgetOwned, gadgetReleased } from './progression.js?v=26';
+// AI 대결 단계와 보상, 별 보상에서 나오는 가젯. 저장: official.aiDuel = { cleared, map } , daily.topRewards.
+import { STAR_REWARD_TIERS, gadgetOwned, gadgetReleased } from './progression.js?v=27';
 // brain은 config/learned-brains.js의 이름. drops는 별 보상 개수, top은 최상위 등급(영광) 확정 별 1개. health는 AI의 체력 배율.
 export const AI_DUEL_STAGES = Object.freeze([
   { character: 'red', brain: 'red-1', health: 1, drops: 1 },
@@ -8,7 +8,7 @@ export const AI_DUEL_STAGES = Object.freeze([
   { character: 'green', brain: 'green-2', health: 1, drops: 50 },
   { character: 'blue', brain: 'blue-2', health: 1.5, drops: 0, top: 1 },
 ].map((stage, i) => Object.freeze({ stage: i + 1, top: 0, ...stage })));
-export const normalizeAiDuel = saved => ({ cleared: Math.min(AI_DUEL_STAGES.length, Math.max(0, Math.floor(Number(saved?.cleared)) || 0)) });
+export const normalizeAiDuel = saved => ({ cleared: Math.min(AI_DUEL_STAGES.length, Math.max(0, Math.floor(Number(saved?.cleared)) || 0)), map: ['open', 'walls', 'water', 'grass'].includes(saved?.map) ? saved.map : 'open' });
 export const aiDuelRewardText = s => s.top ? `최상위 등급 「${STAR_REWARD_TIERS.at(-1).name}」 별 보상 ${s.top}개` : `별 보상 ${s.drops}개`;
 export const aiDuelOpen = (state, stage) => stage >= 1 && stage <= AI_DUEL_STAGES.length && stage <= state.official.aiDuel.cleared + 1;
 // 처음 깬 단계만 보상을 준다. 받은 것이 없으면 null.
