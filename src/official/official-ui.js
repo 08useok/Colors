@@ -1,6 +1,6 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas and factory events. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=24';
+import * as P from './progression.js?v=25';
 import * as X from './christmas-event.js?v=1';
 import * as F from './factory-event.js?v=1';
 import { modeOpen } from '../config/mode-rotation.js?v=1';
@@ -120,7 +120,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     title.textContent = '🎄 배틀 패스 · 정식 시즌 1';
     content.innerHTML = `<section class="official-pass-head"><p><strong>${tier}단계</strong> / ${P.PASS_TIERS} · ${max ? '최대 단계' : `다음 단계까지 ${xpInTier} / ${P.PASS_XP_PER_TIER} XP`}</p>
       <p>판마다 경험치: 승리 40 · 무승부 25 · 패배 20 (중도 이탈 0)</p>
-      <p>💎 보유 ${num(o.gems)} · ${o.pass.premium ? '<strong>프리미엄 패스 보유</strong>' : `<button data-official-premium>프리미엄 패스 구매 · 💎 ${P.PASS_PREMIUM_COST}</button>`}</p></section>
+      <p>💎 보유 ${num(o.gems)} · ${o.pass.premium ? '<strong>프리미엄 패스 보유</strong>' : `<button data-official-premium>프리미엄 패스 구매 · 💎 ${P.PASS_PREMIUM_COST}</button>`}</p>${passBonusHtml(o)}</section>
       <div class="official-pass-grid">${P.PASS_REWARDS.map(r => {
         const reached = r.tier <= tier;
         const cell = track => {
@@ -129,6 +129,16 @@ export function createOfficialUi({ state, save, title, content, toast, character
         };
         return `<article class="official-pass-tier${reached ? ' reached' : ''}"><b>${r.tier}</b>${cell('free')}${cell('premium')}</article>`;
       }).join('')}</div>${o.pendingRewards.length ? `<p>지급 대기: ${o.pendingRewards.length}개 (스킨은 출시되면 지급됩니다)</p>` : ''}`;
+  }
+  function passBonusHtml(o) {
+    const B = P.PASS_BONUS, earned = P.passBonusEarned(o), ready = P.passBonusReady(o), gems = (ready.free + ready.premium) * B.gems;
+    const reached = P.passTier(o) >= P.PASS_TIERS, xp = o.pass.xp - P.PASS_TIERS * P.PASS_XP_PER_TIER - earned * B.xp;
+    return `<p>50단계 추가 보상 · ${B.xp} XP마다 💎 ${B.gems} (프리미엄 패스는 💎 ${B.gems * 2}) · ${earned} / ${B.max}번<br>${!reached ? '50단계를 채우면 시작됩니다.' : earned >= B.max ? '추가 보상을 모두 채웠습니다.' : `다음 보상까지 ${xp} / ${B.xp} XP`} ${reached ? `<button data-official-pass-bonus ${gems ? '' : 'disabled'}>${gems ? `💎 ${gems} 받기` : '받을 보상 없음'}</button>` : ''}</p>`;
+  }
+  function claimBonus() {
+    const gems = P.claimPassBonus(official());
+    if (!gems) return toast('받을 추가 보상이 없습니다.');
+    save(); toast(`추가 보상: 보석 ${gems}개`); rerender();
   }
   function claim(tier, track) {
     const result = P.claimPassReward(state, tier, track);
@@ -273,6 +283,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.dataset.officialBwClaim) claimBlackWhite();
     else if (b.dataset.officialBwBuy) buyBlackWhite(b.dataset.officialBwBuy);
     else if (b.dataset.officialNewBuy) buyNewCharacter(b.dataset.officialNewBuy);
+    else if (b.dataset.officialPassBonus !== undefined) claimBonus();
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();
@@ -307,13 +318,13 @@ export function createOfficialUi({ state, save, title, content, toast, character
     // Called by the page when a match ends: battle pass XP, event gifts and parts, and rank points for ranked matches.
     matchEnded({ won, draw, abandoned, ranked, mode }) {
       const xp = P.passXpForMatch({ won, draw, abandoned });
-      const before = P.passTier(official()), after = P.addPassXp(official(), xp);
+      const bonusBefore = P.passBonusEarned(official()), before = P.passTier(official()), after = P.addPassXp(official(), xp);
       const gifts = X.addChristmasGifts(official(), { won, draw, abandoned }, now());
       const factory = F.recordFactoryMatch(official(), { won, draw, abandoned, mode }, now());
       const rankedResult = ranked ? P.recordRanked(official(), { won, draw, abandoned }) : null;
       const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
-      const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : ''}` : '', gifts ? `🎁 선물 +${gifts}` : '',
+      const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : P.passBonusEarned(official()) > bonusBefore ? ' (추가 보상 도착!)' : ''}` : '', gifts ? `🎁 선물 +${gifts}` : '',
         factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : ''];
       if (bwCounted) parts.push(`블랙·화잇 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);

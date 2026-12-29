@@ -1,6 +1,6 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-2';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-32';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=24';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-33';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=25';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';

@@ -163,7 +163,7 @@ assert.equal(P.buyNewCharacter(fresh(), 'beige').reason, 'locked');
   assert.equal(P.buyPremiumPass(s.official).ok, true); assert.equal(s.official.gems, 31);
   assert.equal(P.claimPassReward(s, 1, 'premium').ok, true);
   P.addPassXp(s.official, 1e9);
-  assert.equal(P.passTier(s.official), 50);
+  assert.equal(P.passTier(s.official), 50); assert.equal(P.passBonusEarned(s.official), 20);
   const credits = s.credits;
   assert.equal(P.claimPassReward(s, 30, 'premium').ok, true);
   assert.equal(s.credits, credits + 900); assert.deepEqual(s.official.pendingRewards, []);
@@ -201,7 +201,7 @@ assert.equal(P.buyNewCharacter(fresh(), 'beige').reason, 'locked');
 { // Save block survives garbage.
   const o = P.normalizeOfficial({ power: { red: 99, blue: -3 }, gems: -5, pass: { xp: 1e12, claimed: { free: [0, 1, 1, 51] } } });
   assert.equal(o.power.red, 11); assert.equal(o.power.blue, 1); assert.equal(o.gems, 0);
-  assert.equal(o.pass.xp, 5000); assert.deepEqual(o.pass.claimed.free, [1]);
+  assert.equal(o.pass.xp, 15000); assert.deepEqual(o.pass.bonusClaimed, { free: 0, premium: 0 }); assert.deepEqual(o.pass.claimed.free, [1]);
 }
 { // Engine: a power-11 fighter has 20% more health and deals 20% more damage; others unchanged.
   const defs = season9Definitions();
@@ -226,5 +226,15 @@ assert.equal(P.buyNewCharacter(fresh(), 'beige').reason, 'locked');
   assert.equal(P.gadgetUnlocked(o, 'red', inSeason), false, 'other characters unchanged');
   assert.equal(P.gadgetUnlocked(o, 'crimson', after), false, 'after season 1: back to power 7 + purchase');
   assert.equal(P.gadgetOwned(o, 'crimson', after), false);
+}
+{ // After tier 50: 10 gems per 500 XP, doubled by the premium pass, at most 20 times; a save keeps what was claimed.
+  let o = P.normalizeOfficial({ pass: { xp: 5000 } });
+  P.addPassXp(o, 499); assert.equal(P.claimPassBonus(o), 0);
+  P.addPassXp(o, 1); assert.equal(P.claimPassBonus(o), 10); assert.equal(P.claimPassBonus(o), 0);
+  o = P.normalizeOfficial(JSON.parse(JSON.stringify(o))); assert.equal(P.claimPassBonus(o), 0);
+  o.pass.premium = true; assert.equal(P.claimPassBonus(o), 10, 'premium share of an earlier bonus');
+  P.addPassXp(o, 1e9); assert.equal(P.claimPassBonus(o), 380); assert.equal(o.gems, 400);
+  P.addPassXp(o, 1e9); assert.equal(P.claimPassBonus(o), 0);
+  assert.deepEqual(P.normalizeOfficial({ pass: { xp: 5600, bonusClaimed: { free: 99, premium: -1 } } }).pass.bonusClaimed, { free: 1, premium: 0 });
 }
 console.log('PASS official progression: power 1-11 (+2%/level, gadget 7, transform 11), gems, battle pass 50 tiers, ranked.');

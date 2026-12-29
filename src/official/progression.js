@@ -283,7 +283,22 @@ function premiumReward(tier) {
 }
 export const PASS_REWARDS = Object.freeze(Array.from({ length: PASS_TIERS }, (_, i) => Object.freeze({ tier: i + 1, free: freeReward(i + 1), premium: premiumReward(i + 1) })));
 export const passTier = official => Math.min(PASS_TIERS, Math.floor((official.pass.xp || 0) / PASS_XP_PER_TIER));
-export function addPassXp(official, xp) { official.pass.xp = Math.min(PASS_TIERS * PASS_XP_PER_TIER, (official.pass.xp || 0) + Math.max(0, xp)); return passTier(official); }
+// After tier 50 every 500 XP earns one bonus: 10 gems, and 10 more with the premium pass (20 per season).
+export const PASS_BONUS = Object.freeze({ xp: 500, max: 20, gems: 10 });
+const PASS_TIER_XP = PASS_TIERS * PASS_XP_PER_TIER, PASS_MAX_XP = PASS_TIER_XP + PASS_BONUS.max * PASS_BONUS.xp;
+export const passBonusEarned = official => Math.max(0, Math.floor(((official.pass.xp || 0) - PASS_TIER_XP) / PASS_BONUS.xp));
+// Premium bonuses earned before buying the pass stay claimable, like the tiers.
+export function passBonusReady(official) {
+  const earned = passBonusEarned(official), { free, premium } = official.pass.bonusClaimed;
+  return { free: earned - free, premium: official.pass.premium ? earned - premium : 0 };
+}
+export function claimPassBonus(official) {
+  const ready = passBonusReady(official), gems = (ready.free + ready.premium) * PASS_BONUS.gems;
+  official.pass.bonusClaimed.free += ready.free; official.pass.bonusClaimed.premium += ready.premium;
+  official.gems += gems;
+  return gems;
+}
+export function addPassXp(official, xp) { official.pass.xp = Math.min(PASS_MAX_XP, (official.pass.xp || 0) + Math.max(0, xp)); return passTier(official); }
 export function buyPremiumPass(official) {
   if (official.pass.premium) return { ok: false, reason: 'owned' };
   if (official.gems < PASS_PREMIUM_COST) return { ok: false, reason: 'gems' };
@@ -357,6 +372,8 @@ const n = v => Math.max(0, Math.floor(Number(v) || 0));
 const tiers = list => [...new Set((Array.isArray(list) ? list : []).map(Number).filter(t => t >= 1 && t <= PASS_TIERS))];
 export function normalizeOfficial(saved = {}) {
   const ranked = saved.ranked?.season === RANKED_SEASON ? saved.ranked : {};
+  const passXp = Math.min(PASS_MAX_XP, n(saved.pass?.xp)), bonusEarned = passBonusEarned({ pass: { xp: passXp } });
+  const bonus = track => Math.min(bonusEarned, n(saved.pass?.bonusClaimed?.[track]));
   return {
     power: Object.fromEntries(Object.entries(saved.power || {}).map(([id, p]) => [id, clampPower(p)])),
     gadgets: normalizeGadgets(saved),
@@ -364,7 +381,7 @@ export function normalizeOfficial(saved = {}) {
     gadgetRefunds: normalizeGadgetRefunds(saved.gadgetRefunds),
     gems: n(saved.gems),
     dailyGemDay: typeof saved.dailyGemDay === 'string' ? saved.dailyGemDay : null,
-    pass: { xp: Math.min(PASS_TIERS * PASS_XP_PER_TIER, n(saved.pass?.xp)), premium: saved.pass?.premium === true, claimed: { free: tiers(saved.pass?.claimed?.free), premium: tiers(saved.pass?.claimed?.premium) } },
+    pass: { xp: passXp, bonusClaimed: { free: bonus('free'), premium: bonus('premium') }, premium: saved.pass?.premium === true, claimed: { free: tiers(saved.pass?.claimed?.free), premium: tiers(saved.pass?.claimed?.premium) } },
     // 'black-or-white' was the tier-30 reward before 11.30; Black and White are now earned another way.
     pendingRewards: Array.isArray(saved.pendingRewards) ? saved.pendingRewards.filter(r => typeof r === 'string' && r !== 'black-or-white') : [],
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
