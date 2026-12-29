@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createModelLoader } from './model-cache.js?v=1';
-import { modelUrl } from './model-quality.js?v=6';
+import { modelUrl } from './model-quality.js?v=7';
 import { BETA_STAIRS_PROFILE } from '../config/beta-stairs-profile.js';
 let stairsPromise;
 function loadStairs(){

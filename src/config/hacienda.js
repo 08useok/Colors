@@ -1,6 +1,5 @@
 // Hacienda (정식 시즌 1-3, release 2027-02-23; test page only until then). See specs/characters/hacienda.md.
-// No model of their own yet: White's rig tinted mustard gold stands in.
-export const HACIENDA_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0x9e8022 };
+export const HACIENDA_MODEL = 'hacienda/normal/model-motions.glb';
 
 export const HACIENDA = {
   maxHealth: 8000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.4, attackCooldown: .6,

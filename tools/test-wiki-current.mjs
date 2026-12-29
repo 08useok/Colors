@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-12'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-13'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
@@ -89,6 +89,7 @@ assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutat
 const newest=now=>officialNotes(now)[0].date;
 assert.equal(newest(at('2026-12-29')-1),'2026.12.28');assert.equal(newest(at('2026-12-29')),'2026.12.29');
 assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('자아분열'),'test-page notes stay out of the wiki');
+assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('목장 주인 하시엔다'),'test-page skin notes stay out of the wiki');
 const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));
 assert(!seen(at('2026-12-28')).includes('maroon'));
 assert.deepEqual(seen(Infinity).sort(),Object.keys(wikiCharacters('official')).sort(),'every fighter debuts once');

@@ -1,5 +1,5 @@
-import { LITE_MODELS } from '../config/lite-models.js?v=6';
-import { OPTIMIZED_MODELS } from '../config/optimized-models.js?v=2';
+import { LITE_MODELS } from '../config/lite-models.js?v=7';
+import { OPTIMIZED_MODELS } from '../config/optimized-models.js?v=3';
 
 // Graphics quality 낮음 and 모바일 load the lightweight copies under assets/3d-lite, 중간 and 높음 the compressed copies
 // under assets/3d-opt (both made by tools/build-lite-models.mjs).

@@ -1,5 +1,5 @@
-// 브라운(톱니 던지기·회복 장치 설치)과 블랙(그림자 주먹·3연타)의 Attack·Ultimate 모션을 GLB에 넣는다.
-// 사용: node tools/author-motions.mjs <brown|black> <입력.glb> <출력.glb>  (다시 실행하면 두 모션만 새로 쓴다)
+// 브라운(톱니 던지기·회복 장치 설치)과 블랙(그림자 주먹·3연타), 하시엔다(육각 영역·영역 확장)의 Attack·Ultimate 모션을 GLB에 넣는다.
+// 사용: node tools/author-motions.mjs <brown|black|hacienda> <입력.glb> <출력.glb>  (다시 실행하면 두 모션만 새로 쓴다)
 // 자세는 Idle 첫 프레임을 기준으로 월드 방향으로 적고, 발은 두 마디 IK로 제자리에 고정한다. 앞은 +Z, 오른손은 -X.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -104,6 +104,22 @@ clip('Ultimate', .9, [
   { at: .5667, drop: .08, shift: .01, pelvis: [.22], chest: [.48], head: [-.08], armR: [-.3, -.5, .85], foreR: [0, -.6, .8], armL: [.3, -.5, .85], foreL: [0, -.6, .8] },
   { at: .9, idle: true },
 ]);
-} else throw new Error('brown 또는 black을 골라 주세요');
+} else if (who === 'hacienda') {
+// 땅을 짚어 가리키면 0.3초 뒤 육각 영역이 터진다: 치켜든 손에서 시작해 앞 땅으로 크게 내리긋고, 터질 때까지 손바닥으로 누른다.
+clip('Attack', .5, [
+  { at: 0, drop: 0, shift: -.008, pelvis: [-.04, -.2], chest: [-.16, -.42], head: [.02, .08], armR: [-.55, .95, .1], foreR: [-.15, 1, .15], armL: [.55, -.4, .6], foreL: [.1, -.05, 1] },
+  { at: .1, drop: .045, shift: .015, pelvis: [.1, .14], chest: [.3, .36], head: [.08, -.02], armR: [-.18, -.1, 1], foreR: [-.05, -.4, .95], armL: [.8, -.5, -.35], foreL: [.6, -.1, -.3] },
+  { at: .3, drop: .055, shift: .018, pelvis: [.12, .18], chest: [.36, .42], head: [.06, -.04], armR: [-.16, -.3, .95], foreR: [-.02, -.55, .85], armL: [.8, -.45, -.45], foreL: [.65, 0, -.35] },
+  { at: .5, idle: true },
+]);
+// 영역 확장: 두 팔을 가슴 앞에 모아 웅크렸다가, 온몸을 펴며 양옆으로 활짝 벌린다.
+clip('Ultimate', .9, [
+  { at: 0, idle: true },
+  { at: .1333, drop: .08, shift: -.005, pelvis: [.16], chest: [.42], head: [.2], armR: [-.35, -.45, .8], foreR: [.85, .15, .55], armL: [.35, -.45, .8], foreL: [-.85, .15, .55] },
+  { at: .3, drop: 0, shift: .01, pelvis: [-.08], chest: [-.3], head: [-.14], armR: [-1, .28, .25], foreR: [-.9, .45, .3], armL: [1, .28, .25], foreL: [.9, .45, .3] },
+  { at: .6, drop: .004, shift: .008, pelvis: [-.07], chest: [-.26], head: [-.1], armR: [-1, .2, .3], foreR: [-.9, .38, .35], armL: [1, .2, .3], foreL: [.9, .38, .35] },
+  { at: .9, idle: true },
+]);
+} else throw new Error('brown, black, hacienda 중에서 골라 주세요');
 await io.write(output, doc);
 console.log(root.listAnimations().map(a => `${a.getName()} ${a.listChannels().length}`).join(', '));

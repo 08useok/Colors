@@ -28,6 +28,7 @@ export const SOURCES = [
   ...['black/normal', 'white/normal', 'raspberry/berry-bow', 'crystal/normal', 'lavender/normal', 'salmon/normal',
     'red/skins/christmas-santa', 'green/skins/christmas-elf', 'raspberry/skins/champions', 'salmon/skins/champions'].map(dir => `${dir}/classic-locomotion.glb`),
   'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb', 'tan/skins/factory-boss/skin-rigged.glb', 'black/skins/welder/skin-rigged.glb',
+  'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb',
   'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'crimson/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
   'environment/beta-wall/wall.glb', 'environment/beta-stairs/stairs.glb', 'environment/beta-obelisk/obelisk.glb',
   ...['mint/normal', 'azure/normal', 'pink/skins/cotton-candy'].flatMap(dir => fbx(walk3(dir))),
@@ -41,19 +42,23 @@ for (const f of walk3('mint/normal')) TRIANGLES[f + '.fbx'] = 20000;
 for (const f of walk3('azure/normal')) TRIANGLES[f + '.fbx'] = 16000;
 // At 10,000 a dark gap opens on the forearm.
 TRIANGLES['maroon/normal/model-motions.glb'] = 12500;
+// 판초와 모자가 여러 겹이라 10,000에서는 속옷이 비친다.
+TRIANGLES['hacienda/skins/ranch-owner/skin-rigged.glb'] = 18000;
 // Over 50,000 triangles; 30,000 is what most characters have.
 export const HEAVY = [
   ...['ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))), 'raspberry/berry-bow/classic-locomotion.glb',
-  'tan/normal/model-motions-60k.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
+  'tan/normal/model-motions-60k.glb', 'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
 ];
 // Meshes left as they are: raspberry's body tears open when reduced, and her smooth head has plenty to spare.
-const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'] };
+// The ranch owner's poncho stripes smear when Blender merges faces across two colours, so only the body is reduced.
+const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'], 'hacienda/skins/ranch-owner/skin-rigged.glb': ['hacienda-owner'] };
+const KEEP_TRIANGLES = { 'hacienda/skins/ranch-owner/skin-rigged.glb': 44000 };
 // Reduced with meshoptimizer, not Blender: their textures are cut into tiny pieces, and Blender's Decimate
 // pulls faces across the cuts, which leaves dark specks.
 const SPLIT_TEXTURE = /^(mint\/|ivory\/skins\/skeleton\/|lavender\/skins\/ghost-bride\/)/;
 const PROFILES = [
   { dir: 'assets/3d-lite', list: 'src/config/lite-models.js', name: 'LITE_MODELS', sources: SOURCES, triangles: f => TRIANGLES[f] ?? 10000, texture: 512, quality: 82, error: .05 },
-  { dir: 'assets/3d-opt', list: 'src/config/optimized-models.js', name: 'OPTIMIZED_MODELS', sources: SOURCES, triangles: f => !HEAVY.includes(f) ? Infinity : KEEP[f] ? 34000 : 30000, texture: 2048, quality: 90, error: .02, blender: f => HEAVY.includes(f) && !SPLIT_TEXTURE.test(f) },
+  { dir: 'assets/3d-opt', list: 'src/config/optimized-models.js', name: 'OPTIMIZED_MODELS', sources: SOURCES, triangles: f => !HEAVY.includes(f) ? Infinity : KEEP[f] ? KEEP_TRIANGLES[f] ?? 34000 : 30000, texture: 2048, quality: 90, error: .02, blender: f => HEAVY.includes(f) && !SPLIT_TEXTURE.test(f) },
 ];
 // walk-m1s (start), walk-m2l (loop) and walk-m3e (stop) hold the same mesh, textures and rig; only the clip differs.
 const WALK = /walk-(m1s|m2l|m3e)(?=\.(?:glb|fbx)$)/;
@@ -161,7 +166,7 @@ if (process.argv.includes('--check')) {
       if (joint.some(j => !(j < count))) throw new Error(`${reducedFile}: 뼈 번호가 원본과 다릅니다`);
       const copy = a => doc.createAccessor().setType(a.getType()).setArray(a.getArray().slice()).setNormalized(a.getNormalized()).setBuffer(buffer);
       for (const name of prim.listSemantics()) prim.setAttribute(name, null);
-      for (const name of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) prim.setAttribute(name, copy(src.prim.getAttribute(name)));
+      for (const name of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) if (src.prim.getAttribute(name)) prim.setAttribute(name, copy(src.prim.getAttribute(name))); // 단색 옷에는 TEXCOORD_0이 없다
       const joints = prim.getAttribute('JOINTS_0'); joints.setArray(Uint16Array.from(joints.getArray(), j => joint[j]));
       prim.setIndices(copy(src.prim.getIndices()));
     }

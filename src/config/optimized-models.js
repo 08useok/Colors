@@ -49,6 +49,8 @@ export const OPTIMIZED_MODELS = {
   'maroon/skins/golden-belt/skin-rigged.glb': '5292efb5',
   'tan/skins/factory-boss/skin-rigged.glb': '52f54e77',
   'black/skins/welder/skin-rigged.glb': '6aa33810',
+  'hacienda/normal/model-motions.glb': '4ef9b50b',
+  'hacienda/skins/ranch-owner/skin-rigged.glb': '6d68dc72',
   'orange/transform/motions.glb': 'bb3b532a',
   'chartreuse/transform/motions.glb': '40e1a40f',
   'crimson/transform/motions.glb': '33f6a8a4',

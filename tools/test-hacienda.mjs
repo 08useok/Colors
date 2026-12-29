@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { HACIENDA, hexCells, insideHex } from '../src/config/hacienda.js';
+import fs from 'node:fs';
+import { SEASON_SKIN_MODELS } from '../src/config/season-skin-models.js';
+import { HACIENDA, HACIENDA_MODEL, hexCells, insideHex } from '../src/config/hacienda.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 const defs = season9CycleConfig(), { hexDamage: DAMAGE, hexRadius: R } = HACIENDA;
@@ -53,5 +55,12 @@ const make = () => {
   const events = [], world = createBeta6Combat(defs, { seed: 3, gadgets: true, onEvent: e => events.push(e) });
   world.add('hacienda', { team: 'a', x: -4, hp: 80000 }); world.add('gold', { team: 'b', x: 4, hp: 80000 }); for (let i = 0; i < 1800; i++) world.update(1 / 60);
   for (const type of ['hexBurst', 'hexExpand', 'gadget']) assert(events.some(e => e.type === type), type);
+}
+{ // 전용 모델과 목장 주인 스킨: 세 품질의 파일이 모두 있고, 전용 동작이 들어 있으며, 스킨은 테스트판에만 있다.
+  const skin = SEASON_SKIN_MODELS.official1_hacienda_ranch_owner; assert.equal(skin.testOnly, true); assert.equal(skin.character, 'hacienda');
+  for (const file of [HACIENDA_MODEL, `${skin.folder}/${skin.file}`]) for (const dir of ['3d', '3d-opt', '3d-lite']) {
+    const b = fs.readFileSync(new URL(`../assets/${dir}/${file}`, import.meta.url)), names = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).animations.map(a => a.name);
+    for (const clip of ['Idle', 'Walk', 'WalkStart', 'WalkStop', 'Attack', 'Ultimate']) assert(names.includes(clip), `${dir}/${file} ${clip}`);
+  }
 }
 console.log('PASS Hacienda: hexagon shape, delay, one hit and one charge, 영역 확장, 농장 울타리, bots');

@@ -1,10 +1,10 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-1';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-29';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=21';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-30';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=22';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-2';
-import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=9';
+import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=10';
 import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
