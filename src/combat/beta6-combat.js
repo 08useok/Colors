@@ -1339,7 +1339,7 @@ export function createBeta6Combat(definitions, options = {}) {
       const ideal = recoverTarget ? 0 : destination !== moveTarget ? 0 : (({ red: a.d.botIdealDistance ?? 3.5, green: 2, crimson: 2, pink: 3, azure: a.d.botIdealDistance ?? 2.5 })[a.id] ?? perceivedRange(a) * .7);
       const groundStandoff=destination===target&&a.d.botGroundAttackSpacing&&Number.isFinite(target.d.groundAttackRange)
         ? Math.min(perceivedRange(a)-1,target.d.groundAttackRange+a.d.botGroundAttackSpacing):null;
-      const retreatsAtLowHealth = !approachingDevice && (options.retreatsAtLowHealth?.(a, destination, target) ?? (a.hp <= a.d.maxHealth * .5 && !a.d.pursuesWhileLowHealth && groundStandoff==null));
+      const retreatsAtLowHealth = !approachingDevice && (options.retreatsAtLowHealth?.(a, destination, target) ?? (a.hp <= a.d.maxHealth * .5 && !(a.d.pursuesWhileLowHealth === 'notFreeForAll' ? !options.freeForAll : a.d.pursuesWhileLowHealth) && groundStandoff==null));
       const bandMin = groundStandoff ?? a.d.attackPerceptionMinRange;
       const usesRangeBand = destination === target && Number.isFinite(bandMin);
       // Retreat away from the enemy itself. Backing away from a navigation waypoint flips direction
@@ -1395,6 +1395,7 @@ export function createBeta6Combat(definitions, options = {}) {
     for (let i = scheduled.length - 1; i >= 0; i--) if (scheduled[i].at <= time) { const event = scheduled.splice(i, 1)[0]; if (alive(event.owner)) event.run(); else { event.owner.ultimatePreparing = false; event.owner.ultimateTelegraph=null; } }
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i], a = p.owner, d = a.d;
+      if (p.cancelled) { projectiles.splice(i, 1); continue; }
       if (time < p.start) continue;
       if (p.kind === 'orangePeel' && p.pausedUntil) {
         if (time < p.pausedUntil) continue;
@@ -1634,7 +1635,8 @@ export function createBeta6Combat(definitions, options = {}) {
     for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&!alive(actors[i])){if(actors[i].isHealStation)emit('stationDestroyed',{owner:actors[i].owner,x:actors[i].x,z:actors[i].z});actors.splice(i,1);}
   }
   const salmon = createSalmonCombat({actors, time:()=>time, key:()=>++serial, bounds:options.bounds??24, blocked, walkable:options.walkable, hit, friendlyFire, emit,
-    cancelRide(a){for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].owner===a&&projectiles[i].kind==='wave')projectiles.splice(i,1);},
+    // A hit inside the projectile loop can end a ride, so only mark the wave; the loop removes it.
+    cancelRide(a){for(const p of projectiles)if(p.owner===a&&p.kind==='wave')p.cancelled=true;},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
   return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, syncGun, gunSpeed, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },

@@ -45,7 +45,9 @@ export const BETA9_BALANCE = Object.freeze({
   // 2026-11-04: faster throw (windup 0.36 → 0.22 s, speed 20 → 26, impact radius 1.75 → 2.3) so Salmon can
   // land hits on Orange (1v1 55-185 → 152-88); the beta page plays the throw clip faster to match.
   salmon: { maxHealth: 7000, directDamage: 2300, throwSpeed: 26, throwWindup: .22, impactRadius: 2.3, attackCooldown: 1.5, salmonAirborneDuration: 1.2, pursuesWhileLowHealth: true, attackPerceptionMinRange: 7.8 },
-  green: { maxHealth: 9600, botHoldFireOnDashingTarget: true },
+  // 2026-12-29: Green bots no longer run below half health; an assassin finishes the throwers it reaches (user: Green must beat Cream).
+  // In Gold Rush and Showdown, where everyone is an enemy, they still back off.
+  green: { maxHealth: 9600, botHoldFireOnDashingTarget: true, pursuesWhileLowHealth: 'notFreeForAll' },
   // Mint's three-shot burst fans out: side shots 10% of a right angle (9°) off the aim line.
   // 2026-11-03: faster burst (120 → 80 ms), no windup, 0.55 s between attacks and a 4-unit ultimate
   // (was 7; the field was cast 0.01–0.18 times per 3v3 match).
@@ -72,7 +74,8 @@ export const BETA9_BALANCE = Object.freeze({
   // 11.12: Blue reload 0.5 → 0.3 s per ammo (bottom of the 1v1 gadget runs; Crimson → Blue and Blue → Orange stay 240-0).
   blue: { reloadDuration: 0.3, bulletDamage: 1100 },
   gold: { maxHealth: 7000, stage1Damage: 3400, stage2Damage: 1700, stage3Damage: 850, stage1Speed: 26, stage1Size: 2.6, stage1SplashRadius: 2,
-    goldSplitsSkipHitTargets: true, projectileDamageReduction: 900, ultimate: { radius: 4.5 } },
+    // Bots lead by the full throw windup, which keeps Gold → Green at 240-0 now that Green keeps chasing.
+    goldSplitsSkipHitTargets: true, projectileDamageReduction: 900, botAimWindupLeadFactor: 1, ultimate: { radius: 4.5 } },
 });
 
 const replaceText = (object, key, pairs) => {

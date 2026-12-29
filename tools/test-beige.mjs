@@ -52,3 +52,12 @@ const wall = (from, to) => ({ blocked: (x, z, r = .1) => x > from - r && x < to 
   assert(events.some(e => e.type === 'pullEnd' && e.arrived));
 }
 console.log('Beige passed');
+{ // Catching a surfing Azure drops every wave of the ride at once without skipping or losing the other shots in flight.
+  const { world, still, run } = make(), a = still('beige', { team: 'a', charge: U.chargeRequired }), foe = still('azure', { team: 'b', x: 5 }), list = world.projectiles;
+  assert(world.fire(foe, { x: -9, z: 0, vx: 0, vz: 0, hp: 1 }, Math.PI)); run(1 / 60); let wave = list.find(p => p.kind === 'wave'); for (let i = 0; !wave && i < 60; i++) { run(1 / 60); wave = list.find(p => p.kind === 'wave'); } assert(wave);
+  world.cast(a, foe, { angle: 0 }); while (!list.some(p => p.kind === 'yarn')) run(1 / 60);
+  foe.wave = true; list.unshift({ ...wave, key: 'w2', hits: new Set() }, { ...wave, key: 'w3', hits: new Set() });
+  for (let i = 0; i < 60 && !a.pulling; i++) { foe.wave = true; run(1 / 60); }
+  assert(a.pulling); run(.1); assert(!list.some(p => p.kind === 'wave'));
+}
+console.log('Beige against waves passed');

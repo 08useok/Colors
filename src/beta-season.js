@@ -49,10 +49,10 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=191";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=107";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=192";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=108";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -81,7 +81,7 @@ import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=4';
 import { BEIGE, BEIGE_STAND_IN } from './config/beige.js?v=1';
-import { CREAM, CREAM_STAND_IN } from './config/cream.js?v=1';
+import { CREAM, CREAM_STAND_IN } from './config/cream.js?v=2';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=1';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
@@ -8910,6 +8910,7 @@ function startBeta6BotCombat(carried = null) {
     seed: Math.floor(Math.random() * 0x7fffffff),
     bounds: combatArenaBound(),
     walkable: (x, z) => groundHeightAt(x, z) > -5 && !(activeEventLayout?.lakes.some(rect => insideMapRect(x, z, rect, 1))),
+    freeForAll: ["goldRush", "showdown"].includes(goldRushState.mode),
     retreatsAtLowHealth: ["chopWood", "soccer"].includes(goldRushState.mode) ? () => false : undefined,
     // 사커 킥에서는 변신한 크림슨 앞에서도 공과 골문을 지키고, 노리는 상대만 바꾼다.
     standsGround: () => goldRushState.mode === "soccer",

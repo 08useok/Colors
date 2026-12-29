@@ -10,14 +10,14 @@ const make = (options = {}) => {
   const run = (seconds, each) => { for (let i = 0; i < Math.round(seconds * 60); i++) { world.update(1 / 60); each?.(); } };
   return { world, events, still, run, at: (x, z = 0) => ({ x, z, vx: 0, vz: 0, hp: 1 }) };
 };
-{ // 크림 병: over a wall, everyone within 1.5 tiles once, one charge per bottle, at most 7.5 tiles.
+{ // 크림 병: over a wall, everyone within 1.5 tiles once, one charge per bottle, at most 9 tiles.
   const { world, events, still, run, at } = make({ blocked: (x, z, r = .1) => x > 2 - r && x < 3 + r }), a = still('cream', { team: 'a' });
   const one = still('crimson', { team: 'b', x: 5 }), two = still('crimson', { team: 'b', x: 6, z: 1 }), out = still('crimson', { team: 'b', x: 5, z: 1.6 }), hp = one.hp;
   assert(world.fire(a, at(5), 0)); run(.2); assert.equal(one.hp, hp); run(.3);
   assert.deepEqual([one, two, out].map(b => hp - b.hp), [CREAM.creamDamage, CREAM.creamDamage, 0]); assert.equal(a.charge, 1); assert.equal(a.ammo, 2);
-  run(1); world.fire(a, at(20), 0); run(1); assert(Math.abs(events.filter(e => e.type === 'bottleImpact').at(-1).x - 7.5) < 1e-6);
+  run(1); world.fire(a, at(20), 0); run(1); assert(Math.abs(events.filter(e => e.type === 'bottleImpact').at(-1).x - 9) < 1e-6);
 }
-{ // 깨진 유리병: up to 2 of 8 shards per enemy, 3,800 in all, no extra charge, one bottle only.
+{ // 깨진 유리병: up to 2 of 8 shards per enemy, 3,400 in all, no extra charge, one bottle only.
   const { world, still, run, at } = make(), a = still('cream', { team: 'a' }), foe = still('crimson', { team: 'b', x: 5 }), side = still('crimson', { team: 'b', x: 7.3 }), far = still('crimson', { team: 'b', x: 5, z: 4 }), hp = foe.hp;
   assert(world.gadget(a)); world.fire(a, at(5), 0); run(1);
   assert.equal(hp - foe.hp, CREAM.creamDamage + G.shardDamage * 2); assert(hp - side.hp >= G.shardDamage && hp - side.hp <= G.shardDamage * 2); assert.equal(far.hp, hp); assert.equal(a.charge, 1);
@@ -46,3 +46,8 @@ const make = (options = {}) => {
   for (const type of ['flight', 'flightEnd', 'gadget', 'bottleImpact']) assert(events.some(e => e.type === type && e.owner.id === 'cream'), type);
 }
 console.log('Cream passed');
+{ // Green bots keep chasing a thrower below half health, except where everyone is an enemy.
+  const gap = freeForAll => { const { world, run } = make({ freeForAll, aimError: 0 }), g = world.add('green', { x: -5 }), c = world.add('cream', { x: 5, automatic: false, next: 0 }); g.hp = g.d.maxHealth * .4; run(1); return Math.hypot(g.x - c.x, g.z - c.z); };
+  assert(gap(false) < 9); assert(gap(true) > 10);
+}
+console.log('Green chase passed');

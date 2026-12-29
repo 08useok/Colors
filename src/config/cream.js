@@ -2,15 +2,15 @@
 export const CREAM_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0xffffc2 };
 
 export const CREAM = {
-  maxHealth: 6000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.8, attackCooldown: .6,
-  attackRange: 7.5, throwSpeed: 18, creamDamage: 2600, creamRadius: 1.5,
-  attackPerceptionMinRange: 6, pursuesWhileLowHealth: true,
+  maxHealth: 6000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.5, attackCooldown: .5, attackWindup: .1,
+  attackRange: 9, throwSpeed: 18, creamDamage: 2200, creamRadius: 1.5,
+  attackPerceptionMinRange: 8, pursuesWhileLowHealth: true,
   // Bots fly away at or below this share of health, or when an enemy is this close.
   botFleeHealth: .5, botFleeRange: 3.5,
   projectileDodgeDuration: .28, projectileDodgeSpeedMultiplier: 1, projectileDodgeDetectionRange: 20, projectileDodgeThreatOnly: true,
   projectileDodgeCooldown: .9, projectileDodgeChance: .5,
-  description: '벽 너머로 크림 병을 던지고 위험할 때 날아서 빠져나가는 투척수입니다.',
-  basicAttack: { name: '크림 병 투척', description: '7.5타일 안의 조준한 곳에 크림 병을 던집니다. 떨어진 곳의 반경 1.5타일 안에 있는 적에게 2,600 피해를 줍니다. 벽 너머로도 던질 수 있습니다.' },
+  description: '벽 너머로 크림 병을 빠르게 연달아 던지고 위험할 때 날아서 빠져나가는 투척수입니다.',
+  basicAttack: { name: '크림 병 투척', description: '9타일 안의 조준한 곳에 크림 병을 빠르게 던집니다. 떨어진 곳의 반경 1.5타일 안에 있는 적에게 2,200 피해를 줍니다. 벽 너머로도 던질 수 있습니다.' },
   ultimate: {
     name: '도망치기', chargeRequired: 5, motionWindup: .1, duration: 1, speed: 8, range: 8, height: 2.6,
     description: '1초 동안 날아올라 최대 8타일을 이동합니다. 나는 동안 방향을 바꿀 수 있고 벽을 넘으며 새로 들어오는 공격을 받지 않습니다. 이미 걸린 독과 독가스 피해는 받습니다. 나는 동안에는 공격과 가젯을 쓸 수 없습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.',

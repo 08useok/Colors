@@ -1,12 +1,12 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-2';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-34';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-35';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=25';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
 import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
-import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
+import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
 const defaultEdition='official'; // 지금 서비스 중인 버전. 보관판과 베타는 주소의 ?edition=으로 연다
