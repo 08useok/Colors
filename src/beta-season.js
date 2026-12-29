@@ -51,19 +51,19 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=56";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=188";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=189";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=106";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased } from "./official/progression.js?v=23";
-import { createOfficialUi } from "./official/official-ui.js?v=28";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=24";
+import { createOfficialUi } from "./official/official-ui.js?v=29";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=12";
+import { createLobbyPlay } from "./official/lobby-play.js?v=13";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
 import { createTransformModels } from "./visuals/transform-models.js?v=11";
@@ -71,7 +71,7 @@ import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=4";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
 import { CLASSIC_LOCOMOTION } from './config/classic-locomotion.js?v=3';
-import { SEASON_SKIN_MODELS, seasonSkinModel } from './config/season-skin-models.js?v=10';
+import { SEASON_SKIN_MODELS, seasonSkinModel, seasonSkinReleased } from './config/season-skin-models.js?v=11';
 import { BLACK_WHITE_CHARACTERS } from './config/black-white.js?v=1';
 import { MAROON, MAROON_MODEL } from './config/maroon.js?v=7';
 import { BROWN, BROWN_MODEL } from './config/brown.js?v=7';
@@ -536,7 +536,7 @@ if (IS_OFFICIAL_SEASON) for (const character of CHARACTERS) character.name = OFF
 // 시즌 4 이식 전 회귀 테스트를 위해 유지한다.
 const BETA_SEASON_ACTIVE = true;
 // Maroon's model skins open with the character and stay available after the theme ends.
-const seasonModelSkinAvailable = skin => (IS_OFFICIAL_TEST || !skin.testOnly)
+const seasonModelSkinAvailable = skin => (IS_OFFICIAL_TEST || seasonSkinReleased(skin))
   && (skin.character !== "maroon" || MAROON_AVAILABLE);
 const wornModelSkin = (characterId, skinId) => { const skin = seasonSkinModel(characterId, skinId); return skin && seasonModelSkinAvailable(skin) ? skin : null; };
 const officialModelSkins = IS_OFFICIAL_SEASON ? Object.values(SEASON_SKIN_MODELS).filter(seasonModelSkinAvailable) : [];
@@ -3237,16 +3237,17 @@ function playCharacterPose(key) {
 
 function renderShop() {
   modalTitle.textContent = IS_OFFICIAL_TEST ? "정식 테스트 · 스킨" : IS_OFFICIAL_SEASON ? "정식 스킨 상점" : IS_BETA8_TEST ? "시즌 8 · 할로윈 상점" : "베타 시즌 상점";
-  const description = IS_OFFICIAL_TEST ? "<p>모든 스킨을 바로 장착할 수 있습니다.</p>" : `<p>보유 코인: <strong>${betaState.coins.toLocaleString("ko-KR")}</strong></p>`;
+  const description = IS_OFFICIAL_TEST ? "<p>모든 스킨을 바로 장착할 수 있습니다.</p>" : `<p>보유 코인: <strong>${betaState.coins.toLocaleString("ko-KR")}</strong>${IS_OFFICIAL_SEASON ? ` · 보석: <strong>${betaState.official.gems.toLocaleString("ko-KR")}</strong>` : ""}</p>`;
   modalContent.innerHTML = `${description}<div class="beta-grid">${BETA_SKINS.map((skin) => {
     const equipped = betaState.selectedSkins[skin.character] === skin.id;
     const owned = betaState.ownedSkins.includes(skin.id);
     return `<article class="beta-card">
       <span class="rarity ${skin.rarity}">${rarityName(skin.rarity)}</span>
-      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.testOnly ? "정식 테스트판 전용 스킨" : skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? (skin.shop ? "챔피언의 링 스킨" : "정식 시즌 1 프리미엄 배틀 패스 보상") : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID && !IS_OFFICIAL_SEASON ? "신규" : "보관"} 스킨`}</p>
+      <h3>${getSkinName(skin)}</h3><p>${CHARACTERS.find((character) => character.id === skin.character)?.name || skin.character} 전용 · ${skin.testOnly ? "정식 테스트판 전용 스킨" : skin.season === "mainChampions" ? "메인 챔피언스 우승 보상" : skin.season === "official1" ? (skin.shop ? `${skin.theme} 스킨` : "정식 시즌 1 프리미엄 배틀 패스 보상") : skin.shop ? "챔피언스 스킨" : `시즌 ${skin.season.replace("beta", "")} ${skin.season === BETA_SEASON_ID && !IS_OFFICIAL_SEASON ? "신규" : "보관"} 스킨`}</p>
+      ${IS_OFFICIAL_TEST && skin.from ? `<p>${new Date(skin.from).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" })} 출시 · ${skin.cost.toLocaleString("ko-KR")}코인 또는 보석 ${skin.gems}개</p>` : ""}
       ${IS_OFFICIAL_TEST
         ? `<button type="button" data-test-skin="${skin.id}" ${equipped ? "disabled" : ""}>${equipped ? "장착 중" : "장착"}</button>`
-        : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>`}
+        : `<button data-skin="${skin.id}" ${owned ? "disabled" : ""}>${owned ? "보유 중" : skin.cost === 0 ? getBetaText("shopFree") : `${skin.cost.toLocaleString("ko-KR")} 코인`}</button>${skin.gems && !owned ? ` <button data-skin="${skin.id}" data-skin-currency="gems">💎 ${skin.gems}</button>` : ""}`}
     </article>`;
   }).join("")}</div>`;
 }
@@ -3460,14 +3461,13 @@ function renderAssetShowroom() {
   }
 }
 
-function buySkin(id) {
+function buySkin(id, currency) {
   if (IS_OFFICIAL_TEST) return;
   const skin = SKINS[id];
   if (!skin || betaState.ownedSkins.includes(id)) return;
   if (skin.season !== BETA_SEASON_ID && !skin.shop) return;
-  if (betaState.coins < skin.cost) return showToast("코인이 부족합니다.");
-  betaState.coins -= skin.cost;
-  betaState.ownedSkins.push(id);
+  const result = buyShopSkin(betaState, skin, currency);
+  if (!result.ok) return showToast(result.reason === "gems" ? "보석이 부족합니다." : "코인이 부족합니다.");
   saveBetaState();
   renderShop();
   showToast(`${getSkinName(skin)} 구매 완료`);
@@ -3980,7 +3980,7 @@ modalContent.addEventListener("click", (event) => {
     if (skin) equipSkin(skin.character, skin.id, renderShop);
   }
   const skinButton = event.target.closest("[data-skin]");
-  if (skinButton) buySkin(skinButton.dataset.skin);
+  if (skinButton) buySkin(skinButton.dataset.skin, skinButton.dataset.skinCurrency);
   const equipSkinButton = event.target.closest("[data-equip-skin]");
   if (equipSkinButton) equipSkin(equipSkinButton.dataset.skinCharacter, equipSkinButton.dataset.equipSkin);
   const unequipSkinButton = event.target.closest("[data-unequip-skin]");

@@ -1,10 +1,10 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-2';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-31';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=23';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-32';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=24';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
-import {SEASON_SKIN_MODELS} from './config/season-skin-models.js?v=10';
+import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
 import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261227';
 
@@ -405,7 +405,7 @@ if(edition==='official'){
   [['골드 러쉬','Gold Rush'],['10명이 겨룹니다. 금 10개를 모아 10초 동안 지키면 승리합니다.','Ten players. Collect ten gold and keep it for ten seconds.']],
   [['쇼다운·쇼다운+','Showdown and Showdown+'],['10명이 겨루는 생존전입니다. 4위 안에 들면 승리로 기록됩니다.','A ten-player survival match. Finishing in the top four counts as a win.']],
  ]});
- setGuide('currency',['코인으로는 파워 업그레이드(100~7,500코인), 가젯(1,000코인), 스킨을 삽니다. 크레딧으로는 캐릭터 로드에서 캐릭터를 해금합니다. 보석은 매일 5개씩 받고 배틀 패스에서도 얻으며, 프리미엄 패스(169보석)를 사거나 코인·크레딧으로 바꿀 수 있습니다. 승리할 때마다 별 보상 1회도 받습니다.','Coins pay for power upgrades (100–7,500), gadgets (1,000) and skins. Credits unlock fighters on the Character Road. Gems come from a daily five and the Battle Pass, and buy the premium pass (169) or exchange into coins and credits. Every win also grants one Star reward.'],['코인, 크레딧, 보석을 어디에 쓰는지 확인하세요.','What coins, credits and gems are for.']);
+ setGuide('currency',['코인으로는 파워 업그레이드(100~7,500코인), 가젯(1,000코인), 스킨을 삽니다. 크레딧으로는 캐릭터 로드에서 캐릭터를 해금합니다. 보석은 매일 5개씩 받고 배틀 패스에서도 얻으며, 프리미엄 패스(169보석)를 사거나 코인·크레딧으로 바꿀 수 있습니다. 보석 가격이 적힌 스킨은 보석으로도 살 수 있습니다. 승리할 때마다 별 보상 1회도 받습니다.','Coins pay for power upgrades (100–7,500), gadgets (1,000) and skins. Credits unlock fighters on the Character Road. Gems come from a daily five and the Battle Pass, and buy the premium pass (169) or exchange into coins and credits. Skins with a gem price can also be bought with gems. Every win also grants one Star reward.'],['코인, 크레딧, 보석을 어디에 쓰는지 확인하세요.','What coins, credits and gems are for.']);
  Object.assign(guides.find(g=>g.id==='champions'),{title:['챔피언스','Champions'],desc:['베타 마지막 대회 기록','The final beta tournament']});
  const day=t=>{const d=new Date(t+9*3600e3);return [`${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 공개`,`opens ${d.getUTCMonth()+1}/${d.getUTCDate()}`]};
  const list=Object.entries(LIVE_CHARACTERS).filter(([,c])=>c.gadget).map(([id,c])=>{const at=gadgetOpensAt(id),wait=at&&at>Date.now()?day(at):null;return [[WIKI_NAMES[id]?.[0]??c.name??id,WIKI_NAMES[id]?.[1]??id],[`${c.gadget.name} · 재사용 ${c.gadget.cooldown}초${wait?` · ${wait[0]}`:''}. ${c.gadget.summary}`,`${c.gadget.nameEn??c.gadget.name} · ${c.gadget.cooldown}s cooldown${wait?` · ${wait[1]}`:''}. ${c.gadget.summaryEn??''}`]]});
@@ -603,7 +603,7 @@ function applyLanguage() {
   $$(".skip-link").forEach((el) => { el.textContent = lang === "ko" ? "본문으로 건너뛰기" : "Skip to content"; });
   $('[data-route="characters"].rail-link b').textContent=CURRENT_IDS.length;
   $('[data-route="systems"].rail-link b').textContent=guides.length;
-  $('[data-route="shop"].rail-link b').textContent=Object.keys(SKINS).length;
+  $('[data-route="shop"].rail-link b').textContent=Object.keys(SKINS).length+officialShopSkins().length;
   $('.play-button').href=BASE+(edition==='beta'?'beta-season.html':edition==='main'?'main-season8.html':'index.html');
   const target = routeFromPath();
   renderRoute(target.route, false);
@@ -679,16 +679,18 @@ function renderSystems() {
 }
 
 const SKIN_NAMES_EN = { beta8_orange_jack_o_lantern:"Jack-o'-Lantern Orange", beta8_purple_potion_witch:"Potion Witch Purple", beta8_lavender_ghost_bride:"Ghost Bride Lavender", beta2_ivory_shopkeeper:"Shopkeeper Ivory", beta5_pink_cotton_candy:"Cotton Candy Pink", beta6_cyan_aqua_scout:"Diver Cyan", beta6_chartreuse_pufferfish_boy:"Pufferfish Chartreuse", beta6_orange_citrus_luau_buddy:"Tropical Orange", beta6_azure_blue_wave_buddy:"Pro Surfer Azure" };
+// 정식 스킨 상점에서 파는 스킨 중 위키 자료에 없는 것. 출시 시각이 지나면 보인다.
+const officialShopSkins = () => edition === "official" ? Object.values(SEASON_SKIN_MODELS).filter(skin => skin.shop && !SKINS[skin.id] && seasonSkinReleased(skin)) : [];
 function renderShop() {
   // 정식판의 스킨 가격은 게임 설정을 따른다(위키 자료는 베타 때 무료 시험 가격).
-  const skins = Object.values(SKINS).map(skin => edition === "official" && SEASON_SKIN_MODELS[skin.id]?.shop ? { ...skin, cost: SEASON_SKIN_MODELS[skin.id].cost } : skin);
+  const skins = [...officialShopSkins(), ...Object.values(SKINS)].map(skin => edition === "official" && SEASON_SKIN_MODELS[skin.id]?.shop ? { ...skin, cost: SEASON_SKIN_MODELS[skin.id].cost } : skin);
   const fighters = CURRENT_IDS.map(id=>[displayName(id),LIVE_CHARACTERS[id].rarity??'—',null]);
   return `${sectionHead(tr("shopTitle"), tr("shopDesc"))}
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 해금" : "Character Unlocks"}</h3><p>${lang === "ko" ? "크레딧으로 캐릭터를 해금합니다. 이미 보유한 캐릭터는 다시 구매할 필요가 없습니다." : "Unlock fighters with Credits. Fighters already owned never need to be purchased again."}</p>${fighters.map(([names, rarity, cost]) => `<div class="patch-line"><b>${names}</b><span>${rarity} · ${cost === null ? (lang === "ko" ? "게임 상점에서 확인" : "See in-game shop") : cost ? `◇ ${fmt(cost)}` : tr("free")}</span></div>`).join("")}</section><section class="info-panel"><h3>${lang === "ko" ? "수집품 상점" : "Collection Shop"}</h3><p>${lang === "ko" ? "시즌 스킨은 코인으로 구매하며 순위 보상 스킨은 조건을 달성하면 무료로 지급됩니다." : "Seasonal skins cost Coins, while placement reward skins are granted free when their conditions are met."}</p></section></div>
     <div class="skin-grid">${skins.map((skin) => `<article class="skin-card">
       <div class="skin-swatch">${skin.character[0].toUpperCase()}</div>
       <h3>${lang === "en" ? skin.nameEn ?? SKIN_NAMES_EN[skin.id] ?? skin.name : skin.name}</h3><p>${skin.character[0].toUpperCase()+skin.character.slice(1)} · ${skin.season.toUpperCase()}</p>
-      <div class="price"><span class="rarity">${skin.rarity}</span><span>◈ ${skin.cost ? fmt(skin.cost) : tr("free")}</span></div>
+      <div class="price"><span class="rarity">${skin.rarity}</span><span>◈ ${skin.cost ? fmt(skin.cost) : tr("free")}${skin.gems ? ` · 💎 ${fmt(skin.gems)}` : ""}</span></div>
     </article>`).join("")}</div>
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "재화 안내" : "Currency Guide"}</h3><p>${loc(guides.find(g=>g.id==="currency").body)}</p><button class="guide-link" data-open="guide:currency"><span>◇</span>${tr("open")}</button></section><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 성장" : "Character Progression"}</h3><p>${loc(guides.find(g=>g.id==="account").body)}</p><button class="guide-link" data-open="guide:account"><span>▣</span>${tr("open")}</button></section></div>`;
 }

@@ -65,8 +65,8 @@ const make = () => {
   world.add('hacienda', { team: 'a', x: -4, hp: 80000 }); world.add('gold', { team: 'b', x: 4, hp: 80000 }); for (let i = 0; i < 1800; i++) world.update(1 / 60);
   for (const type of ['hexBurst', 'hexExpand', 'gadget']) assert(events.some(e => e.type === type), type);
 }
-{ // 전용 모델과 목장 주인 스킨: 세 품질의 파일이 모두 있고, 전용 동작이 들어 있으며, 스킨은 테스트판에만 있다.
-  const skin = SEASON_SKIN_MODELS.official1_hacienda_ranch_owner; assert.equal(skin.testOnly, true); assert.equal(skin.character, 'hacienda');
+{ // 전용 모델과 목장 주인 스킨: 세 품질의 파일이 모두 있고, 전용 동작이 들어 있으며, 스킨은 하시엔다의 것이다.
+  const skin = SEASON_SKIN_MODELS.official1_hacienda_ranch_owner; assert.equal(skin.character, 'hacienda');
   for (const file of [HACIENDA_MODEL, `${skin.folder}/${skin.file}`]) for (const dir of ['3d', '3d-opt', '3d-lite']) {
     const b = fs.readFileSync(new URL(`../assets/${dir}/${file}`, import.meta.url)), names = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).animations.map(a => a.name);
     for (const clip of ['Idle', 'Walk', 'WalkStart', 'WalkStop', 'Attack', 'Ultimate']) assert(names.includes(clip), `${dir}/${file} ${clip}`);

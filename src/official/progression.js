@@ -3,7 +3,7 @@
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeChristmas } from './christmas-event.js?v=1';
 import { normalizeFactory } from './factory-event.js?v=1';
-import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=10';
+import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=11';
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
 export const POWER_MAX = 11;
@@ -212,6 +212,20 @@ export function claimDailyGems(official, now = Date.now()) {
   if (!dailyGemsReady(official, now)) return 0;
   official.dailyGemDay = localDay(now); official.gems += DAILY_GEMS;
   return DAILY_GEMS;
+}
+// Shop skins cost coins; the ones with a gem price can be bought with gems instead.
+export function buyShopSkin(state, skin, currency = 'coins') {
+  if (state.ownedSkins.includes(skin.id)) return { ok: false, reason: 'owned' };
+  if (currency === 'gems') {
+    if (!skin.gems) return { ok: false, reason: 'currency' };
+    if (state.official.gems < skin.gems) return { ok: false, reason: 'gems' };
+    state.official.gems -= skin.gems;
+  } else {
+    if (state.coins < skin.cost) return { ok: false, reason: 'coins' };
+    state.coins -= skin.cost;
+  }
+  state.ownedSkins.push(skin.id);
+  return { ok: true };
 }
 export function exchangeGems(state, exchangeId) {
   const exchange = GEM_EXCHANGES.find(e => e.id === exchangeId);
