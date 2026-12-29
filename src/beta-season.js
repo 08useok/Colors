@@ -14,7 +14,7 @@ import { RIG_ATTACK_PROFILES as LEGACY_ATTACK_PROFILES, applyRigAttackPose as ap
 import { BETA_ATTACK_PROFILES, applyBetaAttackPose, restoreBetaAttackPose } from "./visuals/beta-attack-motion.js?v=1";
 import { crystalWalkInPlace } from "./visuals/crystal-motion.js?v=1";
 import { betaShowdownProfile, safeShowdownSpawn } from "./config/beta-showdown.js?v=1";
-import { createSalmonPreview } from "./visuals/salmon-preview.js?v=6";
+import { createSalmonPreview } from "./visuals/salmon-preview.js?v=7";
 import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
@@ -51,7 +51,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=192";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=193";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=108";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -66,7 +66,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=14";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
-import { createTransformModels } from "./visuals/transform-models.js?v=11";
+import { createTransformModels } from "./visuals/transform-models.js?v=12";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=4";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
@@ -80,22 +80,22 @@ import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=6';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=4';
-import { BEIGE, BEIGE_STAND_IN } from './config/beige.js?v=1';
-import { CREAM, CREAM_STAND_IN } from './config/cream.js?v=3';
+import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=2';
+import { CREAM, CREAM_MODEL } from './config/cream.js?v=4';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=1';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
-import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=5';
+import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=9";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=11";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=10";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=12";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=9";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=7";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=10";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=8";
 import { createModelCache, createModelLoader } from "./visuals/model-cache.js?v=1";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
@@ -2232,16 +2232,12 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
   const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL
-        : HACIENDA_AVAILABLE && characterId === "hacienda" ? HACIENDA_MODEL : null;
+        : HACIENDA_AVAILABLE && characterId === "hacienda" ? HACIENDA_MODEL
+          : BEIGE_CREAM_AVAILABLE && characterId === "beige" ? BEIGE_MODEL : BEIGE_CREAM_AVAILABLE && characterId === "cream" ? CREAM_MODEL : null;
   if (baseModel) {
     const version = baseModel === BROWN_MODEL ? 3 : baseModel === MAROON_MODEL ? 2 : 1;
     const path = "./assets/3d/" + baseModel + "?v=" + version;
     return { authoredSkin: true, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
-  }
-  const standIn = BEIGE_CREAM_AVAILABLE ? { beige: BEIGE_STAND_IN, cream: CREAM_STAND_IN }[characterId] : null;
-  if (standIn) {
-    const path = "./assets/3d/" + standIn.model + "?v=1";
-    return { authoredSkin: true, tint: standIn.tint, usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
   const cottonCandyPink = characterId === "pink" && selectedSkinId === "beta5_pink_cotton_candy";
   const customModelSkin = [SEASON8_MODEL_SKINS, SEASON6_MODEL_SKINS, SEASON7_MODEL_SKINS]
@@ -2284,16 +2280,6 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
   return { customModelSkin, usesFbxMotion, paths, motionLoader };
 }
 
-// Stand-in models (Beige and Cream until their own models exist): recolour private material copies.
-function tintStandIn(model, tint) {
-  if (tint != null) model.traverse(part => {
-    if (!part.isMesh) return;
-    const paint = material => { const copy = material.clone(); copy.color?.setHex(tint); return copy; };
-    part.material = Array.isArray(part.material) ? part.material.map(paint) : paint(part.material);
-  });
-  return model;
-}
-
 // Tan holds the gun of his current stage. Every other character has none, and a failed load leaves him empty-handed.
 const heldGunModels = (characterId, skinId) => characterId !== "tan" ? Promise.resolve(null)
   : loadTanGuns(wornModelSkin(characterId, skinId)?.guns).catch(error => { console.warn("Tan's guns failed to load", error); return null; });
@@ -2305,7 +2291,7 @@ function loadCharacterMotionSet(characterId, token) {
   if (skinSource.authoredSkin) {
     Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId, betaState.selectedSkins[characterId])]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
-      const model = tintStandIn(prepareSeasonSkin(asset.scene), skinSource.tint);
+      const model = prepareSeasonSkin(asset.scene);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
       player.add(model);
       activeCharacterModel = model;
@@ -3170,7 +3156,7 @@ function mountCharacterPose(characterId) {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
-    const model = source.authoredSkin ? tintStandIn(prepareSeasonSkin(raw), source.tint) : prepareCharacterScene(raw, characterId, skinId);
+    const model = source.authoredSkin ? prepareSeasonSkin(raw) : prepareCharacterScene(raw, characterId, skinId);
     model.traverse((part) => { if (part.isMesh) { part.castShadow = true; part.frustumCulled = false; } });
     const clean = (clip) => {
       const result = crystalWalkInPlace(clip)?.clone();
@@ -8324,7 +8310,7 @@ function clearGoldRushBots() {
 // Parsed motion assets stay shared; every bot owns its skeleton and materials.
 const betaBotAssetCache = new Map();
 function loadBetaBotModel(bot) {
-  const { paths, motionLoader, usesFbxMotion, authoredSkin, tint } = getCharacterMotionSource(bot.characterId, "");
+  const { paths, motionLoader, usesFbxMotion, authoredSkin } = getCharacterMotionSource(bot.characterId, "");
   const path = paths.loop;
   if (!betaBotAssetCache.has(path)) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
@@ -8342,8 +8328,7 @@ function loadBetaBotModel(bot) {
       part.material = Array.isArray(part.material) ? part.material.map(material => material.clone()) : part.material.clone();
       for (const material of Array.isArray(part.material) ? part.material : [part.material]) initialMaterials.add(material);
     });
-    const model = tintStandIn(prepareCharacterScene(avatar, bot.characterId, ""), tint);
-    if (tint != null) model.traverse(part => { if (part.isMesh) for (const material of [part.material].flat()) initialMaterials.add(material); });
+    const model = prepareCharacterScene(avatar, bot.characterId, "");
     if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
     if (guns) {
       bot.heldGun = attachTanGuns(model, guns);
@@ -8660,7 +8645,8 @@ function processBeta6CombatEvent(event) {
         else if (event.owner === beta6PlayerActor) startModelAttackMotion(event.owner.id + 'Ultimate');
       }
       if (event.type === "ultimate") {
-        event.owner.bot?.skinMotion?.cue(true);
+        // Cream is already in the air here: starting over would leave the pose behind the flight.
+        event.owner.bot?.skinMotion?.cue(true, { restart: !event.owner.flight });
         transformModels.cue(event.owner, 'Ultimate', event.time);
         if (event.owner.id === "salmon" && event.owner.bot) { event.owner.bot.modelAttackTime = 0; event.owner.bot.modelUltimateMotion = IS_BETA8_TEST; }
         const from = event.owner.bot?.mesh.position ?? (event.owner === beta6PlayerActor ? player.position : null);
@@ -8678,7 +8664,7 @@ function processBeta6CombatEvent(event) {
         if (position) createGroundPulse(event.kind === "radialPush" ? event.owner.g?.radius ?? 1.2 : 1.2, 0x38d9c8, position);
         canvas.dataset.lastGadget = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}:${event.kind}`;
       }
-      if (event.type === "gadgetStab") beigeCreamVisuals.stab(event);
+      if (event.type === "gadgetStab") { beigeCreamVisuals.stab(event); (event.owner.bot ?? (event.owner === beta6PlayerActor ? activeCharacterMotion : null))?.skinMotion?.cue("Gadget"); }
       if(event.type==='bottleImpact'||event.type==='shadowTeleport') {
         const p=event.type==='shadowTeleport'?event.owner:event;
         createGroundPulse(event.radius??1.2,event.type==='shadowTeleport'?0x555566:event.owner.id==='cream'?0xfff0b0:0xdaffff,new THREE.Vector3(p.x,groundHeightAt(p.x,p.z)+.05,p.z));
@@ -9898,7 +9884,7 @@ function syncEnginePractice() {
         if (event.type === "allyGuard") drawAllyGuard(event);
         if (event.type === 'heal' && event.target === enginePractice?.actor) { goldRushState.health = event.target.hp; updateGoldRushCombatHud(); }
         if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
-        if (event.type === "gadgetStab") beigeCreamVisuals.stab(event);
+        if (event.type === "gadgetStab") { beigeCreamVisuals.stab(event); if (event.owner === enginePractice?.actor) activeCharacterMotion?.skinMotion?.cue("Gadget"); }
         if(event.type==='bottleImpact')createGroundPulse(event.radius,event.owner.id==='cream'?0xfff0b0:0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));
       },
     });

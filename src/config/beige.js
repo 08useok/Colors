@@ -1,5 +1,5 @@
 // Beige (정식 시즌 1-4, planned for 2027-03-16; test page only until then). See specs/characters/beige.md.
-export const BEIGE_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0xe6daa6 };
+export const BEIGE_MODEL = 'beige/normal/model-motions.glb';
 
 export const BEIGE = {
   maxHealth: 7600, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.7, attackCooldown: .5,

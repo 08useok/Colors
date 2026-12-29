@@ -1,5 +1,5 @@
-// 브라운(톱니 던지기·회복 장치 설치)과 블랙(그림자 주먹·3연타), 하시엔다(육각 영역·영역 확장)의 Attack·Ultimate 모션을 GLB에 넣는다.
-// 사용: node tools/author-motions.mjs <brown|black|hacienda> <입력.glb> <출력.glb>  (다시 실행하면 두 모션만 새로 쓴다)
+// 브라운(톱니 던지기·회복 장치 설치)과 블랙(그림자 주먹·3연타), 하시엔다(육각 영역·영역 확장), 베이지(바늘 투척·실타래·찌르기), 크림(병 투척·비행)의 Attack·Ultimate·Gadget 모션을 GLB에 넣는다.
+// 사용: node tools/author-motions.mjs <brown|black|hacienda|beige|cream> <입력.glb> <출력.glb>  (다시 실행하면 이 모션들만 새로 쓴다)
 // 자세는 Idle 첫 프레임을 기준으로 월드 방향으로 적고, 발은 두 마디 IK로 제자리에 고정한다. 앞은 +Z, 오른손은 -X.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -19,7 +19,7 @@ const slerp = (a, b, t) => { let d = dot(a, b); if (d < 0) { b = mul(b, -1); d =
 const turn = (pitch = 0, yaw = 0, roll = 0) => qm(qm(axis([0, 1, 0], yaw), axis([1, 0, 0], pitch)), axis([0, 0, 1], roll));
 
 const io = new NodeIO(), doc = await io.read(input), root = doc.getRoot();
-for (const a of root.listAnimations()) if (['Attack', 'Ultimate'].includes(a.getName())) { for (const s of a.listSamplers()) { const o = s.getOutput(); s.dispose(); if (o && !o.listParents().some(p => p !== root)) o.dispose(); } a.dispose(); }
+for (const a of root.listAnimations()) if (['Attack', 'Ultimate', 'Gadget'].includes(a.getName())) { for (const s of a.listSamplers()) { const o = s.getOutput(); s.dispose(); if (o && !o.listParents().some(p => p !== root)) o.dispose(); } a.dispose(); }
 const joints = root.listSkins()[0].listJoints(), J = Object.fromEntries(joints.map(j => [j.getName(), j]));
 const parent = Object.fromEntries(joints.flatMap(p => p.listChildren().map(c => [c.getName(), p.getName()])));
 const rest = {};
@@ -57,7 +57,10 @@ function clip(name, duration, keys) {
   for (const t of times) {
     let i = poses.findIndex(p => p.at > t + 1e-6); if (i < 0) i = poses.length - 1; const A = poses[Math.max(0, i - 1)], B = poses[i], k = smooth(Math.min(1, Math.max(0, (t - A.at) / (B.at - A.at)))), mix = {};
     for (const b of order) mix[b] = { r: slerp(A.pose[b].r, B.pose[b].r, k), t: add(mul(A.pose[b].t, 1 - k), mul(B.pose[b].t, k)) };
-    rows.push(plantFeet(mix));
+    // fly: 발을 땅에 붙이지 않는 정도(0~1)
+    const fly = (keys[Math.max(0, i - 1)].fly ?? 0) * (1 - k) + (keys[i].fly ?? 0) * k, free = { ...mix }, planted = plantFeet(mix);
+    if (fly) for (const b of order) planted[b] = { ...planted[b], r: slerp(planted[b].r, free[b].r, fly) };
+    rows.push(planted);
   }
   const buffer = root.listBuffers()[0], time = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer), anim = doc.createAnimation(name);
   for (const j of joints) for (const [path, key, type] of [['rotation', 'r', 'VEC4'], ['translation', 't', 'VEC3']]) {
@@ -120,6 +123,48 @@ clip('Ultimate', .9, [
   { at: .6, drop: .004, shift: .008, pelvis: [-.07], chest: [-.26], head: [-.1], armR: [-1, .2, .3], foreR: [-.9, .38, .35], armL: [1, .2, .3], foreL: [.9, .38, .35] },
   { at: .9, idle: true },
 ]);
-} else throw new Error('brown, black, hacienda 중에서 골라 주세요');
+} else if (who === 'beige') {
+// 바늘은 누르는 순간 나간다: 귀 옆에 든 손에서 시작해 다트처럼 앞으로 뿌리고 아래로 흘린다.
+clip('Attack', .45, [
+  { at: 0, drop: .01, pelvis: [-.03, -.22], chest: [-.1, -.52], head: [0, .06], armR: [-.75, .55, -.25], foreR: [.1, .95, .35], armL: [.35, -.1, .9], foreL: [-.1, .05, 1] },
+  { at: .0667, drop: .03, shift: .015, pelvis: [.06, .16], chest: [.18, .42], head: [.03, .02], armR: [-.12, .22, 1], foreR: [0, .02, 1], armL: [.8, -.5, -.25], foreL: [.6, -.2, .2] },
+  { at: .1667, drop: .035, shift: .018, pelvis: [.08, .22], chest: [.24, .55], head: [.03, .03], armR: [.12, -.3, .95], foreR: [.3, -.55, .8], armL: [.8, -.55, -.4], foreL: [.6, -.25, 0] },
+  { at: .45, idle: true },
+]);
+// 실타래를 두 팔로 크게 던지고, 실을 움켜쥔 채 몸을 젖히며 두 번 당긴다.
+clip('Ultimate', 1.1, [
+  { at: 0, drop: .02, pelvis: [-.05, -.2], chest: [-.2, -.5], head: [.02, .1], armR: [-.75, .7, -.3], foreR: [-.2, 1, .1], armL: [.3, .35, .9], foreL: [-.1, .5, .9] },
+  { at: .1, drop: .05, shift: .02, pelvis: [.1, .15], chest: [.32, .4], head: [-.02, -.05], armR: [-.1, .15, 1], foreR: [.02, .05, 1], armL: [.45, -.45, .75], foreL: [-.2, -.1, 1] },
+  { at: .3333, drop: .045, shift: .015, pelvis: [.06, .05], chest: [.18, .12], head: [-.02, 0], armR: [-.2, -.05, 1], foreR: [.12, .08, 1], armL: [.25, -.2, .95], foreL: [-.15, .05, 1] },
+  { at: .5667, drop: .09, shift: -.045, pelvis: [-.12, -.25], chest: [-.2, -.42], head: [.12, .2], armR: [-.75, -.35, -.45], foreR: [.25, .1, .95], armL: [.2, -.15, .95], foreL: [-.2, .05, 1] },
+  { at: .8, drop: .1, shift: -.05, pelvis: [-.12, .2], chest: [-.2, .36], head: [.12, -.16], armR: [-.2, -.25, .95], foreR: [.2, .05, 1], armL: [.75, -.35, -.45], foreL: [-.25, .1, .95] },
+  { at: 1.1, idle: true },
+]);
+// 가젯 찌르기: 큰 바늘을 허리에서 두 손으로 잡아 0.1초에 온몸으로 내지르고 잠깐 버틴다.
+clip('Gadget', .5, [
+  { at: 0, drop: .03, shift: -.03, pelvis: [-.04, -.35], chest: [.02, -.6], head: [0, .3], armR: [-.55, -.65, -.5], foreR: [.25, -.05, .95], armL: [.05, -.6, .75], foreL: [-.6, -.05, .8] },
+  { at: .1, drop: .07, shift: .045, pelvis: [.14, .15], chest: [.3, .3], head: [-.06, -.1], armR: [.02, -.02, 1], foreR: [.12, .02, 1], armL: [-.02, -.12, 1], foreL: [-.12, .05, 1] },
+  { at: .2667, drop: .065, shift: .04, pelvis: [.13, .13], chest: [.28, .26], head: [-.05, -.08], armR: [.02, -.06, 1], foreR: [.12, 0, 1], armL: [-.02, -.16, 1], foreL: [-.12, .03, 1] },
+  { at: .5, idle: true },
+]);
+} else if (who === 'cream') {
+// 병은 0.1초 뒤에 손을 떠난다: 머리 뒤로 넘긴 팔을 포물선을 그리듯 위에서 앞으로 던진다.
+clip('Attack', .5, [
+  { at: 0, drop: .02, shift: -.02, pelvis: [-.08, -.18], chest: [-.24, -.4], head: [-.04, .08], armR: [-.45, .85, -.45], foreR: [-.05, .75, -.7], armL: [.35, .15, .95], foreL: [.05, .35, .95] },
+  { at: .1, drop: .005, shift: .01, pelvis: [.03, .1], chest: [.1, .3], head: [-.06, 0], armR: [-.15, .8, .7], foreR: [0, .62, .8], armL: [.7, -.35, .25], foreL: [.45, -.3, .7] },
+  { at: .2, drop: .035, shift: .02, pelvis: [.1, .18], chest: [.28, .46], head: [-.04, -.02], armR: [0, -.05, 1], foreR: [.12, -.35, .95], armL: [.8, -.55, -.3], foreL: [.6, -.3, .2] },
+  { at: .5, idle: true },
+]);
+// 도망치기: 0.1초에 웅크렸다가 뛰어올라, 1초 동안 두 팔을 앞으로 뻗고 엎드려 난다. 내릴 때 무릎을 굽힌다.
+clip('Ultimate', 1.4, [
+  { at: 0, idle: true },
+  { at: .1, drop: .1, pelvis: [.18], chest: [.4], head: [-.1], armR: [-.5, -.7, -.5], foreR: [-.4, -.5, -.6], armL: [.5, -.7, -.5], foreL: [.4, -.5, -.6] },
+  { at: .2667, fly: 1, pelvis: [.95], spine: [.98], chest: [1], head: [.35], armR: [-.32, .12, 1], foreR: [-.1, .16, 1], armL: [.32, .12, 1], foreL: [.1, .16, 1] },
+  { at: .6333, fly: 1, pelvis: [1.05, .05, .1], spine: [1.05, .05, .1], chest: [1.02, .05, .1], head: [.35], armR: [-.36, .2, 1], foreR: [-.14, .22, 1], armL: [.36, .02, 1], foreL: [.14, .06, 1] },
+  { at: 1, fly: 1, pelvis: [.9, -.05, -.08], spine: [.9, -.05, -.08], chest: [.85, -.05, -.08], head: [.3], armR: [-.4, .1, 1], foreR: [-.2, .15, 1], armL: [.4, .18, 1], foreL: [.2, .2, 1] },
+  { at: 1.1333, drop: .1, pelvis: [.16], chest: [.36], head: [0], armR: [-.85, -.2, .4], foreR: [-.6, .1, .8], armL: [.85, -.2, .4], foreL: [.6, .1, .8] },
+  { at: 1.4, idle: true },
+]);
+} else throw new Error('brown, black, hacienda, beige, cream 중에서 골라 주세요');
 await io.write(output, doc);
 console.log(root.listAnimations().map(a => `${a.getName()} ${a.listChannels().length}`).join(', '));

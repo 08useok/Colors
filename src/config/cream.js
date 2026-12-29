@@ -1,5 +1,5 @@
 // Cream (정식 시즌 1-4, planned for 2027-03-16; test page only until then). See specs/characters/cream.md.
-export const CREAM_STAND_IN = { model: 'white/normal/classic-locomotion.glb', tint: 0xffffc2 };
+export const CREAM_MODEL = 'cream/normal/model-motions.glb';
 
 export const CREAM = {
   maxHealth: 6000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.5, attackCooldown: .5, attackWindup: .1,

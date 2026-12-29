@@ -28,7 +28,7 @@ export const SOURCES = [
   ...['black/normal', 'white/normal', 'raspberry/berry-bow', 'crystal/normal', 'lavender/normal', 'salmon/normal',
     'red/skins/christmas-santa', 'green/skins/christmas-elf', 'raspberry/skins/champions', 'salmon/skins/champions'].map(dir => `${dir}/classic-locomotion.glb`),
   'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb', 'tan/skins/factory-boss/skin-rigged.glb', 'black/skins/welder/skin-rigged.glb',
-  'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb',
+  'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'beige/normal/model-motions.glb', 'cream/normal/model-motions.glb',
   'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'crimson/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
   'environment/beta-wall/wall.glb', 'environment/beta-stairs/stairs.glb', 'environment/beta-obelisk/obelisk.glb',
   ...['mint/normal', 'azure/normal', 'pink/skins/cotton-candy'].flatMap(dir => fbx(walk3(dir))),
@@ -44,14 +44,17 @@ for (const f of walk3('azure/normal')) TRIANGLES[f + '.fbx'] = 16000;
 TRIANGLES['maroon/normal/model-motions.glb'] = 12500;
 // 판초와 모자가 여러 겹이라 10,000에서는 속옷이 비친다.
 TRIANGLES['hacienda/skins/ranch-owner/skin-rigged.glb'] = 18000;
+// 얼굴이 작은 입체라 10,000에서는 속눈썹과 실타래가 뭉개진다.
+TRIANGLES['beige/normal/model-motions.glb'] = TRIANGLES['cream/normal/model-motions.glb'] = 18000;
 // Over 50,000 triangles; 30,000 is what most characters have.
 export const HEAVY = [
   ...['ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))), 'raspberry/berry-bow/classic-locomotion.glb',
-  'tan/normal/model-motions-60k.glb', 'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
+  'tan/normal/model-motions-60k.glb', 'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'beige/normal/model-motions.glb', 'cream/normal/model-motions.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
 ];
 // Meshes left as they are: raspberry's body tears open when reduced, and her smooth head has plenty to spare.
 // The ranch owner's poncho stripes smear when Blender merges faces across two colours, so only the body is reduced.
-const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'], 'hacienda/skins/ranch-owner/skin-rigged.glb': ['hacienda-owner'] };
+const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'], 'hacienda/skins/ranch-owner/skin-rigged.glb': ['hacienda-owner'],
+  'beige/normal/model-motions.glb': ['beige-base'], 'cream/normal/model-motions.glb': ['cream-base'] };
 const KEEP_TRIANGLES = { 'hacienda/skins/ranch-owner/skin-rigged.glb': 44000 };
 // Reduced with meshoptimizer, not Blender: their textures are cut into tiny pieces, and Blender's Decimate
 // pulls faces across the cuts, which leaves dark specks.

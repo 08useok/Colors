@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { BEIGE } from '../src/config/beige.js';
-import { CREAM } from '../src/config/cream.js';
+import { CREAM, CREAM_MODEL } from '../src/config/cream.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 const defs = { ...season9CycleConfig(), beige: structuredClone(BEIGE), cream: structuredClone(CREAM) }, U = CREAM.ultimate, G = CREAM.gadget;
@@ -51,3 +52,11 @@ console.log('Cream passed');
   assert(gap(false) < 9); assert(gap(true) > 10);
 }
 console.log('Green chase passed');
+{ // 전용 모델: 세 품질의 파일이 모두 있고 전용 동작이 들어 있다. 키는 장식을 뺀 몸(geometry_0)으로 잰다.
+  for (const dir of ['3d', '3d-opt', '3d-lite']) {
+    const b = fs.readFileSync(new URL(`../assets/${dir}/${CREAM_MODEL}`, import.meta.url)), json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), names = json.animations.map(a => a.name);
+    for (const clip of ['Idle', 'Walk', 'WalkStart', 'WalkStop', 'Attack', 'Ultimate']) assert(names.includes(clip), `${dir} ${clip}`);
+    assert(json.nodes.some(n => n.name === 'geometry_0' && n.mesh != null), dir);
+  }
+}
+console.log('Cream model passed');
