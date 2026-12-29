@@ -1,6 +1,6 @@
 import { createLearnedPilot } from "./combat/learned-bot.js?v=1";
 import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=3";
-import { aiDuelTips } from "./config/ai-duel-tips.js?v=2";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=3";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
 import { createBetaRecords } from './beta-records.js?v=8';
