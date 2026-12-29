@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-19'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-20'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');

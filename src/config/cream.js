@@ -18,6 +18,8 @@ export const CREAM = {
   },
   gadget: {
     name: '깨진 유리병', kind: 'empowerAttack', effect: 'brokenGlass', cooldown: 14, shards: 8, shardRange: 2.5, shardSpeed: 14, shardDamage: 600, shardHitLimit: 2,
-    summary: '다음 크림 병이 떨어질 때 유리 조각 8개가 사방 2.5타일로 튑니다. 조각마다 600 피해를 주며 같은 적은 최대 2개까지 맞습니다. 조각은 궁극기를 충전하지 않습니다.',
+    // 끝까지 날아간 조각은 바닥에 남는다: groundDelay초 뒤부터 조각 주위 groundRadius타일의 적에게 groundInterval초마다 shardDamage(여러 조각이 겹쳐도 한 번).
+    groundRadius: 1, groundDelay: .5, groundInterval: 1,
+    summary: '다음 크림 병이 떨어질 때 유리 조각 8개가 사방 2.5타일로 튑니다. 조각마다 600 피해를 주며 같은 적은 최대 2개까지 맞습니다. 적에게 맞지 않고 끝까지 날아간 조각은 바닥에 남아, 밟고 있는 적에게 1초마다 600 피해를 줍니다. 바닥의 조각은 가젯을 다시 쓰거나 크림이 쓰러지면 사라집니다. 조각은 궁극기를 충전하지 않습니다.',
   },
 };

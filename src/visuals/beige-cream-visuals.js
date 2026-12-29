@@ -24,6 +24,13 @@ export function createCreamBottle(glass = false) {
 export function createGlassShard() {
   const root = new THREE.Group(); part(root, new THREE.OctahedronGeometry(.16), paint(GLASS, { transparent: true, opacity: .85, emissive: 0x4aa6c2, emissiveIntensity: .5 })).scale.set(.55, .35, 1.5); return root;
 }
+// Shards left on the ground: broken pieces and a thin disc showing where they hurt (red for an enemy's).
+function createGroundGlass(radius, hostile) {
+  const root = new THREE.Group(), glass = paint(GLASS, { transparent: true, opacity: .9, emissive: 0x4aa6c2, emissiveIntensity: .5 });
+  for (let i = 0; i < 7; i++) { const piece = part(root, new THREE.TetrahedronGeometry(.13 + (i % 3) * .04), glass, Math.cos(i * 2.4) * radius * (.12 + i * .11), .06, Math.sin(i * 2.4) * radius * (.12 + i * .11)); piece.scale.set(1, .6, 1.7); piece.rotation.set(i * 1.1, i * 1.9, .3); }
+  const disc = part(root, new THREE.CircleGeometry(radius, 32), new THREE.MeshBasicMaterial({ color: hostile ? 0xff6b6b : 0x8fe3f7, transparent: true, opacity: .22, depthWrite: false }), 0, .03);
+  disc.rotation.x = -Math.PI / 2; return root;
+}
 export const beigeCreamProjectile = p => p.kind === 'pin' ? createBeigeNeedle() : p.kind === 'yarn' ? createYarnBall() : p.kind === 'creamBottle' ? createCreamBottle(p.glass) : p.kind === 'glass' ? createGlassShard() : null;
 
 export function createBeigeCreamVisuals(scene, groundHeightAt) {
@@ -51,6 +58,10 @@ export function createBeigeCreamVisuals(scene, groundHeightAt) {
         const t = Math.min(1, p.traveled / Math.max(.01, p.reach));
         mesh.position.copy(at(p.x, p.z, p.kind === 'creamBottle' ? 1.1 * (1 - t) + Math.sin(t * Math.PI) * 3 + .3 : 1.1));
         if (p.kind === 'creamBottle') mesh.rotation.x = world.time * 8; else mesh.rotation.y = Math.PI / 2 - p.yaw;
+      }
+      for (const zone of world.zones) if (zone.kind === 'glassShard') {
+        const mesh = get(`glass:${zone.key}`, () => createGroundGlass(zone.radius, Boolean(observer && zone.owner !== observer && !(observer.team && zone.owner.team === observer.team))));
+        mesh.position.copy(at(zone.x, zone.z, 0)); mesh.rotation.y = zone.yaw; mesh.visible = true;
       }
       for (const b of world.actors) {
         if (b.pull && b.hp > 0) {

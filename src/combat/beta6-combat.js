@@ -225,6 +225,8 @@ export function createBeta6Combat(definitions, options = {}) {
       }
       emit('allyGuard', { owner: a, targets: guarded, until: time + g.duration });
     } else if (g.kind === 'guard') { a.gadgetGuardUntil = time + g.duration; a.gadgetGuardReduction = g.damageReduction; }
+    // Cream: using 깨진 유리병 again clears the shards still on the ground.
+    if (g.effect === 'brokenGlass') for (let i = zones.length - 1; i >= 0; i--) if (zones[i].kind === 'glassShard' && zones[i].owner === a) zones.splice(i, 1);
     a.gadgetReadyAt = time + g.cooldown;
     emit('gadget', { owner: a, kind: g.kind, from: aim.from });
     return true;
@@ -1545,6 +1547,9 @@ export function createBeta6Combat(definitions, options = {}) {
         if (!p.returning && ended) { p.pausedUntil = time + a.u.pauseDuration; p.speed = 0; ended = false; }
         else if (p.returning) { p.speed = a.u.speed; ended = !alive(a) || distance(p, a) < .7; }
       }
+      // A shard that flew its full reach without stopping on an enemy or a wall stays on the ground.
+      if (p.kind === 'glass' && ended && !hitWall && !p.hits.size && !p.parried && alive(a) && a.g?.groundRadius)
+        zones.push({ key: ++serial, owner: a, kind: 'glassShard', x: p.x, z: p.z, yaw: p.yaw, radius: a.g.groundRadius, from: time + a.g.groundDelay, until: Infinity });
       if (ended) { if (!p.parried) finish(p); projectiles.splice(i, 1); }
     }
     const ivoryHits = new Map();
@@ -1552,7 +1557,8 @@ export function createBeta6Combat(definitions, options = {}) {
       const zone = zones[i], a = zone.owner;
       if (time + 1e-9 >= zone.until) { zones.splice(i, 1); continue; }
       // Lavender's fragrance field follows her, so it ends as soon as she goes down.
-      if (zone.kind === 'fragrance' && !alive(a)) { zones.splice(i, 1); continue; }
+      if (['fragrance', 'glassShard'].includes(zone.kind) && !alive(a)) { zones.splice(i, 1); continue; }
+      if (zone.kind === 'glassShard' && time + 1e-9 < zone.from) continue;
       if (zone.kind === 'hex') { updateHexes(zone); continue; }
       if (zone.kind === 'fragrance') { zone.x = a.x; zone.z = a.z; }
       const center = zone.kind === 'lock' ? a : zone;
@@ -1561,6 +1567,12 @@ export function createBeta6Combat(definitions, options = {}) {
         if (friendlyFire(a, b) && !['perfumeSpray', 'ivory'].includes(zone.kind)) {
           const tick = zone.kind === 'lock' ? a.u.tickDamage : ['fragrance', 'mint'].includes(zone.kind) ? a.u.damagePerSecond : 0;
           if (tick > 0 && time + 1e-9 >= zone.next) hit(a, b, tick, false, 0, true);
+          continue;
+        }
+        if (zone.kind === 'glassShard') {
+          // One hit per second however many shards the enemy stands on.
+          const steps = a.glassSteps ??= new Map();
+          if (!inAir(b) && time + 1e-9 >= (steps.get(b.key) ?? 0) && hit(a, b, a.g.shardDamage, false, 0) > 0) steps.set(b.key, time + a.g.groundInterval);
           continue;
         }
         if (zone.kind === 'perfumeSpray') {

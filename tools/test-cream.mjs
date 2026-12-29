@@ -24,6 +24,14 @@ const make = (options = {}) => {
   assert.equal(hp - foe.hp, CREAM.creamDamage + G.shardDamage * 2); assert(hp - side.hp >= G.shardDamage && hp - side.hp <= G.shardDamage * 2); assert.equal(far.hp, hp); assert.equal(a.charge, 1);
   world.fire(a, at(5), 0); run(1); assert.equal(hp - foe.hp, CREAM.creamDamage * 2 + G.shardDamage * 2);
 }
+{ // 바닥에 남는 조각: only shards that reached their full 2.5 tiles stay, hurt once a second, and go on the next gadget or with Cream.
+  const { world, still, run, at } = make({ blocked: (x, z, r = .1) => x > 6 - r && x < 6.5 + r }), a = still('cream', { team: 'a' }), glass = () => world.zones.filter(z => z.kind === 'glassShard');
+  assert(world.gadget(a)); world.fire(a, at(5), 0); run(1); const n = glass().length; assert(n >= 4 && n < 8, `${n} shards, the wall stops the rest`); assert(glass().every(z => Math.abs(Math.hypot(z.x - 5, z.z) - G.shardRange) < 1e-6));
+  assert(world.cast && !world.ultimateFieldActive(a)); const spot = glass().find(z => z.z > 2.4), foe = still('crimson', { team: 'b', x: spot.x, z: spot.z }), hp = foe.hp, charge = a.charge;
+  run(3.4); assert.equal(hp - foe.hp, G.shardDamage * 4); assert.equal(a.charge, charge); assert.equal(glass().length, n);
+  run(12); assert.equal(glass().length, n); foe.hp = hp; assert(world.gadget(a)); assert.equal(glass().length, 0); run(2); assert.equal(foe.hp, hp);
+  a.ammo = 3; world.fire(a, at(5), 0); run(1); assert(glass().length); a.hp = 0; run(.1); assert.equal(glass().length, 0);
+}
 { // 도망치기: 0.1 s, then 8 tiles in 1 s over walls, turning on the way, untouched by new hits, no attack or gadget, ready on landing.
   const { world, still, run, at } = make({ blocked: (x, z, r = .1) => x > 2 - r && x < 3 + r }), a = still('cream', { team: 'a', charge: 4 }), foe = still('red', { team: 'b', x: -1 });
   assert(!world.cast(a, foe, { angle: 0 })); a.charge = 5; assert(world.cast(a, foe, { angle: 0 })); assert.equal(a.charge, 0); run(.05); assert(!a.flight); run(.1); assert(a.flight);

@@ -51,8 +51,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=193";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=108";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=194";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=109";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -81,8 +81,8 @@ import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=4';
 import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=2';
-import { CREAM, CREAM_MODEL } from './config/cream.js?v=4';
-import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=2';
+import { CREAM, CREAM_MODEL } from './config/cream.js?v=5';
+import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=1';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
@@ -9234,7 +9234,7 @@ function updateBeta6BotCombat(dt) {
     }
   };
   for (const p of world.projectiles) if (world.time >= p.start && p.kind !== "vine") draw(`p${p.key}`, p, p.radius, p.kind === "wave" ? "wave" : "projectile");
-  for (const z of world.zones) if (!["vinePrison", "vinePrisonWarning"].includes(z.kind)) draw(`z${z.key}`, z, z.radius, "zone");
+  for (const z of world.zones) if (!["vinePrison", "vinePrisonWarning", "glassShard"].includes(z.kind)) draw(`z${z.key}`, z, z.radius, "zone");
   for (const a of world.actors) {
     if (a.hp <= 0) continue;
     for (let i = 0; i < a.devices.length; i++) {
