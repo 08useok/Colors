@@ -39,10 +39,10 @@ const H = 3600e3, t0 = Date.UTC(2026, 10, 7, 0, 0, 0);
   assert.deepEqual(s.zones.map(z => z.gauge.a), [100, 0]); assert.equal(s.score.a, 50);
   assert.equal(hotZoneGoal(s.zones, left), s.zones[1]); assert.equal(hotZoneGoal(s.zones, { ...left, team: 'b' }), s.zones[0]);
   tickHotZone(s, [right, { ...right, team: 'b' }, { ...left, team: 'b' }], 10);
-  assert.deepEqual(s.zones.map(z => z.gauge.b), [12.5, 0], 'one contested zone does not stop the other');
+  assert.deepEqual(s.zones.map(z => z.gauge.b), [25, 0], 'one contested zone does not stop the other');
   assert.equal(tickHotZone(s, [right], 80), 'a');
   const both = createHotZone(1); tickHotZone(both, [left, right], 10);
-  assert.deepEqual(both.zones.map(z => z.gauge.a), [12.5, 12.5], 'both gauges rise together');
+  assert.deepEqual(both.zones.map(z => z.gauge.a), [25, 25], 'both gauges rise together, twice as fast as on a one-zone map');
   assert.deepEqual(hotZoneNames(createHotZone(0).zones), ['']); assert.deepEqual(hotZoneNames(s.zones), ['왼쪽', '오른쪽']);
   assert.deepEqual(hotZoneNames(createHotZone(2).zones), ['위쪽', '아래쪽']);
 }
