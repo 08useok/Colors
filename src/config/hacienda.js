@@ -15,16 +15,18 @@ export const HACIENDA = {
     description: '6초 동안 일반 공격이 서로 맞닿은 육각형 5칸으로 넓어지고 화면이 넓게 보입니다. 같은 적이 여러 칸에 걸려도 피해는 한 번만 받습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.',
   },
   gadget: {
-    name: '농장 울타리', kind: 'empowerAttack', effect: 'fence', cooldown: 15, duration: 3, slowPercent: .4,
-    summary: '다음 일반 공격의 육각형이 터진 뒤 3초 동안 남아 안에 있는 적의 이동 속도를 40% 줄입니다. 탄약을 쓰지 않습니다.',
+    name: '농장 울타리', kind: 'empowerAttack', effect: 'fence', cells: 2, instantCharge: .4, cooldown: 15, duration: 3, slowPercent: .4,
+    summary: '궁극기를 바로 40%(2회분) 충전합니다. 다음 일반 공격은 나란히 붙은 육각형 2칸으로 깔리고, 터진 뒤 3초 동안 남아 안에 있는 적의 이동 속도를 40% 줄입니다. 탄약을 쓰지 않습니다.',
   },
 };
 
 // Hexagon centres around an aimed point. Five cells: three across the far row, two across the near row, all touching.
 const FIVE = [[.6, -1], [.6, 0], [.6, 1], [-.9, -.5], [-.9, .5]]; // [forward × radius, side × cell width]
+const PAIR = [[0, -.5], [0, .5]]; // 농장 울타리: side by side, the aimed point in the middle
 export function hexCells(center, yaw, radius, count = 1) {
   if (count === 1) return [{ x: center.x, z: center.z }];
-  if (count === 5) return FIVE.map(([f, s]) => { const ahead = f * radius, side = s * radius * Math.sqrt(3); return { x: center.x + Math.cos(yaw) * ahead - Math.sin(yaw) * side, z: center.z + Math.sin(yaw) * ahead + Math.cos(yaw) * side }; });
+  const layout = count === 5 ? FIVE : count === 2 ? PAIR : null;
+  if (layout) return layout.map(([f, s]) => { const ahead = f * radius, side = s * radius * Math.sqrt(3); return { x: center.x + Math.cos(yaw) * ahead - Math.sin(yaw) * side, z: center.z + Math.sin(yaw) * ahead + Math.cos(yaw) * side }; });
   return Array.from({ length: count }, (_, i) => {
     const angle = yaw + i * Math.PI * 2 / count;
     return { x: center.x + Math.cos(angle) * radius, z: center.z + Math.sin(angle) * radius };

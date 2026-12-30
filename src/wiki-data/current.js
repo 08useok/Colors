@@ -3675,8 +3675,8 @@ const editions={
         "name": "농장 울타리",
         "nameEn": "Farm Fence",
         "cooldown": 15,
-        "summary": "다음 일반 공격의 육각형이 터진 뒤 3초 동안 남아 안에 있는 적의 이동 속도를 40% 줄입니다. 탄약을 쓰지 않습니다.",
-        "summaryEn": "The hexagon of your next basic attack stays for 3 seconds after it bursts and slows enemies inside by 40%. That attack costs no ammo."
+        "summary": "궁극기를 바로 40%(2회분) 충전합니다. 다음 일반 공격은 나란히 붙은 육각형 2칸으로 깔리고, 터진 뒤 3초 동안 남아 안에 있는 적의 이동 속도를 40% 줄입니다. 탄약을 쓰지 않습니다.",
+        "summaryEn": "Instantly fills 40% of the ultimate gauge (two hits' worth). Your next basic attack lays two hexagons side by side that stay for 3 seconds after they burst and slow enemies inside by 40%. That attack costs no ammo."
       }
     },
     "tan": {

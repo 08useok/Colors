@@ -45,8 +45,14 @@ const make = () => {
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', ammo: 0 }), b = still('hacienda', { team: 'a', z: 1 }), foe = still('crimson', { team: 'b', x: 5 }), friend = still('red', { team: 'a', x: 5 }), hp = foe.hp;
   assert(!world.fire(a, at(5), 0)); assert(world.gadget(a)); assert(world.gadget(b)); assert(world.fire(a, at(5), 0)); assert(world.fire(b, at(5), 0)); assert.equal(a.ammo, 0);
   run(.2); assert(world.time >= foe.slowUntil); run(.3);
-  assert.equal(foe.slow, .4); assert(world.time < foe.slowUntil); assert(world.time >= friend.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); assert.equal(a.charge, 1);
+  assert.equal(foe.slow, .4); assert(world.time < foe.slowUntil); assert(world.time >= friend.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); assert.equal(a.charge, 3);
   run(2.6); assert(world.time < foe.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); run(.4); assert(world.time >= foe.slowUntil); assert.equal(world.zones.length, 0);
+}
+{ // 농장 울타리 fills 40% of the gauge at once, never past full, and lays two touching cells around the aimed point; the next attack is one cell again.
+  const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 4 }), low = still('hacienda', { team: 'a', z: 20 });
+  world.gadget(a); world.gadget(low); assert.deepEqual([a.charge, low.charge], [5, 2]); world.fire(a, at(5), 0); const [p, q] = world.zones[0].cells;
+  assert.equal(world.zones[0].cells.length, 2); assert(Math.abs(Math.hypot(p.x - q.x, p.z - q.z) - R * Math.sqrt(3)) < 1e-9); assert(Math.abs(p.x - 5) < 1e-9 && Math.abs(p.z + q.z) < 1e-9);
+  assert(insideHex(p, 0, R, { x: 5, z: 0 }) && insideHex(q, 0, R, { x: 5, z: 0 })); run(1); world.fire(a, at(5), 0); assert.equal(world.zones.at(-1).cells.length, 1);
 }
 { // Fence and ultimate together: all five cells stay.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 5 }), foe = still('crimson', { team: 'b', x: 7 });

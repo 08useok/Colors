@@ -55,8 +55,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=58";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=204";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=114";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=205";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=115";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -83,11 +83,11 @@ import { createBrownGear, createBrownVisuals } from './visuals/brown-visuals.js?
 import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=6';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
-import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=6';
+import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=7';
 import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=2';
 import { CREAM, CREAM_MODEL } from './config/cream.js?v=6';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
-import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=2';
+import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=3';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
@@ -5074,7 +5074,7 @@ function updateAttackAimIndicator() {
   attackAimFan.visible = isFan;
   const isHex = betaState.selectedCharacter === 'hacienda', hexRange = Math.min(haciendaAimRange, range);
   attackAimHexes.visible = isHex;
-  if (isHex) updateHexAim(attackAimHexes, { distance: hexRange, radius: definition.hexRadius, count: haciendaExpanded() ? definition.ultimate.cells : 1 });
+  if (isHex) updateHexAim(attackAimHexes, { distance: hexRange, radius: definition.hexRadius, count: haciendaCells(definition) });
   for (const sideBeam of redAimSideBeams) sideBeam.visible = isRed;
   if (isFan) {
     const halfAngle = Math.max(0.01, getBetaAttackHalfAngle(betaState.selectedCharacter, definition));
@@ -8866,6 +8866,13 @@ function haciendaExpanded() {
   if (betaState.selectedCharacter !== "hacienda") return false;
   const world = beta6Combat ?? enginePractice?.world, actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
   return actor?.id === "hacienda" && !goldRushState.dead && world.time < (actor.expandUntil ?? 0);
+}
+
+// How many hexagons the next attack lays: 영역 확장, then 농장 울타리.
+function haciendaCells(definition) {
+  if (haciendaExpanded()) return definition.ultimate.cells;
+  const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
+  return actor?.id === "hacienda" && actor.empoweredAttack === "fence" ? actor.g.cells : 1;
 }
 
 // Tan: his current gun lives on the engine fighter.

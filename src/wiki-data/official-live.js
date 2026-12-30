@@ -9,9 +9,9 @@ import { BLACK_WHITE_CHARACTERS } from '../config/black-white.js?v=1';
 import { MAROON } from '../config/maroon.js?v=7';
 import { BROWN } from '../config/brown.js?v=7';
 import { TAN } from '../config/tan.js?v=6';
-import { HACIENDA } from '../config/hacienda.js?v=6';
+import { HACIENDA } from '../config/hacienda.js?v=7';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=204';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=205';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=9';
 import { gadgetStage } from '../official/progression.js?v=27';
 

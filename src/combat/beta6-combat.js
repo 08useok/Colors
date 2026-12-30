@@ -1,5 +1,5 @@
 import { createSalmonCombat } from "./salmon-combat.js?v=9";
-import { hexCells, insideHex } from '../config/hacienda.js?v=6';
+import { hexCells, insideHex } from '../config/hacienda.js?v=7';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
@@ -254,6 +254,7 @@ export function createBeta6Combat(definitions, options = {}) {
       });
     } else if (g.kind === 'empowerAttack') {
       a.empoweredAttack = g.effect;
+      if (g.instantCharge && a.u) a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.instantCharge); // Hacienda 농장 울타리
       if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
     }
     else if (g.kind === 'empowerUltimate') {
@@ -774,7 +775,7 @@ export function createBeta6Combat(definitions, options = {}) {
   // Hacienda: every attack lays its hexagons at the aimed point; they burst once, d.hexDelay later, even if the owner has fallen.
   const expanded = a => a.id === 'hacienda' && time < (a.expandUntil ?? 0);
   function placeHexes(a, x, z, yaw, fence) {
-    const d = a.d, cells = hexCells({ x, z }, yaw, d.hexRadius, expanded(a) ? a.u.cells : 1), burstAt = time + d.hexDelay;
+    const d = a.d, cells = hexCells({ x, z }, yaw, d.hexRadius, expanded(a) ? a.u.cells : fence ? a.g.cells : 1), burstAt = time + d.hexDelay;
     zones.push({ key: ++serial, owner: a, kind: 'hex', x, z, yaw, cells, cellRadius: d.hexRadius, damage: d.hexDamage, placedAt: time, burstAt, burst: false, fence: !!fence, until: burstAt + (fence ? a.g.duration : .05) });
   }
   function updateHexes(zone) {
@@ -1335,7 +1336,8 @@ export function createBeta6Combat(definitions, options = {}) {
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'stab' && gap <= a.g.range && !target.pull && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'empowerAttack' && gap <= Math.min(reach, a.d.guns?.[a.gunStage + 1]?.attackRange ?? reach) && !a.empoweredAttack
-          && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)) gadget(a);
+          && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)
+          && (!a.g.instantCharge || a.charge <= a.u.chargeRequired * (1 - a.g.instantCharge) + 1e-9)) gadget(a);
         else if (a.g.kind === 'empowerUltimate' && a.u && ((a.charge >= a.u.chargeRequired && !a.empoweredUltimate)
           || (a.g.instantCharge && a.charge <= a.u.chargeRequired * (1 - a.g.instantCharge) + 1e-9))) gadget(a); // an instant charge is used as soon as none of it is wasted
         else if (a.g.kind === 'absorbShield' && gap <= reach + 2 && (a.hp < a.d.maxHealth * .7 || (a.u && a.charge >= a.u.chargeRequired))) gadget(a);
