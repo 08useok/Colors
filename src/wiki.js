@@ -1,20 +1,21 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-5';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-52';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-53';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=28';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
-import {TIERS,TIER_MODES,TIERS_UPDATED,HOT_ZONE_TIERS_UPDATED} from './wiki-data/tiers.js?v=3';
+import {TIERS as ALL_TIERS,TIER_MODES,TIERS_UPDATED,DEPENDENCE_UPDATED} from './wiki-data/tiers.js?v=4';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
 const defaultEdition='official'; // 지금 서비스 중인 버전. 보관판과 베타는 주소의 ?edition=으로 연다
 const edition=Object.hasOwn(WIKI_EDITIONS,requestedEdition)?requestedEdition:defaultEdition;
-const LIVE_CHARACTERS=edition==='official'?officialCharacters(wikiCharacters(edition)):wikiCharacters(edition);
+const LIVE_CHARACTERS=edition==='official'?Object.fromEntries(Object.entries(officialCharacters(wikiCharacters(edition))).filter(([id])=>wikiReleased(id))):wikiCharacters(edition);
 // 게임 안 패치 노트 중 지금 공개된 것(최신순)
 const LIVE_NOTES=officialNotes();
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
+const TIERS=Object.fromEntries(Object.entries(ALL_TIERS).filter(([id])=>wikiReleased(id)));
 const editionPath=path=>`${path}?edition=${edition}`;
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -712,26 +713,25 @@ function renderHistory() {
 }
 
 // 추천 모드: 잘하는 순서대로 등급과 함께 보여 준다.
-// 자료는 S~D로 두고 화면에는 1~5티어로 보여준다.
-const tierNumber = (g) => "SABCD".indexOf(g) + 1;
-const tierBadge = (g) => { const label = lang === "ko" ? `${tierNumber(g)}티어` : `Tier ${tierNumber(g)}`; return `<span class="tier-badge tier-${g}" role="img" aria-label="${label}" title="${label}">${tierNumber(g)}</span>`; };
+// 자료의 0은 OP, 1~5는 승률 순위를 20%씩 나눈 티어다.
+const tierBadge = (g) => { const name = +g ? g : "OP", label = !+g ? "OP" : lang === "ko" ? `${g}티어` : `Tier ${g}`; return `<span class="tier-badge tier-${+g ? "SABCD"[g - 1] : "OP"}" role="img" aria-label="${label}" title="${label}">${name}</span>`; };
 const modePicks = (t) => `<div class="mode-picks">${t.best.map(id => { const i = TIER_MODES.findIndex(([mode]) => mode === id), g = t.modes[i]; return `<span class="mode-pick">${tierBadge(g)}${loc(TIER_MODES[i][1])}</span>`; }).join("")}</div>`;
 
 function renderTiers() {
-  const ko = lang === "ko", roster = wikiCharacters("official"), ids = Object.keys(TIERS), grades = [..."SABCD"];
+  const ko = lang === "ko", roster = wikiCharacters("official"), ids = Object.keys(TIERS), grades = [0, 1, 2, 3, 4, 5];
   const color = (id) => `--char:#${roster[id].color.toString(16).padStart(6,"0")}`;
   const chip = (id) => `<button class="history-chip" ${LIVE_CHARACTERS[id] ? `data-open="char:${id}"` : "disabled"} style="${color(id)}">${displayName(id)}</button>`;
   const board = (title, desc, grade) => `<section class="tier-board"><h2>${title}</h2><p>${desc}</p>${grades.map(g => [g, ids.filter(id => grade(TIERS[id]) === g)]).filter(([,list]) => list.length).map(([g,list]) => `<div class="tier-row">${tierBadge(g)}<div class="history-chips">${list.map(chip).join("")}</div></div>`).join("")}</section>`;
   const level = (n) => `<span class="dep dep-${n}">${(ko ? ["낮음","보통","높음"] : ["Low","Medium","High"])[n - 1]}</span>`;
   const table = (head, row) => `<div class="tier-scroll" tabindex="0"><table class="tier-table"><thead><tr><th scope="col">${tr("characters")}</th>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${ids.map(id => `<tr><th scope="row">${chip(id)}</th>${row(TIERS[id]).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   return `${sectionHead(tr("tiers"), tr("tiersDesc"))}
-    <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준(핫 존 티어는 ${HOT_ZONE_TIERS_UPDATED}) · 1티어가 가장 강하고 5티어가 가장 약합니다. 봇끼리 치른 경기로 정리했습니다. 이웃한 티어는 차이가 작고, 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} (Hot Zone tiers: ${HOT_ZONE_TIERS_UPDATED}) · Tier 1 is the strongest and Tier 5 the weakest. Based on bot matches. Neighbouring tiers are close, and results can differ in the hands of players.`}</p>
+    <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준 · 승률 순위를 20%씩 나눈 티어입니다. 1티어가 가장 강하고 5티어가 가장 약하며, 너무 강한 캐릭터는 OP입니다. OP는 팀 모드 승률 65%, 1대1 승률 75%, 쇼다운·골드 러쉬 1위 비율 25% 이상이고, 종합과 3대3은 두 모드 이상에서 OP일 때입니다. 봇끼리 치른 경기로 정리해서 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} · Fighters are ranked by win rate and split into five tiers of 20%. Tier 1 is the strongest, Tier 5 the weakest, and fighters that are too strong are marked OP: a 65% win rate in team modes, 75% in 1v1, or first place in 25% of Showdown and Gold Rush matches. Overall and 3v3 need OP in two modes. Based on bot matches, so results can differ in the hands of players.`}</p>
     ${board(ko ? "종합 티어" : "Overall", ko ? "7개 모드를 모두 합친 티어입니다." : "All seven modes combined.", t => t.overall)}
     <div class="tier-pair">${board(ko ? "3대3 티어" : "3v3", ko ? "녹아웃·젬 그랩·핫 존·사커 킥·찹 우드를 합친 티어입니다." : "Knockout, Gem Grab, Hot Zone, Soccer Kick, and Chop Wood combined.", t => t.team)}
     ${board(ko ? "1대1 티어" : "1v1", ko ? "녹아웃 맵에서 한 명씩 겨룬 티어입니다." : "One-on-one fights on the Knockout maps.", t => t.duel)}</div>
     <section class="tier-board"><h2>${ko ? "모드별 티어" : "By mode"}</h2><p>${ko ? "모드마다 따로 매긴 티어입니다. 쇼다운+는 쇼다운과 같습니다." : "Ranked separately for each mode. Showdown+ matches Showdown."}</p>${table(TIER_MODES.map(([, name]) => loc(name)), t => [...t.modes].map(tierBadge))}</section>
     <section class="tier-board"><h2>${ko ? "추천 모드" : "Recommended modes"}</h2><p>${ko ? "캐릭터마다 잘하는 모드를 최대 3개까지 순서대로 적었습니다." : "Up to three modes each fighter does best in, strongest first."}</p>${table([ko ? "추천 모드" : "Recommended modes"], t => [modePicks(t)])}</section>
-    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are."}</p>${table(ko ? ["가젯","궁극기","모드"] : ["Gadget","Ultimate","Mode"], t => [level(t.gadget), level(t.ultimate), level(t.mode)])}</section>`;
+    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다. 가젯과 궁극기는 " + DEPENDENCE_UPDATED + " 측정입니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are. Gadget and ultimate were measured on " + DEPENDENCE_UPDATED + "."}</p>${table(ko ? ["가젯","궁극기","모드"] : ["Gadget","Ultimate","Mode"], t => [level(t.gadget), level(t.ultimate), level(t.mode)])}</section>`;
 }
 
 function renderPatches() {
@@ -793,7 +793,7 @@ function openCharacter(id, updateUrl = true) {
   const stats = wikiStats(id);
   const meta = characterMeta[id];
   const detail = characterDetails[id];
-  if (!stats || !meta || !detail) return;
+  if (!LIVE_CHARACTERS[id] || !stats || !meta || !detail) return; // 출시 전 캐릭터의 주소는 열리지 않는다
   const color = `#${stats.color.toString(16).padStart(6,"0")}`;
   const attackStats = betaAttackStats(id);
   const gadget = stats.gadget;

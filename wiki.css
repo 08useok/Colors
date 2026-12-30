@@ -296,7 +296,7 @@ footer > a:last-child { color:#fff; font-weight:800; }
 .tier-row .history-chips { margin:0; }
 .tier-badge { flex:none; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; color:#171b22; font-size:14px; font-weight:800; }
 .tier-row > .tier-badge { width:40px; height:40px; font-size:19px; }
-.tier-S { background:#ff8f8a; } .tier-A { background:#ffc078; } .tier-B { background:#ffe48a; } .tier-C { background:#bfe3a8; } .tier-D { background:#c9d3de; }
+.tier-OP { background:#1b1f2a; color:#ffd24a; font-size:12px; } .tier-row > .tier-OP { font-size:16px; } .tier-S { background:#ff8f8a; } .tier-A { background:#ffc078; } .tier-B { background:#ffe48a; } .tier-C { background:#bfe3a8; } .tier-D { background:#c9d3de; }
 .tier-scroll { overflow-x:auto; }
 .tier-table { width:100%; border-collapse:collapse; font-size:12px; }
 .tier-table th, .tier-table td { padding:7px 8px; border-top:1px solid var(--line); text-align:center; white-space:nowrap; }

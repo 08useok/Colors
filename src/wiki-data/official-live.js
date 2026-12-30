@@ -13,7 +13,7 @@ import { HACIENDA } from '../config/hacienda.js?v=7';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
 import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=209';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=9';
-import { gadgetStage } from '../official/progression.js?v=28';
+import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=28';
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(base, live) {
@@ -52,6 +52,9 @@ export function officialCharacters(snapshot, now = Date.now()) {
   for (const id of Object.keys(snapshot)) if (live[id]) merge(snapshot[id], live[id]);
   return snapshot;
 }
+
+// 출시 전 캐릭터는 위키에 나오지 않고, 출시일이 되면 문서·검색·티어에 함께 나온다.
+export const wikiReleased = (id, now = Date.now()) => !NEW_CHARACTERS[id] || newCharacterReleased(id, now);
 
 export const gadgetOpensAt = id => gadgetStage(id)?.at ?? null;
 
