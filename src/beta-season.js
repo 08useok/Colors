@@ -1,6 +1,6 @@
 import { createLearnedPilot } from "./combat/learned-bot.js?v=2";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=4";
-import { aiDuelTips } from "./config/ai-duel-tips.js?v=4";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=5";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=5";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
@@ -55,19 +55,19 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=58";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=206";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=207";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=115";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=27";
-import { createOfficialUi } from "./official/official-ui.js?v=32";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=28";
+import { createOfficialUi } from "./official/official-ui.js?v=33";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=16";
+import { createLobbyPlay } from "./official/lobby-play.js?v=17";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=3";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
@@ -10569,31 +10569,41 @@ function updateKnockout(dt) {
 }
 
 const aiDuelName = id => CHARACTERS.find(c => c.id === id)?.name ?? id;
+// stage는 단계 번호, 또는 「상대 고르기」에서 고른 캐릭터 이름.
 async function startAiDuel(stage) {
   if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 시작할 수 없습니다."); return; }
-  if (!aiDuelOpen(betaState, stage)) { showToast("앞 단계를 먼저 이겨야 합니다."); return; }
-  const info = AI_DUEL_STAGES[stage - 1];
+  const free = typeof stage === "string";
+  if (!free && !aiDuelOpen(betaState, stage)) { showToast("앞 단계를 먼저 이겨야 합니다."); return; }
+  const info = free ? freeDuel(stage) : AI_DUEL_STAGES[stage - 1];
   try {
-    const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=3");
+    const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=4");
     aiDuelNext = { ...info, id: info.character, brain: LEARNED_BRAINS[info.brain].w, map: aiDuelMap(betaState.official.aiDuel.map) };
   } catch { showToast("AI를 불러오지 못했습니다. 다시 시도해 주세요."); return; }
   startGoldRush("knockout");
 }
 // 「대응하기」: 지금 고른 캐릭터로 그 단계의 AI를 상대하는 법.
-const aiDuelTipsHtml = (stage, open = false) => `<details class="ai-duel-tips" style="text-align:left" ${open ? "open" : ""}><summary>대응하기 · ${aiDuelName(betaState.selectedCharacter)}</summary><ul>${aiDuelTips(betaState.selectedCharacter, stage).map(tip => `<li>${tip}</li>`).join("")}</ul></details>`;
+// 레드·그린·블루가 아닌 상대는 기술 설명을 보여 준다.
+const aiDuelSkills = id => { const d = BETA_CHARACTERS[id]; return [["일반 공격", d?.basicAttack], ["궁극기", d?.ultimate]].filter(([, v]) => v?.description).map(([label, v]) => `${label}${v.name ? ` 「${v.name}」` : ""}: ${v.description}`); };
+const aiDuelTipsHtml = (stage, open = false) => ["red", "green", "blue"].includes(stage.character) ? aiDuelMyTipsHtml(stage, open) : `<details class="ai-duel-tips" style="text-align:left" ${open ? "open" : ""}><summary>상대 기술 보기</summary><ul>${aiDuelSkills(stage.character).map(tip => `<li>${tip}</li>`).join("")}</ul></details>`;
+const aiDuelMyTipsHtml = (stage, open) => `<details class="ai-duel-tips" style="text-align:left" ${open ? "open" : ""}><summary>대응하기 · ${aiDuelName(betaState.selectedCharacter)}</summary><ul>${aiDuelTips(betaState.selectedCharacter, stage).map(tip => `<li>${tip}</li>`).join("")}</ul></details>`;
 // 맵 고르기: 위에서 내려다본 작은 그림과 함께 보여 준다. 고른 맵은 저장된다.
 const aiDuelMapsHtml = () => { const now = aiDuelMap(betaState.official.aiDuel.map); return `<div class="ai-duel-maps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 18px">${AI_DUEL_MAPS.map(m => { const l = m.layout(), rects = (list, color) => list.map(o => `<rect x="${o.z - o.depth / 2}" y="${o.x - o.width / 2}" width="${o.depth}" height="${o.width}" fill="${color}"/>`).join("");
   return `<button type="button" data-ai-map="${m.id}" aria-pressed="${m === now}" style="display:block;text-align:left;padding:10px;border-radius:12px;color:#fff;background:${m === now ? "#7a2b10" : "#24110f"};border:2px solid ${m === now ? "#ffc53d" : "#6b2a22"}"><svg viewBox="-30 -20 60 40" aria-hidden="true" style="display:block;width:100%;border-radius:6px;background:#b98a5a">${rects(l.lakes, "#279fc0")}${rects(l.bushes, "#3b7138")}${rects(l.walls, "#4a3323")}<circle cx="${-m.start}" cy="0" r="1.4" fill="#fff"/><circle cx="${m.start}" cy="0" r="1.4" fill="#e23"/></svg><strong style="display:block;margin:8px 0 4px">${m.icon} ${m.name}${m === now ? " ✓" : ""}</strong><small style="display:block;line-height:1.45;font-weight:400">${m.text}</small></button>`; }).join("")}</div>`; };
 async function openAiDuel() {
   if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 열 수 없습니다."); return; }
-  const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=3");
+  const { LEARNED_BRAINS } = await import("./config/learned-brains.js?v=4");
   const cleared = betaState.official.aiDuel.cleared;
   modal.classList.remove("hidden"); modalTitle.textContent = "🤖 AI 대결";
   modalContent.innerHTML = `<section class="storybook-intro"><span>스스로 배운 AI와 1대1</span><h2>${cleared} / ${AI_DUEL_STAGES.length}단계 완료</h2><p>단계가 오를수록 더 강한 AI가 나와요. 맵을 고르고 2라운드를 먼저 이기면 승리예요. 가젯과 변신은 쓸 수 없고, 보상은 단계마다 처음 이겼을 때 한 번 받아요. 트로피와 기록은 바뀌지 않아요.</p></section>
     ${aiDuelMapsHtml()}
     <div class="beta-grid">${AI_DUEL_STAGES.map(s => { const done = s.stage <= cleared, open = aiDuelOpen(betaState, s.stage);
       return `<article class="beta-card"><span class="rarity ${s.top ? "legendary" : done ? "rare" : "epic"}">${done ? "완료" : open ? "도전 가능" : "잠김"}</span><h3>${s.stage}단계 · AI ${aiDuelName(s.character)}</h3><p>${LEARNED_BRAINS[s.brain].played.toLocaleString("ko-KR")}판 연습${s.health > 1 ? ` · 체력 ${s.health}배` : ""}</p><p>보상: ${aiDuelRewardText(s)}${done ? " (받음)" : ""}</p>${aiDuelTipsHtml(s)}<button type="button" data-ai-duel="${s.stage}" ${open ? "" : "disabled"}>${done ? "다시 도전" : open ? "도전" : "앞 단계를 이기면 열려요"}</button></article>`; }).join("")}</div>`;
+  // 상대 고르기: 두뇌가 있는 모든 캐릭터.
+  const rivals = CHARACTERS.filter(c => LEARNED_BRAINS[`${c.id}-2`] && BETA_CHARACTERS[c.id]), beaten = betaState.official.aiDuel.beaten, won = rivals.filter(c => beaten.includes(c.id)).length;
+  modalContent.insertAdjacentHTML("beforeend", `<section class="storybook-intro" style="margin-top:22px"><span>상대 고르기</span><h2>${won} / ${rivals.length}명에게 승리</h2><p>캐릭터 ${rivals.length}명이 저마다 스스로 배웠어요. 원하는 상대와 몇 번이든 싸울 수 있고, 보상은 없어요.</p></section>
+    <div class="beta-grid">${rivals.map(c => `<article class="beta-card"><span class="rarity ${beaten.includes(c.id) ? "rare" : "epic"}">${beaten.includes(c.id) ? "이긴 상대" : "아직 못 이김"}</span><h3>AI ${aiDuelName(c.id)}</h3><p>${LEARNED_BRAINS[`${c.id}-2`].played.toLocaleString("ko-KR")}판 연습</p>${aiDuelTipsHtml(freeDuel(c.id))}<button type="button" data-ai-rival="${c.id}">대결</button></article>`).join("")}</div>`);
   for (const button of modalContent.querySelectorAll("[data-ai-duel]")) button.onclick = () => startAiDuel(Number(button.dataset.aiDuel));
+  for (const button of modalContent.querySelectorAll("[data-ai-rival]")) button.onclick = () => startAiDuel(button.dataset.aiRival);
   const pick = () => { for (const button of modalContent.querySelectorAll("[data-ai-map]")) button.onclick = () => {
     betaState.official.aiDuel.map = button.dataset.aiMap; saveBetaState();
     modalContent.querySelector(".ai-duel-maps").outerHTML = aiDuelMapsHtml(); pick();
@@ -10602,13 +10612,13 @@ async function openAiDuel() {
   pick();
 }
 function showAiDuelResult(duel, won, score) {
-  const reward = won ? clearAiDuelStage(betaState, duel.stage) : null;
-  if (reward) saveBetaState();
-  const next = won && duel.stage < AI_DUEL_STAGES.length;
+  const free = !duel.stage, first = won && markAiBeaten(betaState, duel.id), reward = won && !free ? clearAiDuelStage(betaState, duel.stage) : null;
+  if (reward || first) saveBetaState();
+  const next = won && !free && duel.stage < AI_DUEL_STAGES.length;
   modal.classList.remove("hidden"); modalTitle.textContent = "🤖 AI 대결";
-  modalContent.innerHTML = `<section class="storybook-intro"><span>${duel.stage}단계 · AI ${aiDuelName(duel.id)} · ${duel.map.name}</span><h2>${won ? "승리!" : "패배"} · ${score}</h2><p>${reward ? `보상으로 ${aiDuelRewardText(reward)}를 받았어요!` : won ? "이미 보상을 받은 단계예요." : "다시 도전해 보세요."}</p>${won ? "" : aiDuelTipsHtml(AI_DUEL_STAGES[duel.stage - 1], true)}${reward ? '<button data-ai-stars>별 보상 열기</button> ' : ""}${next ? "<button data-ai-next>다음 단계</button> " : ""}<button data-ai-again>다시 붙기</button> <button data-ai-pick>단계 보기</button> <button data-ai-lobby>로비로</button></section>`;
+  modalContent.innerHTML = `<section class="storybook-intro"><span>${free ? "상대 고르기" : `${duel.stage}단계`} · AI ${aiDuelName(duel.id)} · ${duel.map.name}</span><h2>${won ? "승리!" : "패배"} · ${score}</h2><p>${reward ? `보상으로 ${aiDuelRewardText(reward)}를 받았어요!` : won ? free ? first ? "처음으로 이긴 상대예요!" : "또 이겼어요!" : "이미 보상을 받은 단계예요." : "다시 도전해 보세요."}</p>${won ? "" : aiDuelTipsHtml(free ? freeDuel(duel.id) : AI_DUEL_STAGES[duel.stage - 1], true)}${reward ? '<button data-ai-stars>별 보상 열기</button> ' : ""}${next ? "<button data-ai-next>다음 단계</button> " : ""}<button data-ai-again>다시 붙기</button> <button data-ai-pick>${free ? "상대 고르기" : "단계 보기"}</button> <button data-ai-lobby>로비로</button></section>`;
   const on = (key, run) => { const button = modalContent.querySelector(`[data-ai-${key}]`); if (button) button.onclick = run; };
-  on("stars", () => openPanel("daily")); on("next", () => startAiDuel(duel.stage + 1)); on("again", () => startAiDuel(duel.stage)); on("pick", openAiDuel); on("lobby", closeBetaModal);
+  on("stars", () => openPanel("daily")); on("next", () => startAiDuel(duel.stage + 1)); on("again", () => startAiDuel(duel.stage || duel.id)); on("pick", openAiDuel); on("lobby", closeBetaModal);
 }
 
 function showKnockoutResult(message) {
@@ -10805,7 +10815,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   createGoldRushBots();
   if (mode === "knockout") {
     resetKnockoutRound();
-    goldRushHud.querySelector("strong").textContent = aiDuel ? `AI 대결 ${aiDuel.stage}단계 · ${aiDuelName(aiDuel.id)} · ${aiDuel.map.name}` : "KNOCKOUT · 3v3 · 2라운드 선승";
+    goldRushHud.querySelector("strong").textContent = aiDuel ? `AI 대결${aiDuel.stage ? ` ${aiDuel.stage}단계` : ""} · ${aiDuelName(aiDuel.id)} · ${aiDuel.map.name}` : "KNOCKOUT · 3v3 · 2라운드 선승";
     goldCountEl.parentElement.style.display = "none";
     canvas.dataset.betaMode = "knockout";
     updateKnockoutHud();

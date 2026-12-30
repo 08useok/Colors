@@ -41,4 +41,4 @@ export const CHARACTER_TIPS = Object.freeze({
   black: T('사거리가 레드보다 짧아요. 보호막이 꺼진 뒤 「그림자 잠입」으로 뒤에서 들어가세요.', '3초 넘게 공격하지 않으면 3타일 밖에서는 보이지 않아요. 숨어서 다가간 뒤 공격하세요.', '3초 넘게 공격하지 않으면 3타일 밖에서는 보이지 않아요. 숨어서 다가가면 구슬을 맞지 않아요.'),
   white: T('병을 맞혀 벌레를 부르고 물러나세요. 벌레가 붙어 있는 동안 거리를 벌릴 수 있어요.', '9타일에서 병을 던지고 큰 벌레를 앞세우세요. 7타일 안으로는 들어가지 마세요.', '벌레는 거리와 상관없이 블루를 쫓아가요. 먼저 벌레를 부르고, 구슬은 옆으로 피하세요.'),
 });
-export const aiDuelTips = (characterId, stage) => [CHARACTER_TIPS[characterId]?.[stage.character], STAGE_TIPS[stage.stage - 1], ...RIVAL_TIPS[stage.character]].filter(Boolean);
+export const aiDuelTips = (characterId, stage) => [CHARACTER_TIPS[characterId]?.[stage.character], STAGE_TIPS[stage.stage - 1], ...(RIVAL_TIPS[stage.character] ?? [])].filter(Boolean);

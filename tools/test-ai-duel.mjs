@@ -1,6 +1,6 @@
 // AI 대결 단계·보상·대응법과 별 보상 가젯.
 import assert from 'node:assert/strict';
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, normalizeAiDuel, rollStarGadget, starGadgetPool, STAR_GADGET_CHANCE } from '../src/official/ai-duel.js';
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, normalizeAiDuel, rollStarGadget, starGadgetPool, STAR_GADGET_CHANCE } from '../src/official/ai-duel.js';
 import { STAR_REWARD_TIERS, normalizeOfficial } from '../src/official/progression.js';
 import { LEARNED_BRAINS } from '../src/config/learned-brains.js';
 import { CHARACTER_TIPS, STAGE_TIPS, aiDuelTips } from '../src/config/ai-duel-tips.js';
@@ -27,6 +27,15 @@ const save = () => ({ coins: 0, credits: 0, ownedCharacters: ['red', 'green', 'g
   const ids = [...Object.keys(season9CycleConfig()), 'black', 'white'];
   assert.deepEqual(Object.keys(CHARACTER_TIPS).sort(), ids.sort()); assert.equal(STAGE_TIPS.length, AI_DUEL_STAGES.length);
   for (const id of ids) for (const stage of AI_DUEL_STAGES) { const tips = aiDuelTips(id, stage); assert.equal(tips.length, 5); assert(tips.every(t => typeof t === 'string' && t.length > 10), id); assert.equal(CHARACTER_TIPS[id][stage.character], tips[0]); }
+}
+{ // 상대 고르기: 모든 캐릭터가 저마다의 두뇌를 갖고, 보상과 단계는 건드리지 않으며, 이긴 상대는 저장된다
+  const ids = [...Object.keys(season9CycleConfig()), 'black', 'white']; assert.equal(ids.length, 26);
+  for (const id of ids) { const info = freeDuel(id), brain = LEARNED_BRAINS[info.brain]; assert(brain, id); assert.equal(brain.w.length, LEARNED_BRAINS['red-2'].w.length, id); assert(brain.w.every(Number.isFinite), id); assert.equal(info.character, id); assert.equal(info.health, 1); assert.equal(info.stage, 0); assert.deepEqual(aiDuelTips('red', info).filter(t => t === undefined), []); }
+  assert.equal(new Set(ids.map(id => LEARNED_BRAINS[`${id}-2`].w.join())).size, 26, '두뇌가 겹치지 않는다');
+  const state = save(), before = JSON.stringify([state.daily, state.coins, state.official.aiDuel.cleared]);
+  assert(markAiBeaten(state, 'pink')); assert(!markAiBeaten(state, 'pink')); assert(markAiBeaten(state, 'tan')); assert.equal(JSON.stringify([state.daily, state.coins, state.official.aiDuel.cleared]), before);
+  assert.deepEqual(normalizeOfficial(JSON.parse(JSON.stringify(state.official))).aiDuel.beaten, ['pink', 'tan']);
+  assert.deepEqual(normalizeAiDuel({ beaten: ['pink', 'pink', 3, '<b>', null] }).beaten, ['pink']); assert.deepEqual(normalizeAiDuel({ cleared: 2 }).beaten, []); assert.deepEqual(normalizeOfficial({ aiDuel: { cleared: 2 } }).aiDuel.beaten, []);
 }
 { // 두뇌 파일을 부르는 곳의 버전이 모두 같아야 옛 두뇌가 남지 않는다.
   const src = (await import('node:fs')).readFileSync(new URL('../src/beta-season.js', import.meta.url), 'utf8');

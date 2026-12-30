@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { BRAIN_SIZE, createLearnedPilot, growBrain } from '../src/combat/learned-bot.js';
 import { AI_DUEL_MAPS, duelTerrain } from '../src/config/ai-duel-maps.js';
+import { applyOfficial12Balance, applyOfficial13Balance, applyOfficialBalance } from '../src/config/beta9-balance.js';
+import { BLACK_WHITE_CHARACTERS } from '../src/config/black-white.js';
 import { insideMapRect, mapBlocked, mapSightBlocked } from '../src/config/event-maps.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 import { atCharacterLevel } from './simulate-beta6-balance.mjs';
@@ -27,7 +29,10 @@ function puppet(seed) {
 }
 const LAYOUTS = AI_DUEL_MAPS.map(m => m.layout());
 // 한 판. 결과는 왼쪽(배우는 쪽) 기준. rival이 있으면 상대도 신경망이 조종한다. map은 AI_DUEL_MAPS의 순서.
+// 상대 이름이 'ai:red'면 기존 봇이 아니라 배운 AI. AI_RIVALS는 { red: 두뇌 값, … } 파일의 경로.
+let rivals = null; const rivalBrain = id => (rivals ??= Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(process.env.AI_RIVALS))).map(([k, w]) => [k, growBrain(w)])))[id];
 export function match(config, id, foe, w, rival, seed, watch, map = 0) {
+  if (foe.startsWith('ai:')) { foe = foe.slice(3); rival = rivalBrain(foe); }
   if (foe === 'puppet') { const ids = Object.keys(config); foe = ids[(seed >> 5) % ids.length]; rival = 'puppet'; }
   if (rival === 'puppet') rival = puppet(seed);
   const layout = LAYOUTS[map], land = duelTerrain(layout), start = map ? AI_DUEL_MAPS[map].start : [5, 6.5, 8][seed % 3], side = seed % 2 ? 1 : -1;
@@ -41,12 +46,18 @@ export function match(config, id, foe, w, rival, seed, watch, map = 0) {
   const gap = Math.max(0, a.hp) / a.d.maxHealth - Math.max(0, b.hp) / b.d.maxHealth;
   return { win: b.hp <= 0 && a.hp > 0 ? 1 : a.hp <= 0 && b.hp > 0 ? 0 : gap > 0 ? 1 : gap < 0 ? 0 : .5, gap, time: world.time };
 }
-const definitions = () => atCharacterLevel(season9CycleConfig(), 6);
+// 정식 테스트판이 쓰는 수치(beta-season.js와 같은 순서). 새 캐릭터의 수치는 적힌 그대로라 1-2·1-3 조정을 받지 않는다.
+export function liveConfig() {
+  const c = season9CycleConfig(), late = Object.fromEntries(['brown', 'tan', 'hacienda', 'beige', 'cream'].map(id => [id, c[id]])); for (const id in late) delete c[id];
+  c.orange.orangeUltimateEnabled = c.purple.purpleUltimateEnabled = true;
+  const { maroon } = c; delete c.maroon; Object.assign(c, structuredClone(BLACK_WHITE_CHARACTERS)); applyOfficialBalance(c); c.maroon = maroon;
+  applyOfficial12Balance(c); applyOfficial13Balance(c); return atCharacterLevel(Object.assign(c, late), 6);
+}
 if (!isMainThread) {
-  const config = definitions();
+  const config = liveConfig();
   parentPort.on('message', ({ id: job, jobs }) => parentPort.postMessage({ job, out: jobs.map(j => { let win = 0, gap = 0, fast = 0; for (const [foe, rival, seed, map] of j.games) { const r = match(config, j.id, foe, j.w, rival, seed, null, map); win += r.win; gap += r.gap; fast += r.win * (1 - r.time / 45); } return { win: win / j.games.length, gap: gap / j.games.length, fast: fast / j.games.length }; }) }));
 } else if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'export') {
-  const rows = ['red-1', 'green-1', 'red-2', 'green-2', 'blue-2'].map(id => { const { played, w } = JSON.parse(fs.readFileSync(new URL(`./learned/${id}.json`, import.meta.url))); return `  '${id}': ${JSON.stringify({ played, w })},\n`; });
+  const rows = ['red-1', 'green-1', ...Object.keys(liveConfig()).map(id => `${id}-2`)].filter(id => fs.existsSync(new URL(`./learned/${id}.json`, import.meta.url))).map(id => { const { played, w } = JSON.parse(fs.readFileSync(new URL(`./learned/${id}.json`, import.meta.url))); return `  '${id}': ${JSON.stringify({ played, w })},\n`; });
   fs.writeFileSync(new URL('../src/config/learned-brains.js', import.meta.url), `// 스스로 배운 봇의 두뇌. tools/learn-bot.mjs export가 만든다. 손으로 고치지 않는다.\nexport const LEARNED_BRAINS = {\n${rows.join('')}};\n`);
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , mode, ...rest] = process.argv, crew = Array.from({ length: 4 }, () => new Worker(fileURLToPath(import.meta.url), { workerData }));
