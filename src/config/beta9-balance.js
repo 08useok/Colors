@@ -317,8 +317,10 @@ export function applyOfficial12Balance(characters) {
 //  - Pink: notes 2400 → 2700, and the gadget 비상 하트 (gadgets.js, engine kind 'allyGuard') also clears poison and blocks new
 //    poison while it lasts. The 1-3 version sits on the definition (d.gadget), which the engine prefers over GADGETS.
 //  - Azure (2026-12-30): surf dash 3000 → 2800.
+//  - Blue (2026-12-30): marble range 20 → 17 tiles.
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
   azure: Object.freeze({ surfDamage: 2800 }),
+  blue: Object.freeze({ bulletRange: 17 }), // 멀리서 일방적으로 쏘는 힘만 줄인다
   pink: Object.freeze({ healCircleDamage: 2700,
     gadget: Object.freeze({ name: '비상 하트', cooldown: 17, kind: 'allyGuard', radius: 6, duration: 3, damageReduction: .35, poisonImmune: true,
       summary: '자신과 6타일 안 아군이 3초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
@@ -326,6 +328,10 @@ export const OFFICIAL_1_3_BALANCE = Object.freeze({
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
+  if (characters.blue) {
+    replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);
+    replaceText(characters.blue.basicAttack, 'descriptionEn', [['up to 20 tiles', `up to ${OFFICIAL_1_3_BALANCE.blue.bulletRange} tiles`]]);
+  }
   return characters;
 }
 

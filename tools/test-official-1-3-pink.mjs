@@ -10,10 +10,13 @@ import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 const make = () => applyOfficial12Balance(applyOfficialBalance(applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(structuredClone(BETA_CHARACTERS))))));
 const before = make(), after = applyOfficial13Balance(applyOfficial13Balance(make()));
 assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCircleDamage, 2700); assert.equal(before.pink.gadget.poisonImmune, undefined);
-for (const id of Object.keys(before)) if (!['pink', 'azure'].includes(id)) assert.deepEqual(after[id], before[id], `${id} untouched`);
+for (const id of Object.keys(before)) if (!['pink', 'azure', 'blue'].includes(id)) assert.deepEqual(after[id], before[id], `${id} untouched`);
 // 애저는 서프 대시 피해와 그 설명만 바뀐다.
 assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]); assert(after.azure.basicAttack.description.includes('2800 피해'));
 assert.deepEqual({ ...after.azure, surfDamage: 0, basicAttack: 0 }, { ...before.azure, surfDamage: 0, basicAttack: 0 });
+// 블루는 구슬 사거리와 그 설명만 바뀐다.
+assert.deepEqual([before.blue.bulletRange, after.blue.bulletRange], [20, 17]); assert(after.blue.basicAttack.description.includes('사거리 17타일') && after.blue.basicAttack.descriptionEn.includes('17 tiles'));
+assert.deepEqual({ ...after.blue, bulletRange: 0, basicAttack: 0 }, { ...before.blue, bulletRange: 0, basicAttack: 0 });
 assert.equal(SEASON_1_3.start, SEASON_1_2.end);
 const run = (w, t) => { for (let i = 0; i < Math.round(t * 120); i++) w.update(1 / 120); };
 const world = () => { const events = [], w = createBeta6Combat(structuredClone(after), { bounds: 40, gadgets: true, aimError: 0, onEvent: e => events.push(e) });
