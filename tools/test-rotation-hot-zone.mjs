@@ -1,7 +1,7 @@
 // Official Season 1: mode rotation (3 of 6 every 6 h, Showdown always, Showdown+ last week) and Hot Zone scoring.
 import assert from 'node:assert/strict';
 import { ROTATION_MODES, activeRotation, showdownPlusOpen, modeOpen } from '../src/config/mode-rotation.js';
-import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from '../src/config/hot-zone.js';
+import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from '../src/config/hot-zone.js';
 
 const H = 3600e3, t0 = Date.UTC(2026, 10, 7, 0, 0, 0);
 { // Three open modes, changing every 6 h; every mode once per 12 h; same answer anywhere in a block.
@@ -33,7 +33,20 @@ const H = 3600e3, t0 = Date.UTC(2026, 10, 7, 0, 0, 0);
   assert.equal(tickHotZone(s, [{ team: 'a', x: 0, z: 0, alive: true }], 200), 'a');
   assert.equal(s.score.a, 100);
 }
-{ // Two zones score separately; time result by score.
+{ // Two zones: one full gauge is not a win; every zone at 100% is. Bots leave a filled zone.
+  const s = createHotZone(1), left = { team: 'a', x: -8, z: 0, alive: true }, right = { team: 'a', x: 8, z: 0, alive: true };
+  assert.equal(tickHotZone(s, [left], 100), null, 'one zone alone does not win');
+  assert.deepEqual(s.zones.map(z => z.gauge.a), [100, 0]); assert.equal(s.score.a, 50);
+  assert.equal(hotZoneGoal(s.zones, left), s.zones[1]); assert.equal(hotZoneGoal(s.zones, { ...left, team: 'b' }), s.zones[0]);
+  tickHotZone(s, [right, { ...right, team: 'b' }, { ...left, team: 'b' }], 10);
+  assert.deepEqual(s.zones.map(z => z.gauge.b), [12.5, 0], 'one contested zone does not stop the other');
+  assert.equal(tickHotZone(s, [right], 80), 'a');
+  const both = createHotZone(1); tickHotZone(both, [left, right], 10);
+  assert.deepEqual(both.zones.map(z => z.gauge.a), [12.5, 12.5], 'both gauges rise together');
+  assert.deepEqual(hotZoneNames(createHotZone(0).zones), ['']); assert.deepEqual(hotZoneNames(s.zones), ['왼쪽', '오른쪽']);
+  assert.deepEqual(hotZoneNames(createHotZone(2).zones), ['위쪽', '아래쪽']);
+}
+{ // Two zones score separately; time result by average.
   const s = createHotZone(1);
   tickHotZone(s, [{ team: 'a', x: -8, z: 0, alive: true }, { team: 'b', x: 8, z: 0, alive: true }, { team: 'b', x: 8, z: 1, alive: true }], 4);
   assert.equal(s.score.a, s.score.b);

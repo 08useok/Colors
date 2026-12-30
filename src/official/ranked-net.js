@@ -16,7 +16,7 @@ export function rankedServerUrl(loc = globalThis.location) {
 
 // ── Snapshot (host frame) → what one player sees ──────────────────────────
 // Snapshot: { t, f: [[seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge]], g: [[x, z]],
-//   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
+//   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner, gaugeA, gaugeB]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
 //   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); gn?: [[seat, stage]]: each Tan's gun (0 pistol … 4 minigun); bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
 const r2 = v => Math.round(v * 100) / 100;
 export function packFighter({ seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge }) {
@@ -37,7 +37,7 @@ export function viewSnapshot(snap, flipped) {
   if (snap.gn) out.guns = snap.gn.map(([seat, stage]) => ({ seat, stage }));
   if (snap.bw) out.brokenWalls = snap.bw.map(([x, z]) => point(x, z));
   if (snap.gem) out.gem = { escape: viewScore({ a: snap.gem.ea, b: snap.gem.eb }, flipped), spawned: snap.gem.sp, nextIn: snap.gem.nx };
-  if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner]) => ({ ...point(x, z), owner: viewTeam(owner, flipped) })) };
+  if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner, a, b]) => ({ ...point(x, z), owner: viewTeam(owner, flipped), ...(a == null ? {} : { gauge: viewScore({ a, b }, flipped) }) })) };
   if (snap.ko) out.ko = { round: snap.ko.r, phase: snap.ko.p, wins: viewScore({ a: snap.ko.w[0], b: snap.ko.w[1] }, flipped), untilIn: snap.ko.u, startedAgo: snap.ko.s,
     lastWinner: viewTeam(snap.ko.lw, flipped), lastReason: snap.ko.lr, winner: viewTeam(snap.ko.win, flipped) };
   return out;

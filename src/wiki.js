@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-5';
-import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-48';
+import {officialCharacters,officialNotes,gadgetOpensAt} from './wiki-data/official-live.js?v=history-49';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=27';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
@@ -399,7 +399,7 @@ if(edition==='official'){
  Object.assign(guides.find(g=>g.id==='modes'),{sections:[
   [['젬 그랩','Gem Grab'],['3대3. 젬 10개 이상을 모으고 상대보다 앞선 채 카운트다운을 버티면 승리합니다.','3v3. Hold at least ten gems and the lead through the countdown.']],
   [['녹아웃','Knockout'],['3대3. 라운드 안에서는 부활하지 않고, 2라운드를 먼저 이기면 승리합니다.','3v3. No respawns within a round; first to two rounds wins.']],
-  [['핫 존','Hot Zone'],['3대3. 구역을 혼자 차지한 팀의 점수가 오르고, 100점을 먼저 채우면 승리합니다.','3v3. A team alone in the zone scores; first to 100 wins.']],
+  [['핫 존','Hot Zone'],['3대3. 구역을 혼자 차지한 팀의 게이지가 오릅니다. 게이지는 구역마다 따로 오르고, 모든 구역을 먼저 100% 채우면 승리합니다. 2분이 지나면 평균이 높은 팀이 승리합니다.','3v3. A team alone in a zone fills its gauge there. Each zone has its own gauge; first to 100% in every zone wins. After two minutes, the higher average wins.']],
   [['사커 킥','Soccer Kick'],['3대3. 상대 골대에 2골을 먼저 넣으면 승리합니다.','3v3. First to two goals wins.']],
   [['찹 우드','Chop Wood'],['3대3. 상대 팀의 나무를 먼저 쓰러뜨리면 승리합니다.','3v3. Bring down the enemy tree first.']],
   [['골드 러쉬','Gold Rush'],['10명이 겨룹니다. 금 10개를 모아 10초 동안 지키면 승리합니다.','Ten players. Collect ten gold and keep it for ten seconds.']],

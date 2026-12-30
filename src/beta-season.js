@@ -55,7 +55,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=58";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=205";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=206";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=115";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -68,8 +68,8 @@ import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=16";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=9";
-import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from "./config/hot-zone.js?v=2";
+import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
+import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=3";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=4";
@@ -1062,7 +1062,7 @@ function rankedHostSnapshot() {
   snap.st = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].flatMap(([seat, actor]) => { const s = seat != null && actor?.id === 'brown' && beta6Combat?.stationOf(actor); return s ? [packStation(seat, s)] : []; });
   const tans = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].filter(([seat, actor]) => seat != null && actor?.id === 'tan');
   if (tans.length) snap.gn = tans.map(([seat, actor]) => [seat, actor.gunStage]);
-  if (goldRushState.hotZone && hotZoneState) snap.hot = { s: [hotZoneState.score.a, hotZoneState.score.b], z: hotZoneState.zones.map(z => [z.x, z.z, z.owner]) };
+  if (goldRushState.hotZone && hotZoneState) snap.hot = { s: [hotZoneState.score.a, hotZoneState.score.b], z: hotZoneState.zones.map(z => [z.x, z.z, z.owner, Math.round(z.gauge.a * 10) / 10, Math.round(z.gauge.b * 10) / 10]) };
   else if (goldRushState.mode === 'gemGrab') snap.gem = { ea: since(gemGrabState.escapeA), eb: since(gemGrabState.escapeB), sp: gemGrabState.spawnedGems, nx: gemGrabState.nextGemAt - now };
   if (goldRushState.mode === 'knockout' && knockoutMatch) { const k = knockoutMatch; snap.ko = { r: k.round, p: k.phase, w: [k.wins.a, k.wins.b], u: k.until - now, s: now - k.startedAt, lw: k.lastWinner, lr: k.lastReason ?? null, win: k.winner }; }
   return snap;
@@ -1111,7 +1111,11 @@ function rankedApplySnapshot(view) {
   if (view.gem) Object.assign(gemGrabState, { escapeA: view.gem.escape.a == null ? null : now - view.gem.escape.a, escapeB: view.gem.escape.b == null ? null : now - view.gem.escape.b, spawnedGems: view.gem.spawned, nextGemAt: now + view.gem.nextIn });
   if (view.hot && hotZoneState) {
     hotZoneState.score = view.hot.score;
-    for (const zone of hotZoneState.zones) zone.owner = [...view.hot.zones].sort((p, q) => Math.hypot(p.x - zone.x, p.z - zone.z) - Math.hypot(q.x - zone.x, q.z - zone.z))[0]?.owner ?? null;
+    for (const zone of hotZoneState.zones) {
+      const seen = [...view.hot.zones].sort((p, q) => Math.hypot(p.x - zone.x, p.z - zone.z) - Math.hypot(q.x - zone.x, q.z - zone.z))[0];
+      zone.owner = seen?.owner ?? null;
+      if (seen?.gauge) zone.gauge = seen.gauge;
+    }
     paintHotZones();
   }
 }
@@ -7831,6 +7835,7 @@ function gemCarrier(team) {
 // ===== Hot Zone (Official Season 1): Gem Grab arena, teams and respawns, with zones instead of gems =====
 let hotZoneState = null;
 const hotZoneMeshes = [];
+const HOT_ZONE_ARC_STEPS = 50;
 // The text after the team counter: " / 10" gems in Gem Grab, " / 100%" in Hot Zone.
 function setGemTargetLabel(text) {
   const tail = goldCountEl.nextSibling;
@@ -7849,19 +7854,33 @@ function startHotZone() {
     const ring = new THREE.Mesh(new THREE.RingGeometry(zone.radius - .18, zone.radius, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false }));
     disc.rotation.x = ring.rotation.x = -Math.PI / 2;
     group.add(disc, ring);
+    // Gauge around the zone: our half on the left, the other team's on the right, both filling towards the top.
+    const gauges = {};
+    for (const [team, color, side] of [["a", 0x369aff, -1], ["b", 0xff674d, 1]]) {
+      const arc = opacity => {
+        const mesh = new THREE.Mesh(new THREE.RingGeometry(zone.radius + .12, zone.radius + .6, HOT_ZONE_ARC_STEPS, 1, -Math.PI / 2 + .04, Math.PI - .08),
+          new THREE.MeshBasicMaterial({ color: opacity < 1 ? 0x10151f : color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+        mesh.rotation.x = -Math.PI / 2; mesh.scale.x = side; group.add(mesh);
+        return mesh;
+      };
+      arc(.45);
+      gauges[team] = arc(1);
+      gauges[team].position.y = .01; gauges[team].renderOrder = 1;
+    }
     group.position.set(zone.x, GEM_FIELD_Y + .04, zone.z);
-    group.userData = { zone, disc, ring };
+    group.userData = { zone, disc, ring, gauges };
     gemArena.add(group); hotZoneMeshes.push(group);
   }
   goldRushHud.querySelector("strong").textContent = "HOT ZONE · 3v3";
   const resourceLabel = document.getElementById("season-resource-label");
-  if (resourceLabel) resourceLabel.textContent = "우리 팀 점수";
+  if (resourceLabel) resourceLabel.textContent = hotZoneState.zones.length > 1 ? "우리 팀 평균" : "우리 팀 점수";
   canvas.dataset.betaMode = "hot-zone";
+  paintHotZones();
   updateHotZoneHud();
 }
-// Bots spread out inside the nearest zone (they still fight enemies that come close).
+// Bots spread out inside the nearest zone their team has not filled (they still fight enemies that come close).
 function hotZonePoint(actor) {
-  const zone = [...hotZoneState.zones].sort((p, q) => Math.hypot(p.x - actor.x, p.z - actor.z) - Math.hypot(q.x - actor.x, q.z - actor.z))[0];
+  const zone = hotZoneGoal(hotZoneState.zones, actor);
   const r = zone.radius * .5;
   return { x: zone.x + Math.cos(actor.phase) * r, z: zone.z + Math.sin(actor.phase) * r };
 }
@@ -7870,6 +7889,8 @@ function paintHotZones() {
   for (const group of hotZoneMeshes) {
     const color = colors[group.userData.zone.owner] ?? 0xffffff;
     group.userData.disc.material.color.setHex(color); group.userData.ring.material.color.setHex(color);
+    for (const [team, arc] of Object.entries(group.userData.gauges)) // six indices per step of the arc
+      arc.geometry.setDrawRange(0, Math.round(group.userData.zone.gauge[team] / HOT_ZONE_RULES.target * HOT_ZONE_ARC_STEPS) * 6);
   }
 }
 function updateHotZone(dt) {
@@ -7891,11 +7912,19 @@ function updateHotZoneHud() {
   const ours = Math.floor(hotZoneState.score.a), theirs = Math.floor(hotZoneState.score.b);
   goldCountEl.textContent = `${ours}%`;
   setGemTargetLabel(" / 100%");
-  goldRushRivalsEl.textContent = `우리 ${ours}% : ${theirs}% 상대`;
+  const { zones } = hotZoneState, names = hotZoneNames(zones);
+  goldRushRivalsEl.textContent = zones.length < 2 ? `우리 ${ours}% : ${theirs}% 상대`
+    : zones.map((zone, i) => `${names[i]} ${Math.floor(zone.gauge.a)}%:${Math.floor(zone.gauge.b)}%`).join(" · ");
   goldRushTimerEl.textContent = formatSoccerClock(Math.max(0, HOT_ZONE_RULES.matchSeconds - (clock.elapsedTime - goldRushState.startedAt)));
-  const owners = hotZoneState.zones.map(zone => zone.owner);
-  goldRushStatusEl.textContent = owners.includes("contested") ? "구역 쟁탈 중 · 점수가 멈췄습니다"
-    : owners.includes("a") ? "우리 팀이 구역을 차지하는 중" : owners.includes("b") ? "상대 팀이 구역을 차지하는 중 · 막으세요" : "구역 안에 들어가 점수를 올리세요";
+  const owners = zones.map(zone => zone.owner), full = HOT_ZONE_RULES.target;
+  const here = goldRushState.dead ? null : zones.find(zone => Math.hypot(player.position.x - zone.x, player.position.z - zone.z) <= zone.radius);
+  // The zone the player stands in comes first; otherwise say what is happening over all zones.
+  goldRushStatusEl.textContent = here?.owner === "contested" ? "이 구역은 쟁탈 중 · 게이지가 멈췄습니다"
+    : here && here.gauge.a >= full && zones.some(zone => zone.gauge.a < full) ? "이 구역은 다 채웠습니다 · 다른 구역으로 가세요"
+    : owners.includes("a") && owners.includes("b") ? "양 팀이 구역을 나눠 차지하는 중"
+    : owners.includes("a") ? "우리 팀이 구역을 차지하는 중" : owners.includes("b") ? "상대 팀이 구역을 차지하는 중 · 막으세요"
+    : owners.includes("contested") ? "구역 쟁탈 중 · 게이지가 멈췄습니다"
+    : zones.length > 1 ? "모든 구역의 게이지를 100% 채우세요" : "구역 안에 들어가 점수를 올리세요";
   document.body.classList.remove("temple-countdown-final");
   updateGoldRushCombatHud();
 }

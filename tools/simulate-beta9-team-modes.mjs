@@ -20,7 +20,7 @@ import { KNOCKOUT_RULES } from '../src/config/knockout.js';
 import { GEM_GRAB_RULES, gemEscapeResult } from '../src/config/gem-grab.js';
 import { mapBlocked, insideMapRect, navigateEventMap } from '../src/config/event-maps.js';
 import { TEAM_ARENA, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from '../src/config/beta9-team-arena.js';
-import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult } from '../src/config/hot-zone.js';
+import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal } from '../src/config/hot-zone.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { atCharacterLevel } from './simulate-beta6-balance.mjs';
 
@@ -168,7 +168,7 @@ export function gemGrabMatch(defs, teams, mapIndex, seed, aimError) {
   return { winner: c.a > c.b ? 'a' : c.b > c.a ? 'b' : null, time: world.time, reason: 'time', collected };
 }
 
-// ---------- Hot Zone (Official Season 1): respawn after 5 s, score while alone in a zone, 100% or 2 min ----------
+// ---------- Hot Zone (Official Season 1): respawn after 5 s, a gauge per zone and team, 100% in every zone or 2 min ----------
 export function hotZoneMatch(defs, teams, mapIndex, seed, aimError) {
   const state = createHotZone(mapIndex);
   let world, layout, fighters = [];
@@ -177,7 +177,7 @@ export function hotZoneMatch(defs, teams, mapIndex, seed, aimError) {
     destination(a, moveTarget) {
       if (!a.team) return undefined;
       if (moveTarget && Math.hypot(moveTarget.x - a.x, moveTarget.z - a.z) < 6) return go(a, moveTarget);
-      const zone = [...state.zones].sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0];
+      const zone = hotZoneGoal(state.zones, a);
       return go(a, { x: zone.x + Math.cos(a.phase) * zone.radius * .5, z: zone.z + Math.sin(a.phase) * zone.radius * .5 });
     },
     retreatsAtLowHealth(a, destination, target) { return destination === target ? undefined : false; },

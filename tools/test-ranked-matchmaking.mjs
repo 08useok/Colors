@@ -101,13 +101,13 @@ const at = s => s * 1000;
   const f = { seat: 4, x: 1.234, z: -5.678, angle: 1, hp: 4321.6, maxHp: 7200, dead: false, life: 3, gems: 2, charge: 1.5, transformCharge: .25 };
   const u = unpackFighter(packFighter(f));
   assert.deepEqual(u, { ...f, x: 1.23, z: -5.68, hp: 4322 });
-  const snap = { t: 12.5, f: [packFighter(f)], g: [[1, 2]], hot: { s: [40, 10], z: [[-8, 0, 'a'], [8, 0, 'contested']] },
+  const snap = { t: 12.5, f: [packFighter(f)], g: [[1, 2]], hot: { s: [40, 10], z: [[-8, 0, 'a', 60, 5], [8, 0, 'contested']] },
     ko: { r: 2, p: 'fighting', w: [1, 0], u: 0, s: 12, lw: 'a', lr: 'elimination', win: null }, gem: { ea: 3, eb: null, sp: 5, nx: 2 }, bw: [[3.5, -2]] };
   const v = viewSnapshot(snap, true);
   assert.deepEqual([v.fighters[0].x, v.fighters[0].z], [-1.23, 5.68]);
   assert.deepEqual(v.gems, [{ x: -1, z: -2 }]);
   assert.deepEqual(v.hot.score, { a: 10, b: 40 });
-  assert.deepEqual(v.hot.zones, [{ x: 8, z: -0, owner: 'b' }, { x: -8, z: -0, owner: 'contested' }]);
+  assert.deepEqual(v.hot.zones, [{ x: 8, z: -0, owner: 'b', gauge: { a: 5, b: 60 } }, { x: -8, z: -0, owner: 'contested' }]);
   assert.deepEqual(v.ko.wins, { a: 0, b: 1 }); assert.equal(v.ko.lastWinner, 'b');
   assert.deepEqual(v.gem.escape, { a: null, b: 3 });
   assert.equal(viewSnapshot(snap, false).hot.zones[0].owner, 'a');
