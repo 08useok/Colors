@@ -73,7 +73,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-26'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-27'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
@@ -84,6 +84,7 @@ assert.deepEqual([s11.purple.maxHealth,s11.yellow.electricDamage,s11.white.bottl
 assert.deepEqual([s12.purple.maxHealth,s12.yellow.electricDamage,s12.white.bottleDamage,s12.white.ultimate.damage],[6000,2400,2700,6400]);
 assert.match(s12.white.basicAttack.description,/2,700 피해/);
 assert.deepEqual([s12.pink.healCircleDamage,s13.pink.healCircleDamage],[2400,2700]);
+assert.deepEqual([s12.azure.surfDamage,s13.azure.surfDamage],[3000,2800]);assert(s12.azure.basicAttack.description.includes('3000 피해')&&s13.azure.basicAttack.description.includes('2800 피해'));
 assert.deepEqual(s11.maroon,s12.maroon,'maroon page shows release numbers before the release');
 assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutate game definitions');
 const newest=now=>officialNotes(now)[0].date;
