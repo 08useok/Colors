@@ -1,7 +1,8 @@
 export const KNOCKOUT_RULES = Object.freeze({ winsRequired: 2, countdown: 3, intermission: 3, roundSeconds: 90, poisonStarts: 45, poisonCloses: 85 });
 
-export function createKnockoutMatch(now = 0) {
-  return { round: 1, wins: { a: 0, b: 0 }, phase: "countdown", until: now + KNOCKOUT_RULES.countdown, startedAt: now + KNOCKOUT_RULES.countdown, winner: null, lastWinner: null };
+// `rules` lets another mode (듀오 링) use the same rounds with its own times.
+export function createKnockoutMatch(now = 0, rules = KNOCKOUT_RULES) {
+  return { rules, round: 1, wins: { a: 0, b: 0 }, phase: "countdown", until: now + rules.countdown, startedAt: now + rules.countdown, winner: null, lastWinner: null };
 }
 
 export function knockoutSafeHalf(elapsed) {
@@ -10,6 +11,7 @@ export function knockoutSafeHalf(elapsed) {
 
 // Call once after all combat events for a frame, so simultaneous KOs draw.
 export function advanceKnockout(match, fighters, now) {
+  const rules = match.rules ?? KNOCKOUT_RULES;
   if (match.phase === "complete") return null;
   if (match.phase === "countdown") {
     if (now < match.until) return null;
@@ -19,11 +21,11 @@ export function advanceKnockout(match, fighters, now) {
   if (match.phase === "intermission") {
     if (now < match.until) return null;
     match.round++; match.phase = "countdown";
-    match.until = now + KNOCKOUT_RULES.countdown;
+    match.until = now + rules.countdown;
     return "next-round";
   }
   const living = team => fighters.filter(f => f.team === team && !f.dead && f.health > 0);
-  const a = living("a"), b = living("b"), timeout = now - match.startedAt >= KNOCKOUT_RULES.roundSeconds;
+  const a = living("a"), b = living("b"), timeout = now - match.startedAt >= rules.roundSeconds;
   if (a.length && b.length && !timeout) return null;
   let winner = a.length && !b.length ? "a" : b.length && !a.length ? "b" : null;
   if (a.length && b.length && timeout) {
@@ -33,10 +35,10 @@ export function advanceKnockout(match, fighters, now) {
   match.lastWinner = winner;
   match.lastReason = timeout ? "timeout" : "elimination";
   if (winner) match.wins[winner]++;
-  if (winner && match.wins[winner] >= KNOCKOUT_RULES.winsRequired) {
+  if (winner && match.wins[winner] >= rules.winsRequired) {
     match.phase = "complete"; match.winner = winner;
     return "match-end";
   }
-  match.phase = "intermission"; match.until = now + KNOCKOUT_RULES.intermission;
+  match.phase = "intermission"; match.until = now + rules.intermission;
   return "round-end";
 }

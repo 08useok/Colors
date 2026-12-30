@@ -29,7 +29,8 @@ import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion
 import { themeFactoryArena, addFactoryDecor } from "./visuals/factory-arenas.js?v=2";
 import { createFactoryLobby } from "./visuals/factory-lobby.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
-import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=1";
+import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=2";
+import { DUO_ARENA, DUO_BORDER, DUO_MAPS, DUO_RULES, DUO_SPAWNS, duoSafeArea } from "./config/duo-ring.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
 import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=9";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
@@ -55,7 +56,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=59";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=210";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=211";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=115";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -460,6 +461,9 @@ const showdownProfile = betaShowdownProfile(IS_BETA8_TEST);
 let knockoutMatch = null;
 // AI 대결(테스트판): 스스로 배운 봇과 맵 4종에서 1대1. 녹아웃 규칙을 쓰고 트로피·퀘스트·기록은 바뀌지 않는다.
 let aiDuel = null, aiDuelNext = null, aiDuelPilot = null;
+// 듀오 링(2대2, 테스트판): 녹아웃 위에서 규칙·경기장·인원만 바꾼다. 지금 경기의 맵, 아니면 null.
+let duoRing = null, duoNext = null;
+const knockoutRules = () => duoRing ? DUO_RULES : KNOCKOUT_RULES, knockoutField = () => duoRing ? DUO_ARENA : TEAM_ARENA, knockoutName = () => duoRing ? "듀오 링" : "KNOCKOUT";
 document.getElementById("knockout-toggle").classList.toggle("hidden", !IS_BETA8_TEST);
 if (IS_BETA8_TEST) canvas.dataset.seasonTheme = "champions";
 if (IS_BETA5_TEST) {
@@ -8573,7 +8577,7 @@ function syncBeta6PlayerHud() {
 function useBeta6PlayerSkill(ultimate, manualAim = false) {
   const world = beta6Combat, actor = beta6PlayerActor;
   if (!world || !actor || goldRushState.dead || isKnockoutFrozen()) return;
-  if (ultimate && actor.id === "pink" && goldRushState.mode === "knockout") { showToast("KNOCKOUT에서는 부활 궁극기를 사용할 수 없습니다."); return; }
+  if (ultimate && actor.id === "pink" && goldRushState.mode === "knockout") { showToast(`${knockoutName()}에서는 부활 궁극기를 사용할 수 없습니다.`); return; }
   actor.x = player.position.x; actor.z = player.position.z; actor.hp = goldRushState.health;
   const facing = Math.PI / 2 - player.rotation.y;
   let target = world.actors.filter(a => a !== actor && a.hp > 0 && (!actor.team || a.team !== actor.team) && !world.hidden(a,actor))
@@ -9351,12 +9355,12 @@ function createGoldRushBots() {
   clearGoldRushBots();
   let playerModelCount = 0;
   const teamMode = ["soccer", "gemGrab", "chopWood", "knockout"].includes(goldRushState.mode);
-  const botCount = aiDuel ? 1 : teamMode ? 5 : 9;
+  const botCount = aiDuel ? 1 : duoRing ? 3 : teamMode ? 5 : 9;
   for (let i = 0; i < botCount; i += 1) {
     const opponents = CHARACTERS.filter(c => c.id !== betaState.selectedCharacter && !c.noBots);
     // Official ranked with other people: bot i is the i-th other seat (my team first), as the server dealt them.
     const netSeat = teamMode ? rankedMatch?.botSeats[i] : null;
-    const character = aiDuel ? CHARACTERS.find(c => c.id === aiDuel.id) : netSeat ? CHARACTERS.find(c => c.id === netSeat.charType) ?? opponents[i % opponents.length] : opponents[(i + beta6BotRotation) % opponents.length];
+    const character = aiDuel ? CHARACTERS.find(c => c.id === aiDuel.id) : netSeat ? CHARACTERS.find(c => c.id === netSeat.charType) ?? opponents[i % opponents.length] : opponents[(i * (duoRing ? 7 : 1) + beta6BotRotation) % opponents.length]; // 듀오 링은 짝과 상대를 목록에서 띄엄띄엄 고른다
     const definition = BETA_CHARACTERS[character?.id ?? betaState.selectedCharacter];
     const avatar = createGoldRushBotAvatar(i, character);
     const mesh = avatar.group;
@@ -9400,7 +9404,7 @@ function createGoldRushBots() {
       reloadDuration: definition?.reloadDuration || 0.5,
       speed: IS_BETA6_TEST ? 8 * definition.moveSpeedMultiplier : 3.8 + (i % 4) * 0.3,
       winCountdownStartedAt: null,
-      team: aiDuel ? "b" : teamMode ? (i < 2 ? "a" : "b") : null,
+      team: aiDuel ? "b" : teamMode ? (i < (duoRing ? 1 : 2) ? "a" : "b") : null,
     };
     mesh.userData.goldRushBot = bot;
     mesh.userData.health = bot.health;
@@ -10260,7 +10264,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   clearYellowCircuit();
   if (goldRushState.ended) return;
   if (rankedMatch) rankedMatchEnding(message, playerWon, abandoned);
-  const wasRanked = goldRushState.ranked, playedMode = goldRushState.hotZone ? "hotZone" : goldRushState.mode, playedPlus = !!goldRushState.showdownPlus;
+  const wasRanked = goldRushState.ranked, playedMode = goldRushState.hotZone ? "hotZone" : duoRing ? "duo" : goldRushState.mode, playedPlus = !!goldRushState.showdownPlus;
   const completedRecord = IS_BETA8_TEST && goldRushState.active ? betaRecords.finish(goldRushState.recordMatch, {
     ...goldRushState.questStats, deaths:goldRushState.recordDeaths || 0,
     duration:Math.max(0,clock.elapsedTime-goldRushState.startedAt),
@@ -10277,7 +10281,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   const previousTrophies = betaState.characterTrophies[characterId] || 0;
   const wasKnockout = goldRushState.mode === "knockout";
   if (wasKnockout) { cancelUltimateAim(); blueDashState = null; }
-  if (wasKnockout && !abandoned) {
+  if (wasKnockout && !duoRing && !abandoned) {
     betaState.knockout ??= { games: 0, wins: 0, losses: 0 };
     betaState.knockout.games++;
     betaState.knockout[playerWon ? "wins" : "losses"]++;
@@ -10470,6 +10474,7 @@ knockoutArena.visible = false;
 scene.add(knockoutArena);
 const knockoutSolids = [];
 const knockoutPoison = [];
+const knockoutPads = [], knockoutOuterWalls = [];
 if (IS_BETA8_TEST) {
   const W = TEAM_ARENA.halfWidth, D = TEAM_ARENA.halfDepth;
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 2, 3, D * 2 + 2), new THREE.MeshStandardMaterial({ color: 0x514062, roughness: .92 }));
@@ -10477,7 +10482,7 @@ if (IS_BETA8_TEST) {
   knockoutSolids.push({ x: 0, z: 0, halfW: W + 1, halfD: D + 1, top: 1.5, walkable: true, mesh: floor });
   for (const [x,z,w,d] of [[-W-.3,0,.6,D*2+.6],[W+.3,0,.6,D*2+.6],[0,-D-.3,W*2+.6,.6],[0,D+.3,W*2+.6,.6]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.6, d), new THREE.MeshStandardMaterial({color:0x40324e,roughness:.9}));
-    wall.position.set(x,2.8,z); wall.castShadow = true; knockoutArena.add(wall);
+    wall.position.set(x,2.8,z); wall.castShadow = true; knockoutArena.add(wall); knockoutOuterWalls.push(wall);
     knockoutSolids.push({ x,z,halfW:w/2,halfD:d/2,top:4.1,walkable:false,mesh:wall });
     applyBetaWallModel(wall,w,2.6,d,canvas);
   }
@@ -10487,7 +10492,7 @@ if (IS_BETA8_TEST) {
   }
   for (const team of ["a","b"]) {
     const pad = new THREE.Mesh(new THREE.BoxGeometry(18,.04,3),new THREE.MeshBasicMaterial({color:team==="a"?0x369aff:0xff674d,transparent:true,opacity:.32}));
-    pad.position.set(0,1.53,(team==="a"?-1:1)*TEAM_ARENA.spawnZ); knockoutArena.add(pad);
+    pad.position.set(0,1.53,(team==="a"?-1:1)*TEAM_ARENA.spawnZ); knockoutArena.add(pad); knockoutPads.push(pad);
   }
 }
 
@@ -10504,14 +10509,16 @@ function resetKnockoutRound() {
     projectile.mesh.traverse(part => { part.geometry?.dispose(); for(const material of Array.isArray(part.material)?part.material:[part.material]) material?.dispose(); });
   }
   updateGoldRushAttackEffects(Infinity);
-  Object.assign(goldRushState,{dead:false,health:goldRushState.maxHealth,ammo:goldRushState.maxAmmo,reloadTimer:0,respawnAt:Infinity,invulnerableUntil:clock.elapsedTime+KNOCKOUT_RULES.countdown,lastDamageAt:clock.elapsedTime});
-  initialSpawnPoint.set(0,1.55,aiDuel?-aiDuel.map.start:-TEAM_ARENA.spawnZ); resetPlayer(); player.visible=true;
+  Object.assign(goldRushState,{dead:false,health:goldRushState.maxHealth,ammo:goldRushState.maxAmmo,reloadTimer:0,respawnAt:Infinity,invulnerableUntil:clock.elapsedTime+knockoutRules().countdown,lastDamageAt:clock.elapsedTime});
+  if(duoRing)initialSpawnPoint.set(DUO_SPAWNS[0][0],1.55,DUO_SPAWNS[0][1]);else initialSpawnPoint.set(0,1.55,aiDuel?-aiDuel.map.start:-TEAM_ARENA.spawnZ);
+  resetPlayer(); player.visible=true;
+  knockoutPads.forEach((pad,i)=>{pad.position.z=(i?1:-1)*knockoutField().spawnZ;pad.scale.x=duoRing?.75:1;});
   Object.assign(player.userData,{mintIce:0,mintFrozenUntil:0,slowUntil:0,poisonUntil:0,inMalfunctionZone:false});
-  const z0=TEAM_ARENA.spawnZ,positions=aiDuel?[[0,aiDuel.map.start]]:[[-6,-z0],[6,-z0],[-6,z0],[0,z0],[6,z0]];
+  const z0=TEAM_ARENA.spawnZ,positions=aiDuel?[[0,aiDuel.map.start]]:duoRing?DUO_SPAWNS.slice(1):[[-6,-z0],[6,-z0],[-6,z0],[0,z0],[6,z0]];
   goldRushBots.forEach((bot,i)=>{
     const [x,z]=positions[i];
     bot.spawn.set(x,1.55,z);bot.mesh.position.copy(bot.spawn);
-    Object.assign(bot,{dead:false,health:bot.maxHealth,ammo:bot.maxAmmo,reloadTimer:0,respawnAt:Infinity,invulnerableUntil:clock.elapsedTime+KNOCKOUT_RULES.countdown});
+    Object.assign(bot,{dead:false,health:bot.maxHealth,ammo:bot.maxAmmo,reloadTimer:0,respawnAt:Infinity,invulnerableUntil:clock.elapsedTime+knockoutRules().countdown});
     Object.assign(bot.mesh.userData,{health:bot.maxHealth,mintIce:0,mintFrozenUntil:0,slowUntil:0,poisonUntil:0,inMalfunctionZone:false,eventRevealedUntil:0});
     bot.mesh.visible=true;bot.marker.material.color.setHex(bot.team==="a"?0x369aff:0xff674d);
     updateGoldRushHealthBar(bot.healthBar,bot.health,bot.maxHealth);
@@ -10527,15 +10534,15 @@ function updateKnockoutHud() {
   if (!knockoutMatch) return;
   const m=knockoutMatch, aliveA=goldRushBots.filter(b=>b.team==="a"&&!b.dead).length+(goldRushState.dead?0:1),aliveB=goldRushBots.filter(b=>b.team==="b"&&!b.dead).length;
   goldRushRivalsEl.textContent=aiDuel?`나 ${m.wins.a} : ${m.wins.b} AI`:`BLUE ${m.wins.a} : ${m.wins.b} RED · 생존 ${aliveA} : ${aliveB}`;
-  goldRushTimerEl.textContent=m.phase==="fighting"?`${Math.ceil(Math.max(0,KNOCKOUT_RULES.roundSeconds-clock.elapsedTime+m.startedAt))}초`:`${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`;
+  goldRushTimerEl.textContent=m.phase==="fighting"?`${Math.ceil(Math.max(0,knockoutRules().roundSeconds-clock.elapsedTime+m.startedAt))}초`:`${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`;
   goldRushStatusEl.textContent=m.phase==="countdown"?`${m.round}라운드 준비 · ${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`:m.phase==="intermission"?`${m.lastWinner===null?(m.lastReason==="timeout"?"시간 종료·무승부":"동시 전멸·무승부"):m.lastWinner==="a"?(aiDuel?"라운드 승리":"BLUE 라운드 승리"):aiDuel?"AI 라운드 승리":"RED 라운드 승리"} · 다음 라운드 준비`:goldRushState.dead?"탈락 · 살아 있는 아군을 관전합니다":clock.elapsedTime-m.startedAt>=KNOCKOUT_RULES.poisonStarts?"독안개가 좁혀옵니다 · 중앙으로 이동하세요":"상대 팀을 모두 쓰러뜨리세요 · 라운드 중 부활 없음";
   Object.assign(canvas.dataset,{knockoutRound:String(m.round),knockoutPhase:m.phase,knockoutScore:`${m.wins.a}:${m.wins.b}`,knockoutAlive:`${aliveA}:${aliveB}`});
   updateGoldRushCombatHud();
 }
 
 function drawKnockoutPoison(elapsed) {
-  if(elapsed<KNOCKOUT_RULES.poisonStarts)return;
-  const safe=knockoutSafeArea(elapsed),W=TEAM_ARENA.halfWidth,D=TEAM_ARENA.halfDepth;
+  if(elapsed<knockoutRules().poisonStarts)return;
+  const safe=(duoRing?duoSafeArea:knockoutSafeArea)(elapsed),{halfWidth:W,halfDepth:D}=knockoutField();
   const strips=[[-(W+safe.x)/2,0,W-safe.x,D*2],[(W+safe.x)/2,0,W-safe.x,D*2],[0,-(D+safe.z)/2,safe.x*2,D-safe.z],[0,(D+safe.z)/2,safe.x*2,D-safe.z]];
   knockoutPoison.forEach((mesh,i)=>{const[x,z,w,d]=strips[i];mesh.visible=true;mesh.position.set(x,1.57,z);mesh.scale.set(Math.max(.001,w),1,Math.max(.001,d));});
 }
@@ -10545,8 +10552,8 @@ function updateKnockout(dt) {
   const now=clock.elapsedTime;
   if(m.phase==="fighting") {
     updateGoldRushBots(dt);
-    const elapsed=now-m.startedAt,safe=knockoutSafeArea(elapsed);
-    if(elapsed>=KNOCKOUT_RULES.poisonStarts) {
+    const elapsed=now-m.startedAt,safe=(duoRing?duoSafeArea:knockoutSafeArea)(elapsed);
+    if(elapsed>=knockoutRules().poisonStarts) {
       drawKnockoutPoison(elapsed);
       const outside=p=>Math.abs(p.x)>safe.x||Math.abs(p.z)>safe.z;
       // Poison ticks once per second for 10% of max health; shields and damage reduction do not apply.
@@ -10561,7 +10568,7 @@ function updateKnockout(dt) {
   if(event==="match-end") {
     updateKnockoutHud();
     if(aiDuel){const duel=aiDuel,won=m.winner==="a",score=`${m.wins.a} : ${m.wins.b}`;endGoldRush(`AI 대결 ${won?"승리!":"패배"} · ${score}`,false,null,true);showAiDuelResult(duel,won,score);return;}
-    endGoldRush(`KNOCKOUT ${m.winner==="a"?"승리!":"패배"} · ${m.wins.a}:${m.wins.b}`,m.winner==="a");
+    endGoldRush(`${knockoutName()} ${m.winner==="a"?"승리!":"패배"} · ${m.wins.a}:${m.wins.b}`,m.winner==="a");
     return;
   }
   if(!goldRushState.dead)faceGoldRushHealthBarToCamera(playerGoldRushHealthBar);
@@ -10621,10 +10628,21 @@ function showAiDuelResult(duel, won, score) {
   on("stars", () => openPanel("daily")); on("next", () => startAiDuel(duel.stage + 1)); on("again", () => startAiDuel(duel.stage || duel.id)); on("pick", openAiDuel); on("lobby", closeBetaModal);
 }
 
+// 듀오 링: 맵을 고르면 바로 시작한다. 짝과 상대는 매번 새로 고른다.
+function startDuoRing(map) { duoNext = map; beta6BotRotation = Math.floor(Math.random() * CHARACTERS.length); startGoldRush("knockout"); }
+function openDuoRing() {
+  if (goldRushState.active && !goldRushState.ended) { showToast("경기 중에는 열 수 없습니다."); return; }
+  const rects = (list, color) => list.map(o => `<rect x="${o.z - o.depth / 2}" y="${o.x - o.width / 2}" width="${o.depth}" height="${o.width}" fill="${color}"/>`).join("");
+  modal.classList.remove("hidden"); modalTitle.textContent = "👥 듀오 링";
+  modalContent.innerHTML = `<section class="storybook-intro"><span>2대2 · 정식 테스트판</span><h2>짝과 함께 상대 둘을 쓰러뜨리세요</h2><p>${DUO_RULES.winsRequired}라운드를 먼저 이기면 승리예요. 라운드는 ${DUO_RULES.roundSeconds}초이고, ${DUO_RULES.poisonStarts}초부터 독 구역이 좁아져요. 라운드 중에는 부활할 수 없고, 짝과 상대는 모두 다른 캐릭터예요.</p></section>
+    <div class="beta-grid">${DUO_MAPS.map(m => { const l = m.layout(); return `<article class="beta-card"><h3>${m.icon} ${m.name}</h3><svg viewBox="-20 -15 40 30" aria-hidden="true" style="display:block;width:100%;border-radius:6px;background:#b98a5a">${rects(l.lakes, "#279fc0")}${rects(l.bushes, "#3b7138")}${rects(l.walls, "#4a3526")}</svg><p>${m.text}</p><button type="button" data-duo-map="${m.id}">시작</button></article>`; }).join("")}</div>`;
+  for (const button of modalContent.querySelectorAll("[data-duo-map]")) button.onclick = () => startDuoRing(DUO_MAPS.find(m => m.id === button.dataset.duoMap));
+}
+
 function showKnockoutResult(message) {
   modal.classList.remove("hidden");modalTitle.textContent=message;
-  modalContent.innerHTML=`<section class="storybook-intro"><span>KNOCKOUT · MATCH COMPLETE</span><h2>BLUE ${knockoutMatch.wins.a} : ${knockoutMatch.wins.b} RED</h2><p>2라운드 선승 · 라운드 중 부활 없음</p><button data-knockout-again>다시 플레이</button><button data-knockout-lobby>로비로</button></section>`;
-  modalContent.querySelector("[data-knockout-again]").onclick=()=>{closeBetaModal();startGoldRush("knockout");};
+  modalContent.innerHTML=`<section class="storybook-intro"><span>${duoRing?`듀오 링 · ${duoRing.name}`:"KNOCKOUT"} · MATCH COMPLETE</span><h2>BLUE ${knockoutMatch.wins.a} : ${knockoutMatch.wins.b} RED</h2><p>2라운드 선승 · 라운드 중 부활 없음</p><button data-knockout-again>다시 플레이</button><button data-knockout-lobby>로비로</button></section>`;
+  modalContent.querySelector("[data-knockout-again]").onclick=()=>{closeBetaModal();if(duoRing)startDuoRing(duoRing);else startGoldRush("knockout");};
   modalContent.querySelector("[data-knockout-lobby]").onclick=closeBetaModal;
 }
 
@@ -10667,7 +10685,7 @@ function prepareBetaEventMap(mode,plus) {
   // Drawn maps (list numbers 4+, beta and official), see drawn-event-maps.js. Hot Zone runs on the Gem Grab arena.
   const drawn=drawnEventMap(goldRushState.hotZone?"hotZone":mode,index);
   if(drawn)activeEventLayout=drawn;
-  if(aiDuel)activeEventLayout=aiDuel.map.layout();
+  if(aiDuel||duoRing)activeEventLayout=(aiDuel?.map??duoRing).layout();
   if(mode==="showdown")activeEventLayout.navigationStep=showdownProfile.navigationStep;
   const addWall=(r, allowBreak=false)=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(r.width,2.6,r.depth),new THREE.MeshStandardMaterial({color:0x9b7952,roughness:.9}));
@@ -10679,6 +10697,7 @@ function prepareBetaEventMap(mode,plus) {
   maroonBrokenWalls = []; rankedGuestBrokenWalls = [];
   activeEventLayout.walls.forEach(wall => addWall(wall, true));
   if(mode==="goldRush") for(const r of [{x:-20.3,z:0,width:.6,depth:40.6},{x:20.3,z:0,width:.6,depth:40.6},{x:0,z:-20.3,width:40,depth:.6},{x:0,z:20.3,width:40,depth:.6}])addWall(r);
+  if(duoRing)DUO_BORDER.forEach(wall=>addWall(wall));
   for(const r of activeEventLayout.lakes){
     const m=new THREE.Mesh(new THREE.BoxGeometry(r.width,.08,r.depth),new THREE.MeshStandardMaterial({color:0x279fc0,transparent:true,opacity:.85}));
     m.position.set(r.x,1.65,r.z);record.overlay.add(m);
@@ -10710,18 +10729,19 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   if (!ranked && rankedSession?.queued) rankedSession.cancel();
   // Official Season 1: only modes in the current rotation start (Showdown always, Showdown+ in the last week).
   const rotationMode = mode === "showdown" && showdownPlus ? "showdownPlus" : mode;
-  const duel = aiDuelNext; aiDuelNext = null;
-  if (IS_OFFICIAL_SEASON && !ranked && !duel && !modeOpen(rotationMode)) { showToast(`${MODE_NAMES[rotationMode] ?? mode}은(는) 지금 로테이션에 없습니다.`); return; }
+  const duel = aiDuelNext, duo = IS_OFFICIAL_TEST ? duoNext : null; aiDuelNext = duoNext = null;
+  if (IS_OFFICIAL_SEASON && !ranked && !duel && !duo && !modeOpen(rotationMode)) { showToast(`${MODE_NAMES[rotationMode] ?? mode}은(는) 지금 로테이션에 없습니다.`); return; }
   // Hot Zone runs on the Gem Grab arena, teams and respawns, with zones instead of gems.
   const hotZone = mode === "hotZone";
   if (hotZone) mode = "gemGrab";
   if (mode === "knockout" && !IS_BETA8_TEST) return;
   if (IS_BETA8_TEST && goldRushState.active && !goldRushState.ended) endGoldRush('중도 이탈',false,null,true);
-  aiDuel = duel;
+  aiDuel = duel; duoRing = duo;
   closeBetaModal();
   respawnShields.clear();
-  knockoutMatch = mode === "knockout" ? createKnockoutMatch(clock.elapsedTime) : null;
+  knockoutMatch = mode === "knockout" ? createKnockoutMatch(clock.elapsedTime, knockoutRules()) : null;
   knockoutArena.visible = mode === "knockout";
+  knockoutOuterWalls.forEach(wall => wall.visible = !duoRing); // 듀오 링은 안쪽에 제 벽을 세운다
   document.getElementById("knockout-exit").classList.toggle("hidden", mode !== "knockout");
   clearAzureWave();
   clearYellowCircuit();
@@ -10773,7 +10793,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   goldRushState.kills = 0;
   goldRushState.questStats = questStats();
   goldRushState.recordDeaths = 0;
-  goldRushState.recordMatch = aiDuel ? null : betaRecords?.start(hotZone?'hotZone':mode,betaState.selectedCharacter);
+  goldRushState.recordMatch = aiDuel || duoRing ? null : betaRecords?.start(hotZone?'hotZone':mode,betaState.selectedCharacter);
   goldRushState.startedAt = clock.elapsedTime;
   goldRushState.nextSpawnAt = clock.elapsedTime + 2.5;
   goldRushState.winCountdownStartedAt = null;
@@ -10815,7 +10835,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   createGoldRushBots();
   if (mode === "knockout") {
     resetKnockoutRound();
-    goldRushHud.querySelector("strong").textContent = aiDuel ? `AI 대결${aiDuel.stage ? ` ${aiDuel.stage}단계` : ""} · ${aiDuelName(aiDuel.id)} · ${aiDuel.map.name}` : "KNOCKOUT · 3v3 · 2라운드 선승";
+    goldRushHud.querySelector("strong").textContent = aiDuel ? `AI 대결${aiDuel.stage ? ` ${aiDuel.stage}단계` : ""} · ${aiDuelName(aiDuel.id)} · ${aiDuel.map.name}` : duoRing ? `듀오 링 · 2대2 · ${duoRing.name}` : "KNOCKOUT · 3v3 · 2라운드 선승";
     goldCountEl.parentElement.style.display = "none";
     canvas.dataset.betaMode = "knockout";
     updateKnockoutHud();
@@ -11302,13 +11322,13 @@ function faceArenaCentre() {
 function resetPlayer() { clearLavenderPractice(); clearAzureWave(); clearCrystalUltimate(); player.position.copy(initialSpawnPoint); player.rotation.y = Math.PI; faceArenaCentre(); updateBetaLobbyMusic(); }
 resetPlayer();
 document.getElementById("reset-btn").addEventListener("click", () => {
-  if (goldRushState.active && goldRushState.mode === "knockout") { showToast("KNOCKOUT 경기 중에는 훈련장으로 이동할 수 없습니다."); return; }
+  if (goldRushState.active && goldRushState.mode === "knockout") { showToast(`${knockoutName()} 경기 중에는 훈련장으로 이동할 수 없습니다.`); return; }
   trainingMusicOn = true;
   resetPlayer();
 });
 goldRushToggle.addEventListener("click", () => startGoldRush("goldRush"));
 document.getElementById("knockout-toggle").addEventListener("click", () => startGoldRush("knockout"));
-document.getElementById("knockout-exit").addEventListener("click", () => { if(goldRushState.active && goldRushState.mode === "knockout")endGoldRush("KNOCKOUT 중단",false,null,true); });
+document.getElementById("knockout-exit").addEventListener("click", () => { if(goldRushState.active && goldRushState.mode === "knockout")endGoldRush(`${knockoutName()} 중단`,false,null,true); });
 gemGrabToggle.addEventListener("click", () => startGoldRush("gemGrab"));
 showdownPlusToggle.addEventListener("click", () => startGoldRush("showdown", true));
 showdownToggle.addEventListener("click", () => startGoldRush("showdown"));
@@ -11330,6 +11350,9 @@ if (IS_OFFICIAL_SEASON) {
     const duelButton = Object.assign(document.createElement("button"), { type: "button", id: "ai-duel-open", textContent: "🤖 AI 대결" });
     trainingButton.after(duelButton);
     duelButton.addEventListener("click", openAiDuel);
+    const duoButton = Object.assign(document.createElement("button"), { type: "button", id: "duo-ring-open", textContent: "👥 듀오 링 2대2" });
+    duelButton.after(duoButton);
+    duoButton.addEventListener("click", openDuoRing);
   }
 }
 // Official Season 1 rotation: Hot Zone button, open and closed mode buttons, time to the next change.
