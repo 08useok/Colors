@@ -11,9 +11,9 @@ const make = (options = {}) => {
   const run = (seconds, each) => { for (let i = 0; i < Math.round(seconds * 60); i++) { world.update(1 / 60); each?.(); } };
   return { world, events, still, run, at: (x, z = 0) => ({ x, z, vx: 0, vz: 0, hp: 1 }) };
 };
-{ // 크림 병: over a wall, everyone within 1.5 tiles once, one charge per bottle, at most 9 tiles.
+{ // 크림 병: over a wall, everyone within 2.25 tiles once, one charge per bottle, at most 9 tiles.
   const { world, events, still, run, at } = make({ blocked: (x, z, r = .1) => x > 2 - r && x < 3 + r }), a = still('cream', { team: 'a' });
-  const one = still('crimson', { team: 'b', x: 5 }), two = still('crimson', { team: 'b', x: 6, z: 1 }), out = still('crimson', { team: 'b', x: 5, z: 1.6 }), hp = one.hp;
+  const one = still('crimson', { team: 'b', x: 5 }), two = still('crimson', { team: 'b', x: 6, z: 1 }), out = still('crimson', { team: 'b', x: 5, z: 2.4 }), hp = one.hp;
   assert(world.fire(a, at(5), 0)); run(.2); assert.equal(one.hp, hp); run(.3);
   assert.deepEqual([one, two, out].map(b => hp - b.hp), [CREAM.creamDamage, CREAM.creamDamage, 0]); assert.equal(a.charge, 1); assert.equal(a.ammo, 2);
   run(1); world.fire(a, at(20), 0); run(1); assert(Math.abs(events.filter(e => e.type === 'bottleImpact').at(-1).x - 9) < 1e-6);

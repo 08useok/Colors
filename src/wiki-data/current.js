@@ -3660,9 +3660,9 @@ const editions={
       "descriptionEn": "An area-control fighter who claims ground by laying hexagonal plots.",
       "basicAttack": {
         "name": "육각형 구역",
-        "description": "9타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.",
+        "description": "8.5타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.",
         "nameEn": "Hexagon Plot",
-        "descriptionEn": "Lays one hexagon where you aim, up to 9 tiles away. It bursts 0.3 seconds later and deals 2,000 damage to enemies inside. It can be laid beyond walls."
+        "descriptionEn": "Lays one hexagon where you aim, up to 8.5 tiles away. It bursts 0.3 seconds later and deals 2,000 damage to enemies inside. It can be laid beyond walls."
       },
       "ultimate": {
         "name": "영역 확장",

@@ -12,26 +12,26 @@ const make = () => {
   const at = (x, z = 0) => ({ x, z, vx: 0, vz: 0, hp: 1 });
   return { world, events, still, run, at };
 };
-{ // Shape: corners at 1.5 tiles, flat sides at 1.3; three cells meet at the aimed point and touch without overlapping.
+{ // Shape: corners at 2.25 tiles, flat sides at 1.95; three cells meet at the aimed point and touch without overlapping.
   const flat = R * Math.sqrt(3) / 2, cell = { x: 0, z: 0 };
   assert(insideHex(cell, 0, R, { x: R - .01, z: 0 })); assert(!insideHex(cell, 0, R, { x: R + .01, z: 0 }));
   assert(insideHex(cell, 0, R, { x: 0, z: flat - .01 })); assert(!insideHex(cell, 0, R, { x: 0, z: flat + .01 }));
   const cells = hexCells({ x: 0, z: 0 }, .3, R, 3); let covered = 0, twice = 0;
   for (const [i, a] of cells.entries()) assert(Math.abs(Math.hypot(a.x - cells[(i + 1) % 3].x, a.z - cells[(i + 1) % 3].z) - 2 * flat) < 1e-9);
-  for (let x = -4; x <= 4; x += .05) for (let z = -4; z <= 4; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
-  assert(Math.abs(covered * .0025 - 3 * 1.5 * Math.sqrt(3) * R * R) < .3); assert(twice < 15);
+  for (let x = -5; x <= 5; x += .05) for (let z = -5; z <= 5; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
+  assert(Math.abs(covered * .0025 - 3 * 1.5 * Math.sqrt(3) * R * R) < .3); assert(twice < 25);
 }
 { // One hexagon: nothing for 0.3 s, then 2,000 once to everyone inside, one charge; walking out in time avoids it.
   const { world, events, still, run, at } = make(), a = still('hacienda', { team: 'a' });
-  const near = still('crimson', { team: 'b', x: 5 }), second = still('crimson', { team: 'b', x: 5.5, z: .5 }), outside = still('crimson', { team: 'b', x: 7 }), leaver = still('crimson', { team: 'b', x: 4.5 });
+  const near = still('crimson', { team: 'b', x: 5 }), second = still('crimson', { team: 'b', x: 5.5, z: .5 }), outside = still('crimson', { team: 'b', x: 7.6 }), leaver = still('crimson', { team: 'b', x: 4.5 });
   const friend = still('red', { team: 'a', x: 5 }), hp = near.hp, friendHp = friend.hp;
-  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.2); assert.equal(near.hp, hp); leaver.z = 3; run(.2);
+  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.2); assert.equal(near.hp, hp); leaver.z = 4; run(.2);
   assert.deepEqual([near, second, outside, leaver].map(b => hp - b.hp), [DAMAGE, DAMAGE, 0, 0]); assert.equal(friend.hp, friendHp); assert.equal(a.charge, 1);
   assert.equal(events.filter(e => e.type === 'hexBurst').length, 1); run(1); assert.equal(hp - near.hp, DAMAGE); assert.equal(world.zones.length, 0);
 }
-{ // Range 9: a farther aim lands at 9 tiles. The hexagon bursts even when its owner falls first.
+{ // Range 8.5: a farther aim lands at 8.5 tiles. The hexagon bursts even when its owner falls first.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a' }), foe = still('crimson', { team: 'b', x: 9 }), hp = foe.hp;
-  world.fire(a, at(12), 0); assert(Math.abs(world.zones[0].x - 9) < 1e-9); a.hp = 0; run(.6); assert.equal(hp - foe.hp, DAMAGE);
+  world.fire(a, at(12), 0); assert(Math.abs(world.zones[0].x - 8.5) < 1e-9); a.hp = 0; run(.6); assert.equal(hp - foe.hp, DAMAGE);
 }
 { // 영역 확장: five hits, three cells for 6 s, one hit per enemy; it cannot be cast again while it lasts.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 4 }), foe = still('crimson', { team: 'b', x: 5 }), side = still('crimson', { team: 'b', x: 7 }), hp = foe.hp;
