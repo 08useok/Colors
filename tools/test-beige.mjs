@@ -19,8 +19,8 @@ const wall = (from, to) => ({ blocked: (x, z, r = .1) => x > from - r && x < to 
   const w = make(wall(3, 4)), b = w.still('beige', { team: 'a' }), foe = w.still('crimson', { team: 'b', x: 6 }); w.world.fire(b, at(6), 0); w.run(1); assert.equal(foe.hp, hp);
 }
 { // 실타래: damage, pulled at 14 tiles/s to 1.5 tiles in front, 0.3 s stun; neither side attacks meanwhile, Beige may walk.
-  const { world, events, still, run, at } = make(), a = still('beige', { team: 'a', charge: 4 }), foe = still('crimson', { team: 'b', x: 10 }), back = still('crimson', { team: 'b', x: 11.5 }), hp = foe.hp;
-  assert(!world.cast(a, foe)); a.charge = 5; assert(world.cast(a, foe, { angle: 0, point: at(10) })); assert.equal(a.charge, 0);
+  const { world, events, still, run, at } = make(), a = still('beige', { team: 'a', charge: U.chargeRequired - 1 }), foe = still('crimson', { team: 'b', x: 10 }), back = still('crimson', { team: 'b', x: 11.5 }), hp = foe.hp;
+  assert(!world.cast(a, foe)); a.charge = U.chargeRequired; assert.equal(U.chargeRequired, 3); assert(world.cast(a, foe, { angle: 0, point: at(10) })); assert.equal(a.charge, 0);
   while (!foe.pull) run(1 / 60); const t = world.time;
   assert.equal(hp - foe.hp, U.damage); assert.equal(back.hp, hp); assert.equal(a.charge, 0, 'no self charge');
   run(.2); assert(!world.fire(a, at(5), 0)); assert(!world.gadget(a)); assert(!world.fire(foe, a)); a.z = 1;
