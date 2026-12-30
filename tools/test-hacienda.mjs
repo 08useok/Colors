@@ -12,16 +12,17 @@ const make = () => {
   const at = (x, z = 0) => ({ x, z, vx: 0, vz: 0, hp: 1 });
   return { world, events, still, run, at };
 };
-{ // Shape: corners at 2.25 tiles, flat sides at 1.95; three cells meet at the aimed point and touch without overlapping.
+{ // Shape: corners at 2.25 tiles, flat sides at 1.95; five cells touch without overlapping and cover the aimed point.
   const flat = R * Math.sqrt(3) / 2, cell = { x: 0, z: 0 };
   assert(insideHex(cell, 0, R, { x: R - .01, z: 0 })); assert(!insideHex(cell, 0, R, { x: R + .01, z: 0 }));
   assert(insideHex(cell, 0, R, { x: 0, z: flat - .01 })); assert(!insideHex(cell, 0, R, { x: 0, z: flat + .01 }));
-  const cells = hexCells({ x: 0, z: 0 }, .3, R, 3); let covered = 0, twice = 0;
-  for (const [i, a] of cells.entries()) assert(Math.abs(Math.hypot(a.x - cells[(i + 1) % 3].x, a.z - cells[(i + 1) % 3].z) - 2 * flat) < 1e-9);
-  for (let x = -5; x <= 5; x += .05) for (let z = -5; z <= 5; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
-  assert(Math.abs(covered * .0025 - 3 * 1.5 * Math.sqrt(3) * R * R) < .3); assert(twice < 25);
+  const cells = hexCells({ x: 0, z: 0 }, .3, R, 5); let covered = 0, twice = 0;
+  const touch = (a, b) => Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - 2 * flat) < 1e-9; let pairs = 0; for (const a of cells) for (const b of cells) if (a !== b && touch(a, b)) pairs++;
+  assert.equal(cells.length, 5); assert.equal(pairs, 14); assert(cells.some(c => insideHex(c, .3, R, { x: 0, z: 0 }))); assert(cells.reduce((s, c) => s + Math.hypot(c.x, c.z), 0) > 0 && Math.abs(cells.reduce((s, c) => s + c.x, 0)) < 1e-9);
+  for (let x = -8; x <= 8; x += .05) for (let z = -8; z <= 8; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
+  assert(Math.abs(covered * .0025 - 5 * 1.5 * Math.sqrt(3) * R * R) < .5); assert(twice < 60);
 }
-{ // One hexagon: nothing for 0.3 s, then 2,000 once to everyone inside, one charge; walking out in time avoids it.
+{ // One hexagon: nothing for 0.3 s, then 2,100 once to everyone inside, one charge; walking out in time avoids it.
   const { world, events, still, run, at } = make(), a = still('hacienda', { team: 'a' });
   const near = still('crimson', { team: 'b', x: 5 }), second = still('crimson', { team: 'b', x: 5.5, z: .5 }), outside = still('crimson', { team: 'b', x: 7.6 }), leaver = still('crimson', { team: 'b', x: 4.5 });
   const friend = still('red', { team: 'a', x: 5 }), hp = near.hp, friendHp = friend.hp;
@@ -33,10 +34,10 @@ const make = () => {
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a' }), foe = still('crimson', { team: 'b', x: 9 }), hp = foe.hp;
   world.fire(a, at(12), 0); assert(Math.abs(world.zones[0].x - 8.5) < 1e-9); a.hp = 0; run(.6); assert.equal(hp - foe.hp, DAMAGE);
 }
-{ // 영역 확장: five hits, three cells for 6 s, one hit per enemy; it cannot be cast again while it lasts.
+{ // 영역 확장: five hits, five cells for 6 s, one hit per enemy; it cannot be cast again while it lasts.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 4 }), foe = still('crimson', { team: 'b', x: 5 }), side = still('crimson', { team: 'b', x: 7 }), hp = foe.hp;
   assert(!world.cast(a, foe)); a.charge = 5; assert(world.cast(a, foe)); assert.equal(a.charge, 0);
-  world.fire(a, at(5), 0); assert.equal(world.zones[0].cells.length, 3); run(.6);
+  world.fire(a, at(5), 0); assert.equal(world.zones[0].cells.length, 5); run(.6);
   assert.deepEqual([hp - foe.hp, hp - side.hp], [DAMAGE, DAMAGE]); assert.equal(a.charge, 1);
   a.charge = 5; assert(!world.cast(a, foe)); run(5.5); world.fire(a, at(5), 0); assert.equal(world.zones[0].cells.length, 1); assert(world.cast(a, foe));
 }
@@ -47,9 +48,9 @@ const make = () => {
   assert.equal(foe.slow, .4); assert(world.time < foe.slowUntil); assert(world.time >= friend.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); assert.equal(a.charge, 1);
   run(2.6); assert(world.time < foe.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); run(.4); assert(world.time >= foe.slowUntil); assert.equal(world.zones.length, 0);
 }
-{ // Fence and ultimate together: all three cells stay.
+{ // Fence and ultimate together: all five cells stay.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', charge: 5 }), foe = still('crimson', { team: 'b', x: 7 });
-  world.cast(a, foe); world.gadget(a); world.fire(a, at(5), 0); run(2.5); assert.equal(world.zones[0].cells.length, 3); assert(world.time < foe.slowUntil);
+  world.cast(a, foe); world.gadget(a); world.fire(a, at(5), 0); run(2.5); assert.equal(world.zones[0].cells.length, 5); assert(world.time < foe.slowUntil);
 }
 { // Ranked: the attack event names the landing point, and replaying that point and angle in a turned field lays the turned hexagon.
   const { viewAction } = await import('../src/official/ranked-net.js');

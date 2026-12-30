@@ -3660,16 +3660,16 @@ const editions={
       "descriptionEn": "An area-control fighter who claims ground by laying hexagonal plots.",
       "basicAttack": {
         "name": "육각형 구역",
-        "description": "8.5타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,000 피해를 줍니다. 벽 너머에도 깔 수 있습니다.",
+        "description": "8.5타일 안의 조준한 곳에 육각형 한 칸을 깝니다. 0.3초 뒤에 터져 칸 안의 적에게 2,100 피해를 줍니다. 벽 너머에도 깔 수 있습니다.",
         "nameEn": "Hexagon Plot",
-        "descriptionEn": "Lays one hexagon where you aim, up to 8.5 tiles away. It bursts 0.3 seconds later and deals 2,000 damage to enemies inside. It can be laid beyond walls."
+        "descriptionEn": "Lays one hexagon where you aim, up to 8.5 tiles away. It bursts 0.3 seconds later and deals 2,100 damage to enemies inside. It can be laid beyond walls."
       },
       "ultimate": {
         "name": "영역 확장",
         "nameEn": "Land Expansion",
         "chargeRequired": 5,
-        "description": "6초 동안 일반 공격이 서로 맞닿은 육각형 3칸으로 넓어지고 화면이 넓게 보입니다. 같은 적이 여러 칸에 걸려도 피해는 한 번만 받습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
-        "descriptionEn": "For 6 seconds, basic attacks grow to three touching hexagons and your view widens. An enemy caught in several hexagons takes damage only once. Five basic attacks that hit an enemy fill the gauge."
+        "description": "6초 동안 일반 공격이 서로 맞닿은 육각형 5칸으로 넓어지고 화면이 넓게 보입니다. 같은 적이 여러 칸에 걸려도 피해는 한 번만 받습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
+        "descriptionEn": "For 6 seconds, basic attacks grow to five touching hexagons and your view widens. An enemy caught in several hexagons takes damage only once. Five basic attacks that hit an enemy fill the gauge."
       },
       "gadget": {
         "name": "농장 울타리",

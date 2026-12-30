@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { hexCells } from '../config/hacienda.js?v=6';
 
 const GOLD = 0xd9b23c, WOOD = 0x9e8022, ENEMY = 0xff5b46, FLASH = .35;
 
-// Aim guide: up to three hexagon outlines. Local +z is the aim direction; corners point along it, like the engine's cells.
+// Aim guide: up to five hexagon outlines. Local +z is the aim direction; corners point along it, like the engine's cells.
 export function createHexAim() {
   const root = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.set(-Math.PI / 2, 0, Math.PI / 6); root.add(ring);
   }
@@ -13,10 +14,10 @@ export function createHexAim() {
   return root;
 }
 export function updateHexAim(root, { distance, radius, count }) {
+  const cells = hexCells({ x: 0, z: 0 }, 0, radius, count);
   root.children.forEach((ring, i) => {
     ring.visible = i < count; ring.scale.setScalar(radius);
-    const angle = i * Math.PI * 2 / count, offset = count > 1 ? radius : 0;
-    ring.position.set(Math.sin(angle) * offset, 0, distance + Math.cos(angle) * offset);
+    if (cells[i]) ring.position.set(cells[i].z, 0, distance + cells[i].x);
   });
 }
 
