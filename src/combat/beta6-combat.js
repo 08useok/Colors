@@ -50,14 +50,47 @@ export function createBeta6Combat(definitions, options = {}) {
     if (!blocked(x, a.z) && !salmon.moveBlocked(a, x, a.z)) a.x = x;
     if (!blocked(a.x, z) && !salmon.moveBlocked(a, a.x, z)) a.z = z;
   }
+  // (x, z)에서 yaw 방향으로 벽·물·맵 끝에 막히지 않고 갈 수 있는 거리
+  function openRun(x, z, yaw, far) {
+    const edge = options.bounds ?? 24;
+    for (let d = .75; d <= far; d += .75) { const px = x + Math.cos(yaw) * d, pz = z + Math.sin(yaw) * d; if (Math.abs(px) > edge || Math.abs(pz) > edge || blocked(px, pz)) return d - .75; }
+    return far;
+  }
+  // 숨을 곳: 가까운 적 모두에게서 벽에 가려지거나, 풀숲 속이면서 4타일 넘게 떨어진 자리.
+  function covered(x, z, foes) {
+    const bush = options.bushAt?.(x, z);
+    return foes.every(b => {
+      const gap = Math.hypot(b.x - x, b.z - z); if (bush && gap > 4) return true; if (gap < 3) return false;
+      for (let d = .4; d < gap; d += .4) if (sightBlocked(x + (b.x - x) * d / gap, z + (b.z - z) * d / gap, .1)) return true;
+      return false;
+    });
+  }
+  // 체력이 낮은 봇이 갈 숨을 자리. 없으면 null. 이미 숨어 있으면 그 자리를 지킨다.
+  function hidingSpot(a, target) {
+    if (time < (a.hideCheck ?? 0)) return a.hide;
+    a.hideCheck = time + .4;
+    const foes = actors.filter(b => alive(b) && enemies(a, b) && isFighter(b) && distance(a, b) < 20).sort((b, c) => distance(a, b) - distance(a, c)).slice(0, 3);
+    if (!foes.length) return a.hide = null;
+    if (covered(a.x, a.z, foes)) return a.hide = { x: a.x, z: a.z };
+    if (a.hide && distance(a, a.hide) > .4 && covered(a.hide.x, a.hide.z, foes) && openRun(a.x, a.z, Math.atan2(a.hide.z - a.z, a.hide.x - a.x), distance(a, a.hide)) >= distance(a, a.hide) - .75) return a.hide;
+    let best = null, low = Infinity;
+    for (let i = 0; i < 16; i++) {
+      const yaw = i * Math.PI / 8, open = openRun(a.x, a.z, yaw, 9);
+      for (const d of [1.5, 3, 4.5, 6, 7.5, 9]) {
+        if (d > open) break;
+        const x = a.x + Math.cos(yaw) * d, z = a.z + Math.sin(yaw) * d;
+        const near = Math.min(...foes.map(b => { const along = clamp((b.x - a.x) * Math.cos(yaw) + (b.z - a.z) * Math.sin(yaw), 0, d); return Math.hypot(a.x + Math.cos(yaw) * along - b.x, a.z + Math.sin(yaw) * along - b.z); }));
+        const cost = d + Math.max(0, Math.min(6, distance(a, foes[0])) - near) * 3; // 적에게 다가가야 하는 자리는 피한다
+        if (cost < low && covered(x, z, foes)) { low = cost; best = { x, z }; }
+      }
+    }
+    return a.hide = low < 12 ? best : null;
+  }
   // 물러날 길: 보통은 적의 정반대. 뒤가 막혔거나 구석이면 트인 방향 중 적에게서 멀어지고 구석이 아닌 쪽을 골라
   // 잠깐 유지한다(매 프레임 바꾸면 제자리에서 떤다). 적 옆을 스쳐 지나가는 길은 피한다.
   function retreatYaw(a, target) {
-    const straight = Math.atan2(a.z - target.z, a.x - target.x), edge = options.bounds ?? 24, reach = 6;
-    const free = (x, z, yaw, far) => {
-      for (let d = .75; d <= far; d += .75) { const px = x + Math.cos(yaw) * d, pz = z + Math.sin(yaw) * d; if (Math.abs(px) > edge || Math.abs(pz) > edge || blocked(px, pz)) return d - .75; }
-      return far;
-    };
+    const straight = Math.atan2(a.z - target.z, a.x - target.x), reach = 6;
+    const free = openRun;
     if (time < (a.fleeUntil ?? 0) && free(a.x, a.z, a.fleeYaw, 1.5) >= 1.5) return a.fleeYaw;
     const open = free(a.x, a.z, straight, 3) >= 3;
     if (!open) a.turnUntil = time + 2; // 한번 피하기 시작했으면 2초 동안은 되돌아가지 않는다(벽 앞을 왕복하지 않게)
@@ -1373,17 +1406,21 @@ export function createBeta6Combat(definitions, options = {}) {
       // Retreat away from the enemy itself. Backing away from a navigation waypoint flips direction
       // whenever the waypoint changes, which left low-health bots shaking in place.
       let moveYaw = retreatsAtLowHealth && target && destination !== target ? Math.atan2(target.z - a.z, target.x - a.x) : yaw;
-      if (retreatsAtLowHealth && target && options.fleesAroundWalls?.(a)) moveYaw = retreatYaw(a, target) + Math.PI;
+      // 탄약이 없거나 싸움에서 벗어났으면 숨을 곳으로 가서 가만히 있고, 숨을 곳이 없으면 트인 쪽으로 도망친다.
+      // 쏠 수 있는데도 숨기만 하면 젬 그랩에서 옛 봇에게 진다(60승 84패).
+      const flees = retreatsAtLowHealth && target && options.fleesAroundWalls?.(a), hide = flees && options.hidesAtLowHealth?.(a) && (a.ammo < 1 || distance(a, target) > perceivedRange(a) + 1) ? hidingSpot(a, target) : null;
+      const settled = hide && distance(a, hide) <= .4;
+      if (flees) moveYaw = (hide ? Math.atan2(hide.z - a.z, hide.x - a.x) : retreatYaw(a, target)) + Math.PI;
       // A fleeing bot that is well out of reach and backed into a wall or the map edge holds still
       // instead of pressing into it (target switches there made it shake in place).
       const fleeX = a.x - Math.cos(moveYaw), fleeZ = a.z - Math.sin(moveYaw), edge = options.bounds ?? 24;
       const cornered = Math.abs(fleeX) > edge - .3 || Math.abs(fleeZ) > edge - .3 || blocked(fleeX, fleeZ);
-      const radial = retreatsAtLowHealth ? (cornered && target && distance(a, target) > perceivedRange(a) + 3 ? 0 : -.85) : usesRangeBand
+      const radial = settled ? 0 : hide ? -.95 : retreatsAtLowHealth ? (cornered && target && distance(a, target) > perceivedRange(a) + 3 ? 0 : -.85) : usesRangeBand
         ? (dist > perceivedRange(a) ? .85 : dist < bandMin ? -.85 : 0)
         : dist > ideal + .5 ? .85 : dist < ideal - .5 ? -.85 : 0;
       // No side-step once a bot has reached an objective point (a gem, a waiting spot):
       // strafing around it made idle Gem Grab bots circle on the spot.
-      const strafe = destination !== target && dist < 1 ? 0 : Math.sin(time * 2.4 + a.phase) * .4;
+      const strafe = hide || (destination !== target && dist < 1) ? 0 : Math.sin(time * 2.4 + a.phase) * .4;
       const dodging = time < a.dodgeUntil;
       let speed = 8 * a.d.moveSpeedMultiplier * (dodging ? a.d.projectileDodgeSpeedMultiplier ?? 1 : 1) * (time < a.slowUntil ? 1 - a.slow : 1) * (time < a.frozenUntil || time < (a.stunUntil ?? 0) ? 0 : 1) * gunSpeed(a);
       const landingSpeed=speed*(a.d.botLandingDodgeSpeedMultiplier??1);
