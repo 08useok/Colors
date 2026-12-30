@@ -5,7 +5,7 @@ import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
-import {TIERS,TIER_MODES,TIERS_UPDATED} from './wiki-data/tiers.js?v=2';
+import {TIERS,TIER_MODES,TIERS_UPDATED,HOT_ZONE_TIERS_UPDATED} from './wiki-data/tiers.js?v=3';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
@@ -723,7 +723,7 @@ function renderTiers() {
   const level = (n) => `<span class="dep dep-${n}">${(ko ? ["낮음","보통","높음"] : ["Low","Medium","High"])[n - 1]}</span>`;
   const table = (head, row) => `<div class="tier-scroll" tabindex="0"><table class="tier-table"><thead><tr><th scope="col">${tr("characters")}</th>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${ids.map(id => `<tr><th scope="row">${chip(id)}</th>${row(TIERS[id]).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   return `${sectionHead(tr("tiers"), tr("tiersDesc"))}
-    <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준 · 봇끼리 치른 경기로 정리했습니다. 이웃한 등급은 차이가 작고, 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} · Based on bot matches. Neighbouring tiers are close, and results can differ in the hands of players.`}</p>
+    <p class="tier-note">${ko ? `${TIERS_UPDATED} 기준(핫 존 등급은 ${HOT_ZONE_TIERS_UPDATED}) · 봇끼리 치른 경기로 정리했습니다. 이웃한 등급은 차이가 작고, 사람이 플레이하면 달라질 수 있습니다.` : `As of ${TIERS_UPDATED} (Hot Zone tiers: ${HOT_ZONE_TIERS_UPDATED}) · Based on bot matches. Neighbouring tiers are close, and results can differ in the hands of players.`}</p>
     ${board(ko ? "종합 티어" : "Overall", ko ? "7개 모드를 모두 합친 등급입니다." : "All seven modes combined.", t => t.overall)}
     <div class="tier-pair">${board(ko ? "3대3 티어" : "3v3", ko ? "녹아웃·젬 그랩·핫 존·사커 킥·찹 우드를 합친 등급입니다." : "Knockout, Gem Grab, Hot Zone, Soccer Kick, and Chop Wood combined.", t => t.team)}
     ${board(ko ? "1대1 티어" : "1v1", ko ? "녹아웃 맵에서 한 명씩 겨룬 등급입니다." : "One-on-one fights on the Knockout maps.", t => t.duel)}</div>
