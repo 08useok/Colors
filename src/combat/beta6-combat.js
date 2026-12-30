@@ -421,7 +421,8 @@ export function createBeta6Combat(definitions, options = {}) {
   // throughAirborne: effects that were already running before an airborne invulnerability (poison ticks) keep applying.
   function hit(a, b, damage, basic = false, award = 1, ultimate = false, bypassGuard = false, throughAirborne = false) {
     const airOnly = throughAirborne && b.invulnerableUntil <= (b.airInvulnerableUntil ?? -Infinity) + 1e-9;
-    if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || !canHit(a, b)) return 0;
+    // A leap ends one update after its invulnerability runs out; Purple is still in the air for that frame.
+    if (!alive(b) || damage <= 0 || (time < b.invulnerableUntil && !airOnly) || (b.leap && !throughAirborne) || !canHit(a, b)) return 0;
     const friend = friendlyFire(a, b), split = b.split;
     if (split) { settleSplit(b); if (!friend && splitImmune(b)) return 0; }
     const allyHalf = split && (friend || split.enemy <= 0);
@@ -1494,6 +1495,7 @@ export function createBeta6Combat(definitions, options = {}) {
         projectiles.splice(i, 1); continue;
       }
       if (!air && !hitWall) for (const b of actors) {
+        if (b.leap) continue; // shots pass under a leaping Purple
         // A teammate's shot passes through a split Crimson: damage only, no effects, charge or blocking.
         if (friendlyFire(a, b)) {
           if (!alive(b) || !(p.damage > 0) || p.friendHits?.has(b.key)) continue;
