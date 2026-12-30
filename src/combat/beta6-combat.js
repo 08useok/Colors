@@ -50,6 +50,32 @@ export function createBeta6Combat(definitions, options = {}) {
     if (!blocked(x, a.z) && !salmon.moveBlocked(a, x, a.z)) a.x = x;
     if (!blocked(a.x, z) && !salmon.moveBlocked(a, a.x, z)) a.z = z;
   }
+  // 물러날 길: 보통은 적의 정반대. 뒤가 막혔거나 구석이면 트인 방향 중 적에게서 멀어지고 구석이 아닌 쪽을 골라
+  // 잠깐 유지한다(매 프레임 바꾸면 제자리에서 떤다). 적 옆을 스쳐 지나가는 길은 피한다.
+  function retreatYaw(a, target) {
+    const straight = Math.atan2(a.z - target.z, a.x - target.x), edge = options.bounds ?? 24, reach = 6;
+    const free = (x, z, yaw, far) => {
+      for (let d = .75; d <= far; d += .75) { const px = x + Math.cos(yaw) * d, pz = z + Math.sin(yaw) * d; if (Math.abs(px) > edge || Math.abs(pz) > edge || blocked(px, pz)) return d - .75; }
+      return far;
+    };
+    if (time < (a.fleeUntil ?? 0) && free(a.x, a.z, a.fleeYaw, 1.5) >= 1.5) return a.fleeYaw;
+    const open = free(a.x, a.z, straight, 3) >= 3;
+    if (!open) a.turnUntil = time + 2; // 한번 피하기 시작했으면 2초 동안은 되돌아가지 않는다(벽 앞을 왕복하지 않게)
+    const turning = time < (a.turnUntil ?? 0) && a.fleeYaw != null;
+    if (open && !turning) { a.fleeYaw = null; return straight; }
+    let best = straight, top = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const yaw = i * Math.PI / 8, d = Math.cos(yaw - straight) < -.2 ? 0 : free(a.x, a.z, yaw, reach); if (d < 1.5) continue; // 적 쪽으로는 달리지 않는다
+      const x = a.x + Math.cos(yaw) * d, z = a.z + Math.sin(yaw) * d;
+      const along = clamp((target.x - a.x) * Math.cos(yaw) + (target.z - a.z) * Math.sin(yaw), 0, d);
+      const pass = Math.hypot(a.x + Math.cos(yaw) * along - target.x, a.z + Math.sin(yaw) * along - target.z);
+      let exits = 0; for (let k = 0; k < 8; k++) if (free(x, z, k * Math.PI / 4, 3) >= 3) exits++;
+      const score = Math.hypot(x - target.x, z - target.z) + d * .5 + exits * .8 - Math.max(0, 6 - pass) * 1.5 + (turning ? Math.cos(yaw - a.fleeYaw) * 3 : 0);
+      if (score > top) { top = score; best = yaw; }
+    }
+    a.fleeUntil = time + .4;
+    return a.fleeYaw = best;
+  }
   // Dashes travel along their path: stop before the first wall or map edge instead of
   // teleporting through it. Returns true when the destination was reached.
   function dashPathClear(a, x, z) {
@@ -1346,7 +1372,8 @@ export function createBeta6Combat(definitions, options = {}) {
       const usesRangeBand = destination === target && Number.isFinite(bandMin);
       // Retreat away from the enemy itself. Backing away from a navigation waypoint flips direction
       // whenever the waypoint changes, which left low-health bots shaking in place.
-      const moveYaw = retreatsAtLowHealth && target && destination !== target ? Math.atan2(target.z - a.z, target.x - a.x) : yaw;
+      let moveYaw = retreatsAtLowHealth && target && destination !== target ? Math.atan2(target.z - a.z, target.x - a.x) : yaw;
+      if (retreatsAtLowHealth && target && options.fleesAroundWalls?.(a)) moveYaw = retreatYaw(a, target) + Math.PI;
       // A fleeing bot that is well out of reach and backed into a wall or the map edge holds still
       // instead of pressing into it (target switches there made it shake in place).
       const fleeX = a.x - Math.cos(moveYaw), fleeZ = a.z - Math.sin(moveYaw), edge = options.bounds ?? 24;

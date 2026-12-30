@@ -55,8 +55,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=57";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=198";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=109";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=199";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=110";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -8939,6 +8939,7 @@ function startBeta6BotCombat(carried = null) {
     walkable: (x, z) => groundHeightAt(x, z) > -5 && !(activeEventLayout?.lakes.some(rect => insideMapRect(x, z, rect, 1))),
     freeForAll: ["goldRush", "showdown"].includes(goldRushState.mode),
     retreatsAtLowHealth: ["chopWood", "soccer"].includes(goldRushState.mode) ? () => false : undefined,
+    fleesAroundWalls: () => IS_OFFICIAL_TEST, // 도망칠 때 벽과 구석을 피한다. 정식 테스트판에서 먼저 확인
     // 사커 킥에서는 변신한 크림슨 앞에서도 공과 골문을 지키고, 노리는 상대만 바꾼다.
     standsGround: () => goldRushState.mode === "soccer",
     destination(actor, target) {

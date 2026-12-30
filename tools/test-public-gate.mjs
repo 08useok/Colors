@@ -8,5 +8,5 @@ assert.match(src, /if \(BEIGE_CREAM_AVAILABLE\) \{[^\n]*\}\n[^\n]*\n  else \{ de
 assert.match(src, /IS_OFFICIAL_TEST \? rollStarGadget\(/);
 assert.match(src, /IS_OFFICIAL_TEST && pending > 1 \?/);
 const text = JSON.stringify(BETA9_PATCH_NOTES.updates.filter(u => !u.testOnly));
-for (const word of ['AI 대결', '베이지', '크림 시제품', '모두 열기', '봇 · 그린과 골드']) assert(!text.includes(word), word);
+for (const word of ['AI 대결', '베이지', '크림 시제품', '모두 열기', '봇 · 그린과 골드', '봇 · 도망 길']) assert(!text.includes(word), word);
 console.log('public gate passed');
