@@ -79,13 +79,18 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-42'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-43'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 const {HISTORY,historyVisible}=await import('../src/wiki-data/history.js');
 const at=day=>Date.parse(day+'T00:00:00+09:00');
 const official=now=>officialCharacters(wikiCharacters('official'),now);
 const s11=official(at('2026-12-29')-1),s12=official(at('2026-12-29')),s13=official(at('2027-01-31'));
+// 1-3부터 이동속도는 네 등급뿐이다.
+assert.deepEqual(['pink','maroon','red','green','crimson','black','mint','azure','crystal','yellow'].map(id=>s13[id].moveSpeedMultiplier),[1.2,1.2,1.2,1.2,1.2,1.2,1.1,1.1,1,.9]);
+for(const c of Object.values(s13))assert.ok([.9,1,1.1,1.2].includes(c.moveSpeedMultiplier));
+assert.deepEqual([s12.red.moveSpeedMultiplier,s12.yellow.moveSpeedMultiplier],[1.25,1]);
+assert(JSON.stringify(officialNotes(at("2027-01-31"))).includes("이동속도 등급 통일")&&!JSON.stringify(officialNotes(at("2027-01-31")-1)).includes("이동속도 등급 통일"));
 assert.deepEqual([s11.purple.maxHealth,s11.yellow.electricDamage,s11.white.bottleDamage],[5000,2700,1400]);
 assert.deepEqual([s12.purple.maxHealth,s12.yellow.electricDamage,s12.white.bottleDamage,s12.white.ultimate.damage],[6000,2400,2700,6400]);
 assert.match(s12.white.basicAttack.description,/2,700 피해/);

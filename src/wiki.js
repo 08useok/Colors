@@ -1,5 +1,6 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-6';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-57';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-58';
+import {SEASON_1_3} from './official/season-theme.js?v=9';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=28';
 import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
@@ -567,7 +568,12 @@ function wikiStats(id) {
   return { color: fallbackColors[id], ...CHARACTERS[id], ...(LIVE_CHARACTERS[id] || {}) };
 }
 
+// 1-3부터 네 등급(느림 .9 · 보통 1 · 빠름 1.1 · 매우 빠름 1.2)으로 부른다. 그 전에는 옛 기준을 쓴다.
 function moveSpeedLabel(multiplier) {
+  if (edition === 'official' && Date.now() >= SEASON_1_3.start) {
+    const [ko, en] = multiplier >= 1.2 ? ["매우 빠름", "Very Fast"] : multiplier >= 1.1 ? ["빠름", "Fast"] : multiplier >= 1 ? ["보통", "Normal"] : ["느림", "Slow"];
+    return lang === "ko" ? ko : en;
+  }
   if (multiplier >= 1.4) return lang === "ko" ? "매우 빠름" : "Very Fast";
   if (multiplier >= 1.2) return lang === "ko" ? "빠름" : "Fast";
   return lang === "ko" ? "보통" : "Normal";

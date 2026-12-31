@@ -328,9 +328,14 @@ export const OFFICIAL_1_3_BALANCE = Object.freeze({
     gadget: Object.freeze({ name: '비상 하트', cooldown: 17, kind: 'allyGuard', radius: 6, duration: 3, damageReduction: .35, poisonImmune: true,
       summary: '자신과 6타일 안 아군이 3초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
 });
+// 이동속도는 네 등급만 쓴다: 느림 .9 · 보통 1 · 빠름 1.1 · 매우 빠름 1.2 (그린·크림슨·블랙은 이미 1.2, 나머지는 1).
+export const MOVE_SPEED_TIERS = Object.freeze({ slow: .9, normal: 1, fast: 1.1, veryFast: 1.2 });
+const { slow, normal, fast, veryFast } = MOVE_SPEED_TIERS;
+export const OFFICIAL_1_3_SPEED = Object.freeze({ pink: veryFast, maroon: veryFast, red: veryFast, mint: fast, azure: fast, crystal: normal, yellow: slow });
 const AZURE_GUARD_1_3 = .3;
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
+  for (const [id, speed] of Object.entries(OFFICIAL_1_3_SPEED)) if (characters[id]) characters[id].moveSpeedMultiplier = speed;
   if (characters.crystal) characters.crystal.ultimate.telegraphEscapeDuration = 0;
   if (characters.azure?.gadget) characters.azure.gadget = { ...characters.azure.gadget, damageReduction: AZURE_GUARD_1_3,
     summary: characters.azure.gadget.summary.replace('피해를 20% 줄입니다', `피해를 ${AZURE_GUARD_1_3 * 100}% 줄입니다`) };
