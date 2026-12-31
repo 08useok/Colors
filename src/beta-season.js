@@ -56,7 +56,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=62";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=214";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=215";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=116";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -93,6 +93,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=1";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -3528,6 +3529,7 @@ async function renderStorybook() {
     if (!response.ok) throw new Error("storybook content unavailable");
     modalContent.innerHTML = await response.text();
     const panel = modalContent.querySelector(".storybook-panel");
+    if (isEnglish() && panel) { panel.dataset.korean = ""; panel.insertAdjacentHTML("beforebegin", "<p>스토리북은 아직 한국어로만 제공됩니다.</p>"); }
     const intro = panel?.querySelector(".storybook-intro");
     const chapters = [...(panel?.querySelectorAll(".storybook-chapter") || [])];
     if (panel && intro && chapters.length) {
@@ -3983,9 +3985,9 @@ function renderBetaPatchNotes() {
   const logItem = item => `<li><div class="patch-log-target"><b>${item.target}</b>${item.dir ? `<span class="patch-dir ${item.dir}">${dirs[item.dir]}</span>` : ''}${item.scope ? `<span class="patch-scope">${item.scope}</span>` : ''}</div>${item.text ? `<p>${item.text}</p>` : ''}${item.lines ? `<ul class="patch-changes">${item.lines.map(line => change(line, dirKind(item.dir))).join('')}</ul>` : ''}</li>`;
   const update = u => `<article class="patch-log-entry"><header>${u.date}${u.title ? ` · ${u.title}` : ''}</header>${sections.filter(([key]) => u.sections[key]?.length).map(([key, label]) => `<h4 class="patch-log-sec ${key}">${label}</h4><ul class="patch-log-items">${u.sections[key].map(logItem).join('')}</ul>`).join('')}</article>`;
   const card = (group, c) => `<article class="beta-card patch-card patch-${group.type}"><span class="patch-badge ${group.type}">${group.label}</span><h3>${c.name}</h3><ul class="patch-changes">${c.changes.map(line => change(line, dirKind(group.type))).join('')}</ul>${c.note ? `<p>${c.note}</p>` : ''}</article>`;
-  modalContent.innerHTML = `<section class="storybook-intro"><span>SEASON 1 · UPDATE</span><h2>${notes.title}</h2><p>${notes.intro}</p></section>`
-    + `<section class="patch-log">${notes.updates.map(update).join('')}</section><h3 class="patch-detail-title">베타 시즌 9 상세 변경 내역</h3>`
-    + notes.groups.map(group => `<h3 class="patch-group-title ${group.type}">${group.label} · ${group.characters.length}${group.unit ?? '명'}</h3><div class="beta-grid">${group.characters.map(c => card(group, c)).join('')}</div>`).join('');
+  modalContent.innerHTML = `<section class="storybook-intro"><span>SEASON 1 · UPDATE</span><h2>${notes.title}</h2>${isEnglish() ? "" : `<p>${notes.intro}</p>`}</section>`
+    + (isEnglish() ? "<p>패치 노트는 아직 한국어로만 제공됩니다.</p>" : "") + `<div data-korean><section class="patch-log">${notes.updates.map(update).join('')}</section><h3 class="patch-detail-title">베타 시즌 9 상세 변경 내역</h3>`
+    + notes.groups.map(group => `<h3 class="patch-group-title ${group.type}">${group.label} · ${group.characters.length}${group.unit ?? '명'}</h3><div class="beta-grid">${group.characters.map(c => card(group, c)).join('')}</div>`).join('') + '</div>';
 }
 
 function openPanel(panel) {
@@ -12466,6 +12468,18 @@ function animate() {
 }
 
 function bindGameSettings() {
+  addEnglishSource(() => [BETA_CHARACTERS, CHARACTERS, BETA_SKINS]);
+  const language = document.getElementById("beta-language");
+  if (language) {
+    language.value = isEnglish() ? "en" : "ko";
+    language.addEventListener("change", () => {
+      if (goldRushState.active && !goldRushState.ended) {
+        language.value = isEnglish() ? "en" : "ko";
+        showToast("경기를 마친 뒤 언어를 바꿀 수 있습니다.");
+      } else setLanguage(language.value);
+    });
+  }
+
   for (const [id, setting] of [["music", "music"], ["sfx", "effects"]]) {
     const slider = document.getElementById("beta-" + id + "-volume");
     const output = document.getElementById(slider.id + "-value");

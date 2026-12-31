@@ -35,7 +35,8 @@ The user deploys (`npm run deploy`) — just say when Worker code changed.
   Season 8 reaches it through `src/combat/main-season-combat.js`.
 - `src/config/`: characters (`beta-characters.js`), per-season balance
   (`beta6..9-balance.js`), modes, maps, skins, gadgets, patch notes.
-- `src/LANGS/`: ko/en UI and archive text. `specs/`: specs and patch notes.
+- `src/LANGS/`: ko/en UI and archive text. Official English: `official-en.js` + `src/official/english.js`;
+  new Korean UI text needs a line there (`tools/test-official-english.mjs`). `specs/`: specs and patch notes.
 
 ## Working Rules
 - Cache busting: when a module changes, bump the `?v=` on every import of it

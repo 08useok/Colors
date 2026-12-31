@@ -19,6 +19,15 @@
     }
   </script>
   <script>
+    // First visit from a browser without Korean: start in English. A saved choice or an existing save is never changed.
+    try {
+      if (!localStorage.getItem("skullCreekLang") && !["colorsOfficialSeason1Live", "colorsOfficialSeason1"].some(key => localStorage.getItem(key))
+        && ![...(navigator.languages ?? []), navigator.language].some(name => /^ko/i.test(name))) localStorage.setItem("skullCreekLang", "en");
+      if (localStorage.getItem("skullCreekLang") === "en") document.documentElement.lang = "en";
+    } catch { /* Storage may be unavailable. */ }
+  </script>
+  <script type="module" async src="./src/official/english.js?v=1"></script>
+  <script>
     // Start the last used character's model right away; src/beta-season.js picks up the same download.
     try {
       const model = localStorage.getItem("colorsLastModelTest");
@@ -165,6 +174,13 @@
                 <option value="high" selected>높음</option>
               </select>
             </div>
+            <div class="beta-quality-setting">
+              <label for="beta-language" data-korean>언어 / Language</label>
+              <select id="beta-language" data-korean>
+                <option value="ko">한국어</option>
+                <option value="en">English</option>
+              </select>
+            </div>
           </div>
           <button type="button" data-panel="storybook">컬러스 스토리북</button>
           <button type="button" data-panel="records">기록</button>
@@ -307,6 +323,6 @@
     <label>벌목 진행 <progress id="chop-progress" max="2" value="0"></progress></label>
     <button id="chop-wood-close" type="button">로비로 돌아가기</button>
   </aside>
-  <script type="module" src="./src/beta-season.js?v=0.9.264-speed-tiers"></script>
+  <script type="module" src="./src/beta-season.js?v=0.9.265-english"></script>
 </body>
 </html>
