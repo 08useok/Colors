@@ -13,13 +13,13 @@ assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCi
 for (const id of Object.keys(before)) if (!['pink', 'azure', 'blue', 'crystal', 'gold', 'salmon'].includes(id)) assert.deepEqual({ ...after[id], moveSpeedMultiplier: 0 }, { ...before[id], moveSpeedMultiplier: 0 }, `${id} untouched except the 1-3 speed tier`);
 // 애저는 서프 대시 피해와 그 설명만 바뀐다.
 assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]); assert(after.azure.basicAttack.description.includes('2800 피해'));
-assert.deepEqual({ ...after.azure, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, surfDamage: 0, basicAttack: 0, gadget: 0 });
+assert.deepEqual({ ...after.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 });
 assert.deepEqual([before.azure.gadget.damageReduction ?? .2, after.azure.gadget.damageReduction], [.2, .3]); assert(after.azure.gadget.summary.includes('30%') && !after.azure.gadget.summary.includes('20%'));
 // 골드와 살몬은 체력만 바뀐다.
 for (const id of ['gold', 'salmon']) assert.deepEqual([before[id].maxHealth, after[id].maxHealth, { ...after[id], maxHealth: 0 }], [7000, 7300, { ...before[id], maxHealth: 0 }]);
 // 블루는 구슬 사거리와 그 설명만 바뀐다.
-// 크리스탈은 봇이 돌진을 피한 뒤 더 달아나는 시간만 없앤다(능력은 그대로).
-assert.deepEqual({ ...after.crystal, ultimate: { ...after.crystal.ultimate, telegraphEscapeDuration: 2 } }, before.crystal);
+// 크리스탈은 봇이 돌진을 피한 뒤 더 달아나는 시간만 없앤다(능력은 그대로, 속도는 1.05 → 1 등급).
+assert.deepEqual({ ...after.crystal, ultimate: { ...after.crystal.ultimate, telegraphEscapeDuration: 2 }, moveSpeedMultiplier: 1.05 }, before.crystal);
 assert.deepEqual([before.crystal.ultimate.telegraphEscapeDuration, after.crystal.ultimate.telegraphEscapeDuration], [2, 0]);
 assert.deepEqual([before.blue.bulletRange, after.blue.bulletRange], [20, 15]); assert(after.blue.basicAttack.description.includes('사거리 15타일') && after.blue.basicAttack.descriptionEn.includes('15 tiles'));
 assert.deepEqual({ ...after.blue, bulletRange: 0, basicAttack: 0 }, { ...before.blue, bulletRange: 0, basicAttack: 0 });
