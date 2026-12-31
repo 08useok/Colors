@@ -33,7 +33,7 @@
     const language = new URLSearchParams(location.search).get("lang");
     let savedLanguage;
     try { savedLanguage = localStorage.getItem("skullCreekLang"); } catch {}
-    if (language === "en" || (language !== "ko" && savedLanguage === "en")) {
+    if (language === "en" || (language !== "ko" && (savedLanguage === "en" || (!savedLanguage && !/ko/i.test((navigator.languages ?? [navigator.language]).join()))))) {
       document.documentElement.lang = "en";
       document.getElementById("ko").hidden = true;
       document.getElementById("en").hidden = false;

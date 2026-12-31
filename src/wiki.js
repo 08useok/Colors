@@ -546,6 +546,9 @@ const patches = [
   ...legacyPatches,
 ];
 
+// First visit from a browser without Korean: start in English, by the same rule as index.html.
+if (!localStorage.getItem("skullCreekLang") && !["colorsOfficialSeason1Live", "colorsOfficialSeason1"].some(key => localStorage.getItem(key))
+  && ![...(navigator.languages ?? []), navigator.language].some(name => /^ko/i.test(name))) localStorage.setItem("skullCreekLang", "en");
 let lang = localStorage.getItem("skullCreekLang") === "en" ? "en" : "ko";
 let route = "home";
 const tr = (key) => {
@@ -790,7 +793,7 @@ function renderRoute(nextRoute, updateUrl = true) {
     history: `${tr("history")} | COLORS 위키`,
     tiers: `${tr("tiers")} | COLORS 위키`,
   };
-  document.title = titles[route];
+  document.title = lang === "en" ? titles[route].replace("COLORS 위키", "COLORS Wiki") : titles[route];
 }
 
 const gadgetDay = (id) => new Date(gadgetOpensAt(id)).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { timeZone:"Asia/Seoul", month:"long", day:"numeric" });
@@ -859,7 +862,7 @@ function openCharacter(id, updateUrl = true) {
         <p><button class="guide-link" data-dialog-open="guide:combat"><span>⚔</span>${loc(guides.find((guide) => guide.id === "combat").title)}</button></p>
       </section>
     </div>`;
-  document.title = `${displayName(id)} | COLORS 위키`;
+  document.title = `${displayName(id)} | ${lang === "en" ? "COLORS Wiki" : "COLORS 위키"}`;
   if (!$("#article-dialog").open) $("#article-dialog").showModal();
   if (updateUrl && location.pathname !== `${BASE}wiki/characters/${id}/`) {
     history.pushState(null, "", editionPath(`${BASE}wiki/characters/${id}/`));
@@ -871,7 +874,7 @@ function openGuide(id, updateUrl = true) {
   if (!guide) return;
   const extraSections = guide.sections?.map(([title, body], index) => `<section class="character-section"><h3><span>${index + 1}</span>${loc(title)}</h3><p>${loc(body)}</p></section>`).join("") || "";
   $("#dialog-content").innerHTML = `<div class="article-hero" style="--char:#e63232"><div><p>${tr("allGuides")}</p><h2>${loc(guide.title)}</h2><p>${loc(guide.desc)}</p></div></div><div class="article-body"><h3>${lang==="ko"?"핵심 내용":"Essentials"}</h3><p>${loc(guide.body)}</p>${extraSections}<div class="tip-box">${tr("dataNote")} · ${tr("liveDataDesc")}</div></div>`;
-  document.title = `${loc(guide.title)} | COLORS 위키`;
+  document.title = `${loc(guide.title)} | ${lang === "en" ? "COLORS Wiki" : "COLORS 위키"}`;
   if (!$("#article-dialog").open) $("#article-dialog").showModal();
   if (id === "beta1" && updateUrl && wikiPath() !== "/wiki/seasons/beta-1/") {
     history.pushState(null, "", editionPath(`${BASE}wiki/seasons/beta-1/`));

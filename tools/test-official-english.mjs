@@ -118,4 +118,15 @@ assert.equal(firstVisit(['en-US', 'ko']), 'ko');
 assert.equal(firstVisit(['en-US'], { colorsOfficialSeason1Live: '{}' }), 'ko', 'current players keep Korean');
 assert.equal(firstVisit(['en-US'], { skullCreekLang: 'ko' }), 'ko');
 assert.equal(firstVisit(['ko-KR'], { skullCreekLang: 'en' }), 'en');
+// The wiki opened directly follows the same first-visit rule.
+const wikiChoice = /First visit[^\n]*\n([\s\S]*?)let lang =/.exec(read('src/wiki.js'))[1];
+const wikiVisit = (languages, saved = {}) => {
+  const storage = { ...saved };
+  new Function('localStorage', 'navigator', wikiChoice)({ getItem: key => storage[key] ?? null, setItem: (key, value) => { storage[key] = value; } }, { languages, language: languages[0] });
+  return storage.skullCreekLang ?? 'ko';
+};
+assert.equal(wikiVisit(['en-GB', 'en']), 'en');
+assert.equal(wikiVisit(['ko-KR', 'en']), 'ko');
+assert.equal(wikiVisit(['en-US'], { colorsOfficialSeason1Live: '{}' }), 'ko');
+assert.equal(wikiVisit(['en-US'], { skullCreekLang: 'ko' }), 'ko');
 console.log(`Official English: ${Object.keys(EN).length} texts, ${files.size} modules checked`);
