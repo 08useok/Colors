@@ -265,9 +265,9 @@ body.official-season-1-3 .ultimate-btn { --ultimate-color: var(--factory-orange)
 body.official-season-1-3 .lobby-character { border-color: #5d7183; }
 
 /* 정식 시즌 1-3 event 「공장 가동」 (official/factory-event.js). */
-#official-factory-open { position: relative; }
-#official-factory-open[hidden] { display: none; }
-#official-factory-open.has-reward::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e2452b; box-shadow: 0 0 0 2px #f2b81f; }
+#official-factory-open, #official-duo-opening-open { position: relative; }
+#official-factory-open[hidden], #official-duo-opening-open[hidden] { display: none; }
+#official-factory-open.has-reward::after, #official-duo-opening-open.has-reward::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e2452b; box-shadow: 0 0 0 2px #f2b81f; }
 .factory-head strong, .factory-parts b, .factory-card b { color: #f2b81f; }
 .factory-parts b { font-size: 1.2rem; }
 .factory-parts span { margin-left: .4rem; color: #b9c6d2; font-size: .85rem; }
@@ -291,3 +291,9 @@ body.touch-controls .factory-card button { min-height: 40px; }
 @keyframes factory-gear { to { transform: rotate(360deg); } }
 @keyframes factory-belt { from { background-position: 0 100%, 0 0; } to { background-position: 20px 100%, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .factory-machine.ready .factory-belt, .factory-machine.ready .factory-belt i { animation: none; } }
+/* 정식 시즌 1-3-2 event 「듀오 링 개막전」 (official/duo-opening.js): stamp card over the factory card styles. */
+.duo-stamps { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: .25rem; margin: .5rem 0; }
+.duo-stamps i { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed #5d7183; border-radius: 50%; font-size: 1.7rem; font-style: normal; }
+.duo-stamps i:not(.on) { color: transparent; text-shadow: none; }
+.duo-stamps i.on { border: 1px solid #f2b81f; background: rgba(242,184,31,.22); }
+@media (max-width: 600px) { .duo-stamps { grid-template-columns: repeat(10, minmax(0, 1fr)); } .duo-stamps i { font-size: .85rem; } }

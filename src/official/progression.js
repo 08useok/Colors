@@ -3,6 +3,7 @@
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeChristmas } from './christmas-event.js?v=1';
 import { normalizeFactory } from './factory-event.js?v=1';
+import { normalizeDuoOpening } from './duo-opening.js?v=1';
 import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=11';
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
@@ -387,6 +388,7 @@ export function normalizeOfficial(saved = {}) {
     ranked: { season: RANKED_SEASON, points: n(ranked.points), best: n(ranked.best), wins: n(ranked.wins), losses: n(ranked.losses), draws: n(ranked.draws) },
     christmas: normalizeChristmas(saved.christmas),
     factory: normalizeFactory(saved.factory),
+    duoOpening: normalizeDuoOpening(saved.duoOpening),
     blackWhite: normalizeBlackWhite(saved.blackWhite),
     aiDuel: { cleared: Math.min(5, n(saved.aiDuel?.cleared)), map: ['open', 'walls', 'water', 'grass'].includes(saved.aiDuel?.map) ? saved.aiDuel.map : 'open', beaten: [...new Set((Array.isArray(saved.aiDuel?.beaten) ? saved.aiDuel.beaten : []).filter(id => typeof id === 'string' && /^[a-z]{1,20}$/.test(id)))].slice(0, 60) }, // AI 대결에서 깬 단계, 고른 맵, 「상대 고르기」에서 이긴 상대 (official/ai-duel.js)
     // Characters bought outside the Character Road (NEW_CHARACTERS).

@@ -1,5 +1,5 @@
 import { createLearnedPilot } from "./combat/learned-bot.js?v=2";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=5";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=6";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=8";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -56,19 +56,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=62";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=215";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=216";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=116";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=28";
-import { createOfficialUi } from "./official/official-ui.js?v=33";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=29";
+import { createOfficialUi } from "./official/official-ui.js?v=34";
+import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=17";
+import { createLobbyPlay } from "./official/lobby-play.js?v=18";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
@@ -93,7 +94,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=1";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=2";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -686,6 +687,13 @@ if (IS_OFFICIAL_SEASON) {
       loading.querySelector("b").textContent = "THE FACTORY · OFFICIAL";
       loading.querySelector("span").textContent = "기계가 돌아가는 공장으로 입장하는 중…";
     }
+    // 정식 시즌 1-3-2 (3.2 – 3.15): same factory look, only the words announce the Duo Ring event.
+    if (duoOpeningActive(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST })) {
+      if (rankChip) rankChip.textContent = DUO_SEGMENT.label;
+      if (heading) heading.textContent = DUO_SEGMENT.name;
+      if (tagline) tagline.textContent = `👥 듀오 링 개막전 · ${DUO_SEGMENT.name} · ${CHARACTERS.length}종 전투`;
+      if (loading) loading.querySelector("strong").textContent = DUO_SEGMENT.label;
+    }
   }
   beta6LoadingScreen?.setAttribute("aria-label", "정식 시즌 1 불러오는 중");
 }
@@ -948,6 +956,7 @@ const christmasNow = (() => {
 })();
 const officialUi = IS_OFFICIAL_SEASON ? createOfficialUi({ state: betaState, save: saveBetaState, title: modalTitle, content: modalContent,
   toast: message => showToast(message), characters: CHARACTERS, startRanked: (mode, id) => startOfficialRanked(mode, id), now: christmasNow,
+  openDuoRing: IS_OFFICIAL_TEST ? () => openDuoRing() : null,
   onChange: () => {
     syncOfficialOwnedSkins();
     if (modalContent.querySelector('[data-official-upgrade], [data-official-gadget]')) renderCharacters();
@@ -961,6 +970,9 @@ function updateEventButtons() {
   const factory = document.getElementById('official-factory-open');
   factory?.classList.toggle('has-reward', !!officialUi?.factoryReady());
   if (factory) factory.hidden = !officialUi?.factoryVisible();
+  const duoOpening = document.getElementById('official-duo-opening-open');
+  duoOpening?.classList.toggle('has-reward', !!officialUi?.duoOpeningReady());
+  if (duoOpening) duoOpening.hidden = !officialUi?.duoOpeningVisible();
 }
 if (officialUi) { updateEventButtons(); setInterval(updateEventButtons, 60000); }
 // Power level used in matches: the chosen character's power (bots match it); ranked is power 11 for everyone.
@@ -4009,6 +4021,7 @@ function openPanel(panel) {
   if (panel === "ranked") officialUi?.renderRanked();
   if (panel === "christmas") officialUi?.renderChristmas();
   if (panel === "factory") officialUi?.renderFactory();
+  if (panel === "duoOpening") officialUi?.renderDuoOpening();
   if (panel === "modes") lobbyPlay?.renderModes();
   if (panel === "quests") IS_BETA8_TEST ? renderBeta8Quests() : IS_BETA7_TEST ? renderBeta7Quests() : showToast("베타 시즌 7 전용 퀘스트입니다.");
 }

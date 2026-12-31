@@ -1,8 +1,9 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, and the Christmas and factory events. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=28';
+import * as P from './progression.js?v=29';
 import * as X from './christmas-event.js?v=1';
 import * as F from './factory-event.js?v=1';
+import * as D from './duo-opening.js?v=1';
 import { modeOpen } from '../config/mode-rotation.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -11,7 +12,7 @@ const KST_DATE = t => new Date(t + 9 * 3600e3);
 const until = ms => { const m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m % 60}분` : `${m % 60}분`; };
 const MODE_LABEL = { gemGrab: '젬 그랩', knockout: '녹아웃', hotZone: '핫 존' };
 
-export function createOfficialUi({ state, save, title, content, toast, characters, startRanked, onChange = () => {}, now = () => Date.now() }) {
+export function createOfficialUi({ state, save, title, content, toast, characters, startRanked, openDuoRing = null, onChange = () => {}, now = () => Date.now() }) {
   const official = () => state.official;
   // Korean display names for the official screens (several characters still carry English names in CHARACTERS).
   const KO_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
@@ -259,6 +260,33 @@ export function createOfficialUi({ state, save, title, content, toast, character
   const factoryReady = () => F.factoryReady(official().factory, now());
   const factoryVisible = () => F.factoryVisible(official().factory, now());
 
+  // ── 듀오 링 개막전 (정식 시즌 1-3-2, duo-opening.js) ──────────────────────
+  const duoOptions = { test: testBuild };
+  function renderDuoOpening() {
+    current = renderDuoOpening;
+    const t = now(), event = official().duoOpening, phase = D.duoOpeningPhase(t), stamps = event.stamps;
+    const status = phase === 'before' ? `3월 2일 0시에 시작합니다 (${until(D.DUO_OPENING_START - t)} 남음)`
+      : phase === 'open' ? `진행 중 · 종료까지 ${until(D.DUO_OPENING_END - t)}` : '이벤트가 끝났습니다. 도장을 모아 둔 보상은 계속 받을 수 있습니다.';
+    title.textContent = '👥 듀오 링 개막전';
+    content.innerHTML = `<section class="factory-head"><p><strong>3.2 ~ 3.15</strong> · ${status}</p>
+        <p class="factory-parts"><b>🥊 도장 ${stamps} / ${D.STAMPS_MAX}</b></p>
+        ${phase === 'ended' ? '' : `<p>${stamps >= D.STAMPS_MAX ? '도장을 모두 모았습니다.' : '듀오 링을 하면 도장을 받습니다: 승리 2 · 무승부 1 · 패배 1 (중도 이탈 0)'}</p>`}
+        <div class="duo-stamps" aria-hidden="true">${Array.from({ length: D.STAMPS_MAX }, (_, i) => `<i class="${i < stamps ? 'on' : ''}">🥊</i>`).join('')}</div>
+        ${phase === 'open' && openDuoRing ? '<button type="button" data-duo-opening-play>👥 듀오 링 하러 가기</button>' : ''}</section>
+      <h3>🎁 도장 보상</h3>
+      <div class="factory-grid">${D.DUO_REWARDS.map(r => {
+        const claimed = event.claimed.includes(r.stamps), ready = !claimed && stamps >= r.stamps;
+        return `<article class="factory-card${claimed ? ' claimed' : ready ? ' ready' : ''}"><b>도장 ${r.stamps}개</b><span>${rewardText(r)}</span><button data-duo-opening-claim="${r.stamps}" ${ready ? '' : 'disabled'}>${claimed ? '✓ 받음' : ready ? '받기' : `도장 ${r.stamps - stamps}개 부족`}</button></article>`;
+      }).join('')}</div>`;
+  }
+  function claimDuoOpening(stamps) {
+    const result = D.claimDuoReward(state, stamps);
+    if (!result.ok) return toast(result.reason === 'claimed' ? '이미 받았습니다.' : '도장이 더 필요합니다.');
+    save(); toast(`도장 ${stamps}개 보상: ${rewardText(result.reward)}`); rerender();
+  }
+  const duoOpeningReady = () => D.duoOpeningReady(official().duoOpening, duoOptions);
+  const duoOpeningVisible = () => D.duoOpeningVisible(official().duoOpening, now(), duoOptions);
+
   // ── Ranked ──────────────────────────────────────────────────────────────
   function renderRanked(selected = state.selectedCharacter) {
     current = () => renderRanked(selected); rankedPick = selected;
@@ -293,6 +321,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.dataset.factoryProduce) produceFactory(b.dataset.factoryProduce);
     else if (b.hasAttribute('data-factory-masterpiece')) claimFactoryMasterpiece();
     else if (b.dataset.factorySeollal) claimSeollalGift(b.dataset.factorySeollal);
+    else if (b.dataset.duoOpeningClaim) claimDuoOpening(Number(b.dataset.duoOpeningClaim));
+    else if (b.hasAttribute('data-duo-opening-play')) openDuoRing?.();
     else if (b.dataset.officialRankedPick) renderRanked(b.dataset.officialRankedPick);
     else if (b.dataset.officialRankedStart) {
       const id = rankedPick || state.selectedCharacter;
@@ -313,7 +343,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
 
   return {
     powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady, christmasOver,
-    renderFactory, factoryReady, factoryVisible,
+    renderFactory, factoryReady, factoryVisible, renderDuoOpening, duoOpeningReady, duoOpeningVisible,
     stopRendering() { current = null; },
     // Called by the page when a match ends: battle pass XP, event gifts and parts, and rank points for ranked matches.
     matchEnded({ won, draw, abandoned, ranked, mode }) {
@@ -321,11 +351,12 @@ export function createOfficialUi({ state, save, title, content, toast, character
       const bonusBefore = P.passBonusEarned(official()), before = P.passTier(official()), after = P.addPassXp(official(), xp);
       const gifts = X.addChristmasGifts(official(), { won, draw, abandoned }, now());
       const factory = F.recordFactoryMatch(official(), { won, draw, abandoned, mode }, now());
+      const stamps = D.recordDuoOpeningMatch(official(), { won, abandoned, mode }, now(), duoOptions);
       const rankedResult = ranked ? P.recordRanked(official(), { won, draw, abandoned }) : null;
       const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
       const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : P.passBonusEarned(official()) > bonusBefore ? ' (추가 보상 도착!)' : ''}` : '', gifts ? `🎁 선물 +${gifts}` : '',
-        factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : ''];
+        factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : '', stamps ? `🥊 도장 +${stamps}` : ''];
       if (bwCounted) parts.push(`블랙·화잇 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);
       return parts.filter(Boolean).join(' · ');
