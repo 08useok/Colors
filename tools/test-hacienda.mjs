@@ -22,11 +22,11 @@ const make = () => {
   for (let x = -8; x <= 8; x += .05) for (let z = -8; z <= 8; z += .05) { const n = cells.filter(c => insideHex(c, .3, R, { x, z })).length; if (n) covered++; if (n > 1) twice++; }
   assert(Math.abs(covered * .0025 - 5 * 1.5 * Math.sqrt(3) * R * R) < .5); assert(twice < 60);
 }
-{ // One hexagon: nothing for 0.3 s, then 2,100 once to everyone inside, one charge; walking out in time avoids it.
+{ // One hexagon: nothing for 0.2 s, then 2,100 once to everyone inside, one charge; walking out in time avoids it.
   const { world, events, still, run, at } = make(), a = still('hacienda', { team: 'a' });
   const near = still('crimson', { team: 'b', x: 5 }), second = still('crimson', { team: 'b', x: 5.5, z: .5 }), outside = still('crimson', { team: 'b', x: 7.6 }), leaver = still('crimson', { team: 'b', x: 4.5 });
   const friend = still('red', { team: 'a', x: 5 }), hp = near.hp, friendHp = friend.hp;
-  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.2); assert.equal(near.hp, hp); leaver.z = 4; run(.2);
+  assert(world.fire(a, at(5), 0)); assert.equal(a.ammo, 2); run(.15); assert.equal(near.hp, hp); leaver.z = 4; run(.2);
   assert.deepEqual([near, second, outside, leaver].map(b => hp - b.hp), [DAMAGE, DAMAGE, 0, 0]); assert.equal(friend.hp, friendHp); assert.equal(a.charge, 1);
   assert.equal(events.filter(e => e.type === 'hexBurst').length, 1); run(1); assert.equal(hp - near.hp, DAMAGE); assert.equal(world.zones.length, 0);
 }
@@ -44,7 +44,7 @@ const make = () => {
 { // 농장 울타리: free, charges as usual, stays 3 s after the burst, slows 40% once however many fences overlap, nobody on the own team.
   const { world, still, run, at } = make(), a = still('hacienda', { team: 'a', ammo: 0 }), b = still('hacienda', { team: 'a', z: 1 }), foe = still('crimson', { team: 'b', x: 5 }), friend = still('red', { team: 'a', x: 5 }), hp = foe.hp;
   assert(!world.fire(a, at(5), 0)); assert(world.gadget(a)); assert(world.gadget(b)); assert(world.fire(a, at(5), 0)); assert(world.fire(b, at(5), 0)); assert.equal(a.ammo, 0);
-  run(.2); assert(world.time >= foe.slowUntil); run(.3);
+  run(.15); assert(world.time >= foe.slowUntil); run(.35);
   assert.equal(foe.slow, .4); assert(world.time < foe.slowUntil); assert(world.time >= friend.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); assert.equal(a.charge, 3);
   run(2.6); assert(world.time < foe.slowUntil); assert.equal(hp - foe.hp, DAMAGE * 2); run(.4); assert(world.time >= foe.slowUntil); assert.equal(world.zones.length, 0);
 }

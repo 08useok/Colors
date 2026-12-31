@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hexCells } from '../config/hacienda.js?v=7';
+import { hexCells } from '../config/hacienda.js?v=8';
 
 const GOLD = 0xd9b23c, WOOD = 0x9e8022, ENEMY = 0xff5b46, FLASH = .35;
 

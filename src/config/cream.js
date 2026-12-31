@@ -2,7 +2,7 @@
 export const CREAM_MODEL = 'cream/normal/model-motions.glb';
 
 export const CREAM = {
-  maxHealth: 6000, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.5, attackCooldown: .5, attackWindup: .1,
+  maxHealth: 6300, moveSpeedMultiplier: 1, maxAmmo: 3, reloadDuration: 1.5, attackCooldown: .5, attackWindup: .1,
   attackRange: 9, throwSpeed: 18, creamDamage: 2600, creamRadius: 2.25,
   // Bots only: the distance they keep and how often they dodge. Tuned so an assassin (Green) still beats this thrower.
   attackPerceptionMinRange: 7.6, pursuesWhileLowHealth: true,

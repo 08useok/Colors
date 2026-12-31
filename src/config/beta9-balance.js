@@ -318,17 +318,22 @@ export function applyOfficial12Balance(characters) {
 //    poison while it lasts. The 1-3 version sits on the definition (d.gadget), which the engine prefers over GADGETS.
 //  - Azure (2026-12-30): surf dash 3000 → 2800.
 //  - Blue (2026-12-30): marble range 20 → 17 tiles, then 15 (2026-12-31).
+//  - Gold, Salmon (2026-12-31): 7,000 → 7,300 HP. Azure: gadget 비상 부표 cuts 30% instead of 20%.
 //  - Crystal (2026-12-31): bots stop running once her dash is over; they used to empty Hot Zones for 2 more seconds.
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
-  azure: Object.freeze({ surfDamage: 2800 }),
+  azure: Object.freeze({ surfDamage: 2800 }), // 가젯은 아래 AZURE_GUARD_1_3
+  gold: Object.freeze({ maxHealth: 7300 }), salmon: Object.freeze({ maxHealth: 7300 }),
   blue: Object.freeze({ bulletRange: 15 }), // 멀리서 일방적으로 쏘는 힘만 줄인다
   pink: Object.freeze({ healCircleDamage: 2700,
     gadget: Object.freeze({ name: '비상 하트', cooldown: 17, kind: 'allyGuard', radius: 6, duration: 3, damageReduction: .35, poisonImmune: true,
       summary: '자신과 6타일 안 아군이 3초 동안 받는 피해를 35% 줄이고 독에 걸리지 않게 합니다. 이미 걸린 독은 바로 사라집니다.' }) }),
 });
+const AZURE_GUARD_1_3 = .3;
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
   if (characters.crystal) characters.crystal.ultimate.telegraphEscapeDuration = 0;
+  if (characters.azure?.gadget) characters.azure.gadget = { ...characters.azure.gadget, damageReduction: AZURE_GUARD_1_3,
+    summary: characters.azure.gadget.summary.replace('피해를 20% 줄입니다', `피해를 ${AZURE_GUARD_1_3 * 100}% 줄입니다`) };
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
   if (characters.blue) {
     replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);

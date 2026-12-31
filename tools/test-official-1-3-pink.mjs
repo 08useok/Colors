@@ -10,10 +10,13 @@ import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 const make = () => applyOfficial12Balance(applyOfficialBalance(applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(structuredClone(BETA_CHARACTERS))))));
 const before = make(), after = applyOfficial13Balance(applyOfficial13Balance(make()));
 assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCircleDamage, 2700); assert.equal(before.pink.gadget.poisonImmune, undefined);
-for (const id of Object.keys(before)) if (!['pink', 'azure', 'blue', 'crystal'].includes(id)) assert.deepEqual(after[id], before[id], `${id} untouched`);
+for (const id of Object.keys(before)) if (!['pink', 'azure', 'blue', 'crystal', 'gold', 'salmon'].includes(id)) assert.deepEqual(after[id], before[id], `${id} untouched`);
 // 애저는 서프 대시 피해와 그 설명만 바뀐다.
 assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]); assert(after.azure.basicAttack.description.includes('2800 피해'));
-assert.deepEqual({ ...after.azure, surfDamage: 0, basicAttack: 0 }, { ...before.azure, surfDamage: 0, basicAttack: 0 });
+assert.deepEqual({ ...after.azure, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, surfDamage: 0, basicAttack: 0, gadget: 0 });
+assert.deepEqual([before.azure.gadget.damageReduction ?? .2, after.azure.gadget.damageReduction], [.2, .3]); assert(after.azure.gadget.summary.includes('30%') && !after.azure.gadget.summary.includes('20%'));
+// 골드와 살몬은 체력만 바뀐다.
+for (const id of ['gold', 'salmon']) assert.deepEqual([before[id].maxHealth, after[id].maxHealth, { ...after[id], maxHealth: 0 }], [7000, 7300, { ...before[id], maxHealth: 0 }]);
 // 블루는 구슬 사거리와 그 설명만 바뀐다.
 // 크리스탈은 봇이 돌진을 피한 뒤 더 달아나는 시간만 없앤다(능력은 그대로).
 assert.deepEqual({ ...after.crystal, ultimate: { ...after.crystal.ultimate, telegraphEscapeDuration: 2 } }, before.crystal);

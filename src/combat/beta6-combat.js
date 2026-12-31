@@ -1,5 +1,5 @@
 import { createSalmonCombat } from "./salmon-combat.js?v=9";
-import { hexCells, insideHex } from '../config/hacienda.js?v=7';
+import { hexCells, insideHex } from '../config/hacienda.js?v=8';
 // Browser-independent combat used by beta6 bots and the matchup runner.
 import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
