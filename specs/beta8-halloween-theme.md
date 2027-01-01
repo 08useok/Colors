@@ -33,7 +33,7 @@
 
 ## 로딩 이미지 제작
 
-내장 image generation 도구로 제작한 `assets/art/beta8-halloween-loading.png`를 사용한다. 로딩 이미지는 콘셉트 배경이며, 3D 로비는 별도 코드 장식과 기존 지형 모델로 구현했다.
+내장 image generation 도구로 제작한 `assets/art/beta8-halloween-loading.png`를 사용했다(2027-01-01에 이 그림과 장식 코드 `src/visuals/beta8-halloween.js`를 지웠다). 로딩 이미지는 콘셉트 배경이며, 3D 로비는 별도 코드 장식과 기존 지형 모델로 구현했다.
 
 ### 제작 프롬프트
 

@@ -2,7 +2,7 @@
 
 2026-10-14 · 로드맵의 **할로윈 / KNOCKOUT**을 기준으로 만든 색상 팔레트 이미지다. 게임 테마·모드의 구현 완료를 알리는 이미지가 아니다.
 
-![시즌 8 할로윈 업데이트 기념 팔레트](../assets/art/beta8-update-palette.png)
+(기념 그림은 쓰는 곳이 없어 2027-01-01에 지웠다. 필요하면 git 기록에서 되살린다.)
 
 | 색상 | HEX | 용도 |
 |---|---|---|
@@ -13,7 +13,7 @@
 | 뼈색 / BONE | `#F3E5C9` | 밝은 글자, 뼈 장식 |
 | 한밤색 / MIDNIGHT | `#171321` | 배경, 대비 |
 
-- 파일: `assets/art/beta8-update-palette.png`, 1536×1024 PNG.
+- 파일: `assets/art/beta8-update-palette.png`, 1536×1024 PNG (2027-01-01 삭제).
 - 제작: 내장 image generation 도구. 생성 이미지를 시각적으로 확인했다.
 - 이미지는 디자인 참고용이며, 구현 시 사용할 기준 색상은 위 HEX 값이다.
 - 로드맵 근거: `index.html`의 SEASON 8 — 할로윈 / KNOCKOUT.
