@@ -3,7 +3,7 @@
 import { BETA_CHARACTERS } from '../config/beta-characters.js?v=0.5.27';
 import { applyBeta7Balance } from '../config/beta7-balance.js?v=20';
 import { applyBeta8Balance } from '../config/beta8-balance.js?v=10';
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from '../config/beta9-balance.js?v=68';
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from '../config/beta9-balance.js?v=69';
 import { RASPBERRY_CHARACTER } from '../config/raspberry.js?v=10';
 import { BLACK_WHITE_CHARACTERS } from '../config/black-white.js?v=1';
 import { MAROON } from '../config/maroon.js?v=7';
@@ -11,7 +11,7 @@ import { BROWN } from '../config/brown.js?v=7';
 import { TAN } from '../config/tan.js?v=6';
 import { HACIENDA } from '../config/hacienda.js?v=8';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=226';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=227';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=9';
 import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=30';
 

@@ -324,6 +324,7 @@ export function applyOfficial12Balance(characters) {
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
   azure: Object.freeze({ surfDamage: 2800 }), // 가젯은 아래 AZURE_GUARD_1_3
   gold: Object.freeze({ maxHealth: 7300 }), salmon: Object.freeze({ maxHealth: 7300 }),
+  maroon: Object.freeze({ maxHealth: 11600 }), crimson: Object.freeze({ maxHealth: 12400 }), // 체력만(2027-01-01, 사용자)
   blue: Object.freeze({ bulletRange: 15 }), // 멀리서 일방적으로 쏘는 힘만 줄인다
   pink: Object.freeze({ healCircleDamage: 2700,
     gadget: Object.freeze({ name: '비상 하트', cooldown: 17, kind: 'allyGuard', radius: 6, duration: 3, damageReduction: .35, poisonImmune: true,

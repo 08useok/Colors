@@ -4,6 +4,7 @@ import { BETA_CHARACTERS } from '../src/config/beta-characters.js';
 import { applyBeta7Balance } from '../src/config/beta7-balance.js';
 import { applyBeta8Balance } from '../src/config/beta8-balance.js';
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance, GADGET_CHARGE_1_3, ULTIMATE_CHARGE_1_3 } from '../src/config/beta9-balance.js';
+import { MAROON } from '../src/config/maroon.js';
 import { BETA9_PATCH_NOTES } from '../src/config/beta9-patch-notes.js';
 import { SEASON_1_2, SEASON_1_3 } from '../src/official/season-theme.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
@@ -12,13 +13,16 @@ const before = make(), after = applyOfficial13Balance(applyOfficial13Balance(mak
 assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCircleDamage, 2700); assert.equal(before.pink.gadget.poisonImmune, undefined);
 // 쓰면 충전되는 가젯은 test-official-1-3-gadget-charge.mjs가 확인하므로 그 부분만 떼고 비교한다.
 const plain = (defs, id) => { if (!GADGET_CHARGE_1_3.ids.includes(id)) return defs[id]; const { instantCharge, ...gadget } = defs[id].gadget; assert.equal(instantCharge, .3); return { ...defs[id], gadget: { ...gadget, summary: gadget.summary.replace(' 쓰면 궁극기를 바로 30% 충전합니다.', '') } }; };
-for (const id of Object.keys(before)) if (!['cyan' /* test-official-1-3-cyan.mjs */, 'pink', 'azure', 'blue', 'crystal', 'gold', 'salmon'].includes(id)) assert.deepEqual({ ...plain(after, id), moveSpeedMultiplier: 0 }, { ...before[id], moveSpeedMultiplier: 0, ...(ULTIMATE_CHARGE_1_3[id] ? { ultimate: { ...before[id].ultimate, chargeRequired: ULTIMATE_CHARGE_1_3[id] } } : {}) }, `${id} untouched except the 1-3 speed tier`);
+for (const id of Object.keys(before)) if (!['cyan' /* test-official-1-3-cyan.mjs */, 'pink', 'azure', 'blue', 'crystal', 'gold', 'salmon', 'maroon', 'crimson'].includes(id)) assert.deepEqual({ ...plain(after, id), moveSpeedMultiplier: 0 }, { ...before[id], moveSpeedMultiplier: 0, ...(ULTIMATE_CHARGE_1_3[id] ? { ultimate: { ...before[id].ultimate, chargeRequired: ULTIMATE_CHARGE_1_3[id] } } : {}) }, `${id} untouched except the 1-3 speed tier`);
 // 애저는 서프 대시 피해와 그 설명만 바뀐다.
 assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]); assert(after.azure.basicAttack.description.includes('2800 피해'));
 assert.deepEqual({ ...after.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 });
 assert.deepEqual([before.azure.gadget.damageReduction ?? .2, after.azure.gadget.damageReduction], [.2, .3]); assert(after.azure.gadget.summary.includes('30%') && !after.azure.gadget.summary.includes('20%'));
 // 골드와 살몬은 체력만 바뀐다.
 for (const id of ['gold', 'salmon']) assert.deepEqual([before[id].maxHealth, after[id].maxHealth, { ...after[id], maxHealth: 0, ...(id === 'gold' ? { gadget: 0 } : {}) }], [7000, 7300, { ...before[id], maxHealth: 0, ...(id === 'gold' ? { gadget: 0 } : {}) }]); // 골드의 가젯은 test-official-1-3-gold.mjs
+// 마룬과 크림슨도 체력만 바뀐다(크림슨 가젯의 충전은 plain이 떼어 낸다).
+for (const [id, was, now] of [['maroon', 11000, 11600], ['crimson', 13000, 12400]]) { const old = id === 'maroon' ? { maroon: applyOfficial12Balance({ maroon: structuredClone(MAROON) }).maroon } : before, cur = id === 'maroon' ? applyOfficial13Balance(structuredClone(old)) : after;
+  assert.deepEqual([old[id].maxHealth, cur[id].maxHealth, { ...plain(cur, id), maxHealth: 0, moveSpeedMultiplier: 0 }], [was, now, { ...old[id], maxHealth: 0, moveSpeedMultiplier: 0 }]); }
 // 블루는 구슬 사거리와 그 설명만 바뀐다.
 // 크리스탈은 봇이 돌진을 피한 뒤 더 달아나는 시간만 없앤다(능력은 그대로, 속도는 1.05 → 1 등급).
 assert.deepEqual({ ...after.crystal, ultimate: { ...after.crystal.ultimate, telegraphEscapeDuration: 2 }, moveSpeedMultiplier: 1.05 }, before.crystal);
