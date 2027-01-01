@@ -56,7 +56,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=67";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=223";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=224";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -8978,8 +8978,9 @@ function updateTanTrigger() {
 addEventListener("blur", releaseTanTrigger);
 
 // Knockout keeps the ultimate charge and the transform gauge from round to round.
+// 1-3부터 가젯의 남은 대기시간도 이어진다(사용자 2027-01-01). 새 전투는 시간이 0에서 시작하므로 남은 초를 그대로 넘긴다.
 function beta6TransformGauges() {
-  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0, ...tanStageAfter(actor, !(actor?.hp > 0)) });
+  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0, gadgetReadyAt: OFFICIAL_1_3_BALANCE_ACTIVE ? Math.max(0, (actor?.gadgetReadyAt ?? 0) - beta6Combat.time) : 0, ...tanStageAfter(actor, !(actor?.hp > 0)) });
   return beta6Combat ? new Map([[null, gauges(beta6PlayerActor)], ...goldRushBots.map(bot => [bot, gauges(bot.combatActor)])]) : null;
 }
 
@@ -9063,8 +9064,8 @@ function startBeta6BotCombat(carried = null) {
       beta6PendingEvents.push(event);
     }
   });
-  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
-  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, gadgetReadyAt: carried?.get(null)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
+  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, gadgetReadyAt: carried?.get(bot)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
   if (aiDuel) { const rival = goldRushBots[0].combatActor; rival.automatic = false; rival.d = { ...rival.d, maxHealth: rival.d.maxHealth * aiDuel.health }; rival.hp = goldRushBots[0].health; aiDuelPilot = createLearnedPilot(aiDuel.brain, { halfX: TEAM_ARENA.halfWidth - 1, halfZ: TEAM_ARENA.halfDepth - 1, land: () => activeEventLayout ? duelTerrain(activeEventLayout) : null }); }
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);

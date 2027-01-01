@@ -35,3 +35,7 @@ for(const allowRevives of [true,false]) {
 for(let i=0;i<3;i++) {const l=eventMap('knockout',i,20,20,[[0,-15,2],[-6,-15,2],[6,-15,2],[-6,15,2],[0,15,2],[6,15,2]]);for(const x of [-6,0,6])for(const z of [-15,15])assert(!mapBlocked(l,x,z));}
 assert.equal(EVENT_MAPS.knockout.length,3);
 console.log('PASS: best of 3, countdown/intermission, simultaneous draw, timeout, poison bounds, no revival, default revival preserved, friendly fire, 3 maps and 6 spawns');
+{ // 새 라운드에 궁극기 충전과 가젯의 남은 대기시간을 넘기면 그만큼 기다려야 한다.
+ const w=createBeta6Combat(defs,{gadgets:true}),a=w.add('crimson',{team:'a',automatic:false,charge:1,gadgetReadyAt:3});w.add('red',{team:'b',automatic:false,x:9});
+ assert.equal(a.charge,1);assert.equal(w.gadget(a,{angle:Math.PI}),false);for(let i=0;i<181;i++)w.update(1/60);assert.equal(w.gadget(a,{angle:Math.PI}),true);
+}
