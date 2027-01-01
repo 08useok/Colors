@@ -29,7 +29,7 @@ import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion
 import { themeFactoryArena, addFactoryDecor } from "./visuals/factory-arenas.js?v=2";
 import { createFactoryLobby } from "./visuals/factory-lobby.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
-import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=2";
+import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=3";
 import { DUO_ARENA, DUO_BORDER, DUO_MAPS, DUO_RULES, DUO_SPAWNS, duoSafeArea } from "./config/duo-ring.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
 import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=9";
@@ -56,7 +56,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=66";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=221";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=222";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -94,7 +94,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=5";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=6";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -465,6 +465,8 @@ let knockoutMatch = null;
 let aiDuel = null, aiDuelNext = null, aiDuelPilot = null;
 // 듀오 링(2대2, 테스트판): 녹아웃 위에서 규칙·경기장·인원만 바꾼다. 지금 경기의 맵, 아니면 null.
 let duoRing = null, duoNext = null;
+// 1-3부터 녹아웃에서도 핑크의 「앙코르!」로 부활한다(사용자 2027-01-01). 듀오 링은 부활 없는 모드로 정했다.
+const knockoutRevives = () => OFFICIAL_1_3_BALANCE_ACTIVE && !duoRing;
 const knockoutRules = () => duoRing ? DUO_RULES : KNOCKOUT_RULES, knockoutField = () => duoRing ? DUO_ARENA : TEAM_ARENA, knockoutName = () => duoRing ? "듀오 링" : "KNOCKOUT";
 document.getElementById("knockout-toggle").classList.toggle("hidden", !IS_BETA8_TEST);
 if (IS_BETA8_TEST) canvas.dataset.seasonTheme = "champions";
@@ -1100,6 +1102,7 @@ function rankedApplySnapshot(view) {
       if (beta6PlayerActor) Object.assign(beta6PlayerActor, { charge: f.charge, transformCharge: f.transformCharge });
       if (f.dead && !goldRushState.dead) { goldRushState.health = 0; killGoldRushPlayer(); }
       else if (!f.dead && goldRushState.dead && goldRushState.mode !== 'knockout') { rankedLife = f.life; respawnGoldRushPlayer(); }
+      else if (!f.dead && goldRushState.dead) { goldRushState.dead = false; player.visible = true; playerGoldRushHealthBar.visible = true; grantBetaRespawnProtection(goldRushState, player); } // 앙코르: 쓰러진 자리에서
       updateGoldRushHealthBar(playerGoldRushHealthBar, goldRushState.health, goldRushState.maxHealth);
       continue;
     }
@@ -1110,6 +1113,7 @@ function rankedApplySnapshot(view) {
     bot.mesh.userData.health = bot.health; bot.mesh.userData.maxHealth = bot.maxHealth;
     if (f.dead && !bot.dead) { bot.dead = true; bot.mesh.visible = false; bot.respawnAt = Infinity; }
     else if (!f.dead && bot.dead && goldRushState.mode !== 'knockout') { bot.respawnAt = 0; bot.spawn.set(f.x, bot.spawn.y, f.z); }
+    else if (!f.dead && bot.dead) { bot.dead = false; bot.mesh.visible = true; grantBetaRespawnProtection(bot, bot.mesh); }
     updateGoldRushHealthBar(bot.healthBar, bot.health, bot.maxHealth);
   }
   if (view.stations && beta6Combat) {
@@ -8592,7 +8596,7 @@ function syncBeta6PlayerHud() {
 function useBeta6PlayerSkill(ultimate, manualAim = false) {
   const world = beta6Combat, actor = beta6PlayerActor;
   if (!world || !actor || goldRushState.dead || isKnockoutFrozen()) return;
-  if (ultimate && actor.id === "pink" && goldRushState.mode === "knockout") { showToast(`${knockoutName()}에서는 부활 궁극기를 사용할 수 없습니다.`); return; }
+  if (ultimate && actor.id === "pink" && goldRushState.mode === "knockout" && !knockoutRevives()) { showToast(`${knockoutName()}에서는 부활 궁극기를 사용할 수 없습니다.`); return; }
   actor.x = player.position.x; actor.z = player.position.z; actor.hp = goldRushState.health;
   const facing = Math.PI / 2 - player.rotation.y;
   let target = world.actors.filter(a => a !== actor && a.hp > 0 && (!actor.team || a.team !== actor.team) && !world.hidden(a,actor))
@@ -9002,7 +9006,7 @@ function startBeta6BotCombat(carried = null) {
     for (const bot of goldRushBots) transformModels.preload(bot.characterId);
   }
   beta6Combat = createBeta6Combat(BETA_CHARACTERS, {
-    allowRevives: goldRushState.mode !== "knockout",
+    allowRevives: goldRushState.mode !== "knockout" || knockoutRevives(),
     breakWallsAt: MAROON_AVAILABLE ? matchBreakWallsAt : undefined,
     transforms: !aiDuel, // 배운 봇은 변신과 가젯을 모르므로 둘 다 쓰지 않는다
     gadgets: IS_OFFICIAL_SEASON && !aiDuel,
@@ -10568,7 +10572,7 @@ function updateKnockoutHud() {
   const m=knockoutMatch, aliveA=goldRushBots.filter(b=>b.team==="a"&&!b.dead).length+(goldRushState.dead?0:1),aliveB=goldRushBots.filter(b=>b.team==="b"&&!b.dead).length;
   goldRushRivalsEl.textContent=aiDuel?`나 ${m.wins.a} : ${m.wins.b} AI`:`BLUE ${m.wins.a} : ${m.wins.b} RED · 생존 ${aliveA} : ${aliveB}`;
   goldRushTimerEl.textContent=m.phase==="fighting"?`${Math.ceil(Math.max(0,knockoutRules().roundSeconds-clock.elapsedTime+m.startedAt))}초`:`${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`;
-  goldRushStatusEl.textContent=m.phase==="countdown"?`${m.round}라운드 준비 · ${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`:m.phase==="intermission"?`${m.lastWinner===null?(m.lastReason==="timeout"?"시간 종료·무승부":"동시 전멸·무승부"):m.lastWinner==="a"?(aiDuel?"라운드 승리":"BLUE 라운드 승리"):aiDuel?"AI 라운드 승리":"RED 라운드 승리"} · 다음 라운드 준비`:goldRushState.dead?"탈락 · 살아 있는 아군을 관전합니다":clock.elapsedTime-m.startedAt>=KNOCKOUT_RULES.poisonStarts?"독안개가 좁혀옵니다 · 중앙으로 이동하세요":"상대 팀을 모두 쓰러뜨리세요 · 라운드 중 부활 없음";
+  goldRushStatusEl.textContent=m.phase==="countdown"?`${m.round}라운드 준비 · ${Math.ceil(Math.max(0,m.until-clock.elapsedTime))}`:m.phase==="intermission"?`${m.lastWinner===null?(m.lastReason==="timeout"?"시간 종료·무승부":"동시 전멸·무승부"):m.lastWinner==="a"?(aiDuel?"라운드 승리":"BLUE 라운드 승리"):aiDuel?"AI 라운드 승리":"RED 라운드 승리"} · 다음 라운드 준비`:goldRushState.dead?"탈락 · 살아 있는 아군을 관전합니다":clock.elapsedTime-m.startedAt>=KNOCKOUT_RULES.poisonStarts?"독안개가 좁혀옵니다 · 중앙으로 이동하세요":knockoutRevives()?"상대 팀을 모두 쓰러뜨리세요 · 부활은 핑크의 「앙코르!」로만":"상대 팀을 모두 쓰러뜨리세요 · 라운드 중 부활 없음";
   Object.assign(canvas.dataset,{knockoutRound:String(m.round),knockoutPhase:m.phase,knockoutScore:`${m.wins.a}:${m.wins.b}`,knockoutAlive:`${aliveA}:${aliveB}`});
   updateGoldRushCombatHud();
 }
@@ -10594,7 +10598,9 @@ function updateKnockout(dt) {
       for(const bot of goldRushBots)if(!bot.dead&&outside(bot.mesh.position)&&now>=(bot.poisonCloudNext??0)){bot.poisonCloudNext=now+1;damageGoldRushBot(bot,bot.maxHealth*.1,false,true);}
     }
   }
-  const fighters=[{team:"a",dead:goldRushState.dead,health:goldRushState.health,maxHealth:goldRushState.maxHealth},...goldRushBots];
+  // 앙코르로 곧 부활할 사람이 있으면 라운드가 끝나지 않는다.
+  const coming=actor=>!!actor?.encoreReviveAt;
+  const fighters=[{team:"a",dead:goldRushState.dead,health:goldRushState.health,maxHealth:goldRushState.maxHealth,reviving:coming(beta6PlayerActor)},...goldRushBots.map(b=>({team:b.team,dead:b.dead,health:b.health,maxHealth:b.maxHealth,reviving:coming(b.combatActor)}))];
   const event=advanceKnockout(m,fighters,now);
   if(event==="next-round")resetKnockoutRound();
   if(event==="round-end")cancelUltimateAim();
@@ -10674,7 +10680,7 @@ function openDuoRing() {
 
 function showKnockoutResult(message) {
   modal.classList.remove("hidden");modalTitle.textContent=message;
-  modalContent.innerHTML=`<section class="storybook-intro"><span>${duoRing?`듀오 링 · ${duoRing.name}`:"KNOCKOUT"} · MATCH COMPLETE</span><h2>BLUE ${knockoutMatch.wins.a} : ${knockoutMatch.wins.b} RED</h2><p>2라운드 선승 · 라운드 중 부활 없음</p><button data-knockout-again>다시 플레이</button><button data-knockout-lobby>로비로</button></section>`;
+  modalContent.innerHTML=`<section class="storybook-intro"><span>${duoRing?`듀오 링 · ${duoRing.name}`:"KNOCKOUT"} · MATCH COMPLETE</span><h2>BLUE ${knockoutMatch.wins.a} : ${knockoutMatch.wins.b} RED</h2><p>${knockoutRevives()?"2라운드 선승 · 부활은 핑크의 「앙코르!」로만":"2라운드 선승 · 라운드 중 부활 없음"}</p><button data-knockout-again>다시 플레이</button><button data-knockout-lobby>로비로</button></section>`;
   modalContent.querySelector("[data-knockout-again]").onclick=()=>{closeBetaModal();if(duoRing)startDuoRing(duoRing);else startGoldRush("knockout");};
   modalContent.querySelector("[data-knockout-lobby]").onclick=closeBetaModal;
 }
@@ -10938,6 +10944,7 @@ function killGoldRushPlayer() {
     if (beta6PlayerActor) beta6PlayerActor.hp = 0;
     player.visible = false; playerGoldRushHealthBar.visible = false;
     respawnOverlay.classList.add("hidden");
+    if (beta6PlayerActor?.encoreReviveAt) showToast("앙코르! 3초 뒤 이 자리에서 부활합니다.");
     updateKnockoutHud();
     return;
   }

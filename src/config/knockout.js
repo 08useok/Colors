@@ -26,8 +26,11 @@ export function advanceKnockout(match, fighters, now) {
   }
   const living = team => fighters.filter(f => f.team === team && !f.dead && f.health > 0);
   const a = living("a"), b = living("b"), timeout = now - match.startedAt >= rules.roundSeconds;
-  if (a.length && b.length && !timeout) return null;
-  let winner = a.length && !b.length ? "a" : b.length && !a.length ? "b" : null;
+  // `reviving`: down, but coming back in a moment (Pink's Encore). Such a fighter keeps the round going, yet counts as down at time-up.
+  const standing = (team, up) => up.length > 0 || (!timeout && fighters.some(f => f.team === team && f.reviving));
+  const aUp = standing("a", a), bUp = standing("b", b);
+  if (aUp && bUp && !timeout) return null;
+  let winner = aUp && !bUp ? "a" : bUp && !aUp ? "b" : null;
   if (a.length && b.length && timeout) {
     const hp = list => list.reduce((total, f) => total + f.health / f.maxHealth, 0);
     winner = a.length !== b.length ? (a.length > b.length ? "a" : "b") : Math.abs(hp(a) - hp(b)) > 1e-6 ? (hp(a) > hp(b) ? "a" : "b") : null;

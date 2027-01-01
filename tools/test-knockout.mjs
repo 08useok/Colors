@@ -26,6 +26,12 @@ for(const allowRevives of [true,false]) {
  w.hit(enemy,ally,100000);assert.equal(ally.hp,0);for(let i=0;i<174;i++)w.update(1/60);assert.equal(ally.hp,0,'still down before 3 s');for(let i=0;i<12;i++)w.update(1/60);assert.equal(ally.hp>0,allowRevives);
  const hp=pink.hp;w.hit(ally,pink,100);assert.equal(pink.hp,hp,'friendly fire');
 }
+{ // 앙코르로 곧 부활할 사람은 라운드를 이어 가지만, 시간이 끝나면 쓰러진 것으로 센다.
+ const start=()=>{const m=createKnockoutMatch();advanceKnockout(m,fighters(),3);return m;}, down=(team,reviving)=>fighters().map((x,i,l)=>x.team===team?{...x,dead:true,health:0,reviving:reviving&&l.findIndex(y=>y.team===team)===i}:x);
+ let k=start();assert.equal(advanceKnockout(k,down('a',true),10),null);assert.equal(advanceKnockout(k,down('a',false),11),'round-end');assert.equal(k.lastWinner,'b');
+ k=start();assert.equal(advanceKnockout(k,down('a',true),93),'round-end');assert.equal(k.lastWinner,'b');
+ k=start();assert.equal(advanceKnockout(k,down('a',true).map(x=>x.team==='b'?{...x,dead:true,health:0}:x),10),'round-end');assert.equal(k.lastWinner,'a');
+}
 for(let i=0;i<3;i++) {const l=eventMap('knockout',i,20,20,[[0,-15,2],[-6,-15,2],[6,-15,2],[-6,15,2],[0,15,2],[6,15,2]]);for(const x of [-6,0,6])for(const z of [-15,15])assert(!mapBlocked(l,x,z));}
 assert.equal(EVENT_MAPS.knockout.length,3);
 console.log('PASS: best of 3, countdown/intermission, simultaneous draw, timeout, poison bounds, no revival, default revival preserved, friendly fire, 3 maps and 6 spawns');
