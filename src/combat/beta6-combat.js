@@ -1359,7 +1359,12 @@ export function createBeta6Combat(definitions, options = {}) {
         else if (a.g.kind === 'guard' && a.hp <= a.d.maxHealth * .6 && gap <= reach + 2) gadget(a);
       }
       if (a.automatic && a.t && target && distance(a, target) <= perceivedRange(a) + 1) transform(a);
-      if (a.automatic && target) cast(a, target);
+      if (a.automatic && target) {
+        // learnedUltimate(a, target): true/false when a learned brain decides this bot's ultimate, undefined for the ordinary rules.
+        const learned = a.charge >= (a.u?.chargeRequired ?? Infinity) ? options.learnedUltimate?.(a, target) : undefined;
+        if (learned === undefined) cast(a, target);
+        else if (learned && !hidden(target, a)) { a.automatic = false; try { cast(a, target); } finally { a.automatic = true; } } // aimed like the brain was trained: no bot-only conditions
+      }
       if (a.leap || a.flight) continue;
       if (!a.d.noAutomaticReload && a.ammo < (a.d.maxAmmo ?? 3) && (onTrial(a) || time >= a.next + (a.d.reloadDelay ?? 0))) { const need = a.d.reloadDuration; a.reload += dt; if (a.reload >= need) { a.ammo++; a.reload -= need; } }
       else if (a.ammo >= (a.d.maxAmmo ?? 3)) a.reload = 0;

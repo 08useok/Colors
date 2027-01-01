@@ -1,4 +1,4 @@
-import { createLearnedPilot } from "./combat/learned-bot.js?v=2";
+import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
 import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=6";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=8";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
@@ -56,8 +56,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=64";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=218";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=118";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=219";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -8979,6 +8979,23 @@ function beta6TransformGauges() {
   return beta6Combat ? new Map([[null, gauges(beta6PlayerActor)], ...goldRushBots.map(bot => [bot, gauges(bot.combatActor)])]) : null;
 }
 
+// 시안·블루 봇은 스스로 배운 두뇌(2단계)가 궁극기를 쓸 때를 정한다. 움직임과 공격은 보통 봇 그대로다. 정식 테스트판에서 먼저 확인.
+// 두뇌를 아직 내려받지 못했으면 보통 봇의 규칙을 쓴다.
+let ultimateBrains = null;
+function botUltimateJudge(freeForAll) {
+  if (!IS_OFFICIAL_TEST || aiDuel) return undefined;
+  if (!ultimateBrains) import("./config/learned-brains.js?v=4").then(m => { ultimateBrains = m.LEARNED_BRAINS; }).catch(() => {});
+  let judge = null, layout = null, land = null;
+  return (actor, target) => {
+    if (!ultimateBrains) return undefined;
+    judge ??= createUltimateJudge(Object.fromEntries(learnedUltimateIds(freeForAll).map(id => [id, ultimateBrains[`${id}-2`].w])), { land: () => {
+      if (layout !== activeEventLayout) { layout = activeEventLayout; land = layout ? duelTerrain(layout) : null; }
+      return land;
+    } });
+    return judge(beta6Combat, actor, target);
+  };
+}
+
 function startBeta6BotCombat(carried = null) {
   if (IS_BETA8_TEST) {
     transformModels.preload(betaState.selectedCharacter);
@@ -8993,6 +9010,7 @@ function startBeta6BotCombat(carried = null) {
     bounds: combatArenaBound(),
     walkable: (x, z) => groundHeightAt(x, z) > -5 && !(activeEventLayout?.lakes.some(rect => insideMapRect(x, z, rect, 1))),
     freeForAll: ["goldRush", "showdown"].includes(goldRushState.mode),
+    learnedUltimate: botUltimateJudge(["goldRush", "showdown"].includes(goldRushState.mode)),
     retreatsAtLowHealth: ["chopWood", "soccer"].includes(goldRushState.mode) ? () => false : undefined,
     fleesAroundWalls: () => IS_OFFICIAL_TEST, // 도망칠 때 벽과 구석을 피한다. 정식 테스트판에서 먼저 확인
     hidesAtLowHealth: () => goldRushState.mode !== "goldRush", // 벽 뒤나 풀숲에 숨는다. 골드 러쉬는 숨는 동안 금을 못 모아 불리하다

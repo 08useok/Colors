@@ -49,6 +49,18 @@ export function act(world, a, b, out, dt, halfX, halfZ = halfX, seen = true, blo
   }
   if (free && dt > 0) { a.vx = (a.x - px) / dt; a.vz = (a.z - pz) / dt; a.angle = yaw; }
 }
+// 보통 봇의 궁극기만 배운 두뇌가 정한다(움직임·공격·목표는 보통 봇 그대로). 엔진의 learnedUltimate 옵션에 넣는다. brains: { 캐릭터: 두뇌 }.
+// 블루는 1대1만 배워서 모두가 적인 모드에서는 무리하게 돌진한다. 그때는 보통 규칙이 낫다.
+export const learnedUltimateIds = freeForAll => freeForAll ? ['cyan'] : ['cyan', 'blue'];
+export function createUltimateJudge(brains, { bounds = 20, land = () => null } = {}) {
+  const ready = Object.fromEntries(Object.entries(brains).map(([id, w]) => [id, growBrain(w)])), turn = new WeakMap();
+  return (world, a, target) => {
+    const brain = ready[a.id]; if (!brain) return undefined;
+    const last = turn.get(a); if (last && world.time < last.next && world.time >= last.next - .1) return false; // 1초에 10번 판단한다
+    turn.set(a, { next: world.time + .1 });
+    return think(brain, sense(world, a, target, bounds, target, world.time, land(), true))[3] > 0;
+  };
+}
 // 조종사: 1초에 10번 판단한다. brain은 두뇌 값이나 (world, a, target, info) => [앞, 옆, 공격, 궁극기] 함수. land()는 지금 지형(ai-duel-maps.js의 duelTerrain).
 // 숨은 상대는 마지막으로 본 자리만 안다. 그 자리에 없으면 가까운 풀부터 뒤진다. age는 라운드가 시작되고 지난 초.
 export function createLearnedPilot(brain, { bounds = 20, halfX = 19, halfZ = 19, land = () => null, first = 0 } = {}) {
