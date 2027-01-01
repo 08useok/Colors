@@ -1,4 +1,6 @@
-// 캐릭터 티어(정식 시즌 1-2 공개판 수치). 7개 모드 평균이 강한 순서대로 적는다.
+import { SEASON_1_3 } from '../official/season-theme.js?v=9';
+
+// 캐릭터 티어. TIERS는 정식 시즌 1-2 수치, TIERS_1_3은 1-3 수치이며 1-3이 시작하면 바뀐다. 7개 모드 평균이 강한 순서대로 적는다.
 // 0은 OP, 1~5는 승률 순위를 20%씩 나눈 티어. modes는 TIER_MODES 순서다.
 // OP: 팀 모드 65%, 1대1 75%, 쇼다운·골드 러쉬 1위 비율 25% 이상. 종합·3대3은 두 모드 이상에서 OP일 때.
 // gadget·ultimate·mode는 의존도(3 높음, 2 보통, 1 낮음). best는 추천 모드(2티어 이상을 강한 순서로 최대 3개, 없으면 가장 나은 하나).
@@ -32,3 +34,38 @@ export const TIERS = {
   maroon: {overall:5, team:5, duel:3, modes:'5541454', gadget:3, ultimate:1, mode:3, best:['soccer']},
   crimson: {overall:5, team:5, duel:4, modes:'5540555', gadget:2, ultimate:1, mode:3, best:['soccer']},
 };
+export const TIERS_1_3 = {
+  orange: {overall:1, team:1, duel:1, modes:'1413122', gadget:2, ultimate:1, mode:1, best:['knockout','hotZone','chopWood']},
+  black: {overall:1, team:3, duel:5, modes:'5530311', gadget:2, ultimate:1, mode:2, best:['soccer','showdown','goldRush']},
+  yellow: {overall:1, team:4, duel:1, modes:'1335412', gadget:1, ultimate:1, mode:2, best:['showdown','knockout','goldRush']},
+  cyan: {overall:1, team:2, duel:2, modes:'3412322', gadget:3, ultimate:1, mode:1, best:['hotZone','soccer','goldRush']},
+  chartreuse: {overall:1, team:4, duel:3, modes:'2444411', gadget:2, ultimate:1, mode:2, best:['goldRush','showdown','knockout']},
+  mint: {overall:2, team:2, duel:3, modes:'5123231', gadget:1, ultimate:1, mode:1, best:['goldRush','gemGrab','hotZone']},
+  ivory: {overall:2, team:1, duel:4, modes:'2115233', gadget:1, ultimate:1, mode:1, best:['gemGrab','hotZone','chopWood']},
+  brown: {overall:2, team:2, duel:3, modes:'1124422', gadget:2, ultimate:1, mode:1, best:['knockout','gemGrab','hotZone']},
+  red: {overall:2, team:1, duel:1, modes:'2310144', gadget:3, ultimate:2, mode:2, best:['soccer','hotZone','chopWood']},
+  purple: {overall:2, team:2, duel:4, modes:'1244132', gadget:3, ultimate:2, mode:1, best:['knockout','chopWood','goldRush']},
+  blue: {overall:3, team:5, duel:2, modes:'1255511', gadget:3, ultimate:1, mode:3, best:['showdown','goldRush','knockout']},
+  crystal: {overall:3, team:2, duel:0, modes:'2523224', gadget:2, ultimate:1, mode:2, best:['showdown','knockout','hotZone']},
+  lavender: {overall:3, team:1, duel:5, modes:'3502343', gadget:1, ultimate:2, mode:2, best:['hotZone','soccer']},
+  white: {overall:3, team:3, duel:4, modes:'5243133', gadget:1, ultimate:1, mode:1, best:['chopWood','gemGrab']},
+  gold: {overall:3, team:4, duel:5, modes:'3434331', gadget:1, ultimate:1, mode:1, best:['goldRush']},
+  tan: {overall:3, team:3, duel:3, modes:'4225133', gadget:1, ultimate:1, mode:1, best:['chopWood','hotZone','gemGrab']},
+  salmon: {overall:4, team:3, duel:2, modes:'4122424', gadget:2, ultimate:1, mode:1, best:['gemGrab','hotZone','soccer']},
+  raspberry: {overall:4, team:5, duel:0, modes:'4153513', gadget:1, ultimate:1, mode:3, best:['showdown','gemGrab']},
+  pink: {overall:4, team:1, duel:2, modes:'3232244', gadget:3, ultimate:1, mode:3, best:['soccer','chopWood','gemGrab']},
+  azure: {overall:4, team:3, duel:2, modes:'3332344', gadget:2, ultimate:1, mode:2, best:['soccer']},
+  green: {overall:4, team:3, duel:4, modes:'4440255', gadget:2, ultimate:1, mode:3, best:['soccer','chopWood']},
+  crimson: {overall:5, team:4, duel:3, modes:'5530555', gadget:1, ultimate:1, mode:3, best:['soccer']},
+  hacienda: {overall:5, team:4, duel:4, modes:'2343355', gadget:1, ultimate:1, mode:3, best:['knockout']},
+  cream: {overall:5, team:5, duel:5, modes:'3354553', gadget:1, ultimate:1, mode:2, best:['gemGrab']},
+  beige: {overall:5, team:5, duel:5, modes:'5355445', gadget:1, ultimate:2, mode:2, best:['gemGrab']},
+  maroon: {overall:5, team:5, duel:3, modes:'4550555', gadget:3, ultimate:1, mode:3, best:['soccer']},
+};
+
+const SETS = [
+  { season: '1-2', from: 0, updated: TIERS_UPDATED, dependence: DEPENDENCE_UPDATED, tiers: TIERS },
+  { season: '1-3', from: SEASON_1_3.start, updated: '2027.01.01', dependence: '2026.12.31', tiers: TIERS_1_3,
+    dependenceNote: [' 녹아웃·사커 킥·쇼다운에서 이동속도를 통일하기 전에 잰 값입니다.', ' They come from Knockout, Soccer Kick, and Showdown, before movement speeds were unified.'] },
+];
+export const tierSetAt = now => SETS.findLast(s => now >= s.from);

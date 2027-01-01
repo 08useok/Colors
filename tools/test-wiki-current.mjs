@@ -54,6 +54,7 @@ for(const [edition,clock]of [...Object.keys(WIKI_EDITIONS).map(id=>[id,realNow()
  const cards=wiki.renderCharacters();
  assert.equal((cards.match(/class="character-card"/g)??[]).length,visible.length);
  if(clock===allOut)assert.equal(visible.length,24);
+ if(edition==='official'){const t=wiki.renderTiers();assert(t.includes(clock===allOut?'1-3':'1-2'),'tier text names its season');}
  if(edition==='official'){const tiers=wiki.renderTiers();for(const id of ['brown','tan','hacienda'].filter(id=>!visible.includes(id))){assert(!tiers.includes('char:'+id),'unreleased '+id+' in tiers');element('#dialog-content').innerHTML='';wiki.openCharacter(id,false);assert.equal(element('#dialog-content').innerHTML,'','unreleased '+id+' article');}}
  const cycle=BETA8_COUNTER_CYCLE.filter(id=>visible.includes(id));
  for(const id of visible) {
@@ -79,7 +80,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-46'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-47'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 assert(JSON.stringify(officialNotes(Date.parse('2026-12-31T12:00:00+09:00'))).includes('영어 지원'),'English support is in the patch notes');
@@ -116,9 +117,12 @@ const game=fs.readFileSync(new URL('../src/beta-season.js',import.meta.url),'utf
 for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js',import.meta.url),'utf8').matchAll(/from '\.\.\/([\w/.-]+)\?v=([^']+)'/g))
  assert(game.includes('./'+name+'?v='+v),'wiki uses the game version of '+name);
 // 티어: 공개된 캐릭터만, 모든 모드의 등급과 의존도를 갖는다.
-const {TIERS,TIER_MODES}=await import('../src/wiki-data/tiers.js');
+const {TIERS,TIERS_1_3,TIER_MODES,tierSetAt}=await import('../src/wiki-data/tiers.js');
 assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>!['brown','tan','hacienda'].includes(id)).sort());
-for(const [id,t]of Object.entries(TIERS)){assert([t.overall,t.team,t.duel].every(n=>Number.isInteger(n)&&n>=0&&n<=5),id);assert.match(t.modes,new RegExp(`^[0-5]{${TIER_MODES.length}}$`));assert(t.best.length>=1&&t.best.length<=3&&t.best.every(m=>TIER_MODES.some(([id])=>id===m)),id+' best');for(const k of ['gadget','ultimate','mode'])assert([1,2,3].includes(t[k]),id+' '+k);}
+assert.deepEqual(Object.keys(TIERS_1_3).sort(),[...Object.keys(TIERS),'brown','tan','hacienda','beige','cream'].sort());
+// 1-3이 시작하는 2027-01-31 0시에 새 티어로 바뀐다. 출시 전 캐릭터는 위키가 따로 숨긴다.
+assert.equal(tierSetAt(Date.parse('2027-01-30T23:59:59+09:00')).tiers,TIERS);assert.equal(tierSetAt(Date.parse('2027-01-31T00:00:00+09:00')).tiers,TIERS_1_3);
+for(const [id,t]of [...Object.entries(TIERS),...Object.entries(TIERS_1_3)]){assert([t.overall,t.team,t.duel].every(n=>Number.isInteger(n)&&n>=0&&n<=5),id);assert.match(t.modes,new RegExp(`^[0-5]{${TIER_MODES.length}}$`));assert(t.best.length>=1&&t.best.length<=3&&t.best.every(m=>TIER_MODES.some(([id])=>id===m)),id+' best');for(const k of ['gadget','ultimate','mode'])assert([1,2,3].includes(t[k]),id+' '+k);}
 // Official gadgets and abilities all have English text, before and after each segment's balance change.
 {
  const {officialCharacters}=await import('../src/wiki-data/official-live.js'),{fillEnglish}=await import('../src/wiki-data/official-english.js');

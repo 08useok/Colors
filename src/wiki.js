@@ -6,7 +6,7 @@ import {fillEnglish} from './wiki-data/official-english.js?v=1';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
-import {TIERS as ALL_TIERS,TIER_MODES,TIERS_UPDATED,DEPENDENCE_UPDATED} from './wiki-data/tiers.js?v=4';
+import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=5';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
@@ -16,7 +16,9 @@ const LIVE_CHARACTERS=edition==='official'?Object.fromEntries(Object.entries(off
 // 게임 안 패치 노트 중 지금 공개된 것(최신순)
 const LIVE_NOTES=officialNotes();
 const CURRENT_IDS=Object.keys(LIVE_CHARACTERS);
-const TIERS=Object.fromEntries(Object.entries(ALL_TIERS).filter(([id])=>wikiReleased(id)));
+// 세부 시즌이 바뀌면 그 시즌 수치로 잰 티어로 함께 바뀐다. 위키에 아직 등록하지 않은 캐릭터는 뺀다.
+const TIER_SET=tierSetAt(Date.now()),{updated:TIERS_UPDATED,dependence:DEPENDENCE_UPDATED}=TIER_SET;
+const TIERS=Object.fromEntries(Object.entries(TIER_SET.tiers).filter(([id])=>Object.hasOwn(wikiCharacters('official'),id)&&wikiReleased(id)));
 const editionPath=path=>`${path}?edition=${edition}`;
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -35,7 +37,7 @@ function wikiPath() {
 const copy = {
   ko: {
     wiki: "게임 위키", home: "홈", characters: "캐릭터", systems: "게임 가이드", shop: "상점",
-    tiers: "티어", tiersDesc: "정식 시즌 1-2 수치로 정리한 캐릭터 티어와 의존도입니다.",
+    tiers: "티어", tiersDesc: `정식 시즌 ${TIER_SET.season} 수치로 정리한 캐릭터 티어와 의존도입니다.`,
     patches: "패치노트", history: "역사", historyDesc: "첫 버전부터 지금까지 COLORS가 걸어온 길입니다.", play: "게임 플레이", official: "OFFICIAL GAME WIKI",
     heroTitle: "전장에 들어가기 전,<br><em>모든 색을 알아보세요.</em>",
     heroDesc: "캐릭터 능력치부터 전투 규칙, 맵과 시즌 업데이트까지 COLORS의 모든 정보를 한곳에서 확인하세요.",
@@ -54,7 +56,7 @@ const copy = {
   },
   en: {
     wiki: "Game Wiki", home: "Home", characters: "Characters", systems: "Game Guide", shop: "Shop",
-    tiers: "Tiers", tiersDesc: "Fighter tiers and dependence, based on Official Season 1-2 numbers.",
+    tiers: "Tiers", tiersDesc: `Fighter tiers and dependence, based on Official Season ${TIER_SET.season} numbers.`,
     patches: "Patch Notes", history: "History", historyDesc: "How COLORS grew from its first version to today.", play: "Play Game", official: "OFFICIAL GAME WIKI",
     heroTitle: "Before entering battle,<br><em>learn every color.</em>",
     heroDesc: "Explore character stats, combat rules, maps, seasons, and everything else in COLORS.",
@@ -740,7 +742,7 @@ function renderTiers() {
     ${board(ko ? "1대1 티어" : "1v1", ko ? "녹아웃 맵에서 한 명씩 겨룬 티어입니다." : "One-on-one fights on the Knockout maps.", t => t.duel)}</div>
     <section class="tier-board"><h2>${ko ? "모드별 티어" : "By mode"}</h2><p>${ko ? "모드마다 따로 매긴 티어입니다. 쇼다운+는 쇼다운과 같습니다." : "Ranked separately for each mode. Showdown+ matches Showdown."}</p>${table(TIER_MODES.map(([, name]) => loc(name)), t => [...t.modes].map(tierBadge))}</section>
     <section class="tier-board"><h2>${ko ? "추천 모드" : "Recommended modes"}</h2><p>${ko ? "캐릭터마다 잘하는 모드를 최대 3개까지 순서대로 적었습니다." : "Up to three modes each fighter does best in, strongest first."}</p>${table([ko ? "추천 모드" : "Recommended modes"], t => [modePicks(t)])}</section>
-    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다. 가젯과 궁극기는 " + DEPENDENCE_UPDATED + " 측정입니다." : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are. Gadget and ultimate were measured on " + DEPENDENCE_UPDATED + "."}</p>${table(ko ? ["가젯","궁극기","모드"] : ["Gadget","Ultimate","Mode"], t => [level(t.gadget), level(t.ultimate), level(t.mode)])}</section>`;
+    <section class="tier-board"><h2>${ko ? "의존도" : "Dependence"}</h2><p>${ko ? "가젯과 궁극기는 없을 때 얼마나 약해지는지, 모드는 잘하는 모드와 못하는 모드의 차이가 얼마나 큰지를 뜻합니다. 가젯과 궁극기는 " + DEPENDENCE_UPDATED + " 측정입니다." + (TIER_SET.dependenceNote?.[0] ?? "") : "Gadget and ultimate: how much weaker the fighter gets without it. Mode: how far apart its best and worst modes are. Gadget and ultimate were measured on " + DEPENDENCE_UPDATED + "." + (TIER_SET.dependenceNote?.[1] ?? "")}</p>${table(ko ? ["가젯","궁극기","모드"] : ["Gadget","Ultimate","Mode"], t => [level(t.gadget), level(t.ultimate), level(t.mode)])}</section>`;
 }
 
 function renderPatches() {
@@ -840,7 +842,7 @@ function openCharacter(id, updateUrl = true) {
 
       <section class="character-section" id="char-section-5"><h3><span>5</span>${labels[4]}</h3>
         <div class="tip-box">${loc(meta.tip)}<br><small>${tr("guideNote")}</small></div>
-        ${edition === "official" && TIERS[id] ? `<h4 class="mode-title">${lang === "ko" ? "추천 모드" : "Recommended modes"}</h4>${modePicks(TIERS[id])}<p><small>${lang === "ko" ? "정식 시즌 1-2 수치로 봇끼리 치른 경기 기준입니다." : "Based on bot matches with Official Season 1-2 numbers."}</small></p>` : ""}
+        ${edition === "official" && TIERS[id] ? `<h4 class="mode-title">${lang === "ko" ? "추천 모드" : "Recommended modes"}</h4>${modePicks(TIERS[id])}<p><small>${lang === "ko" ? `정식 시즌 ${TIER_SET.season} 수치로 봇끼리 치른 경기 기준입니다.` : `Based on bot matches with Official Season ${TIER_SET.season} numbers.`}</small></p>` : ""}
       </section>
 
       <section class="character-section" id="char-section-6"><h3><span>6</span>${labels[5]}</h3>
