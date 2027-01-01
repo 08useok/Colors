@@ -11,9 +11,9 @@ import { BROWN } from '../config/brown.js?v=7';
 import { TAN } from '../config/tan.js?v=6';
 import { HACIENDA } from '../config/hacienda.js?v=8';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=225';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=226';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=9';
-import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=29';
+import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=30';
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(base, live) {

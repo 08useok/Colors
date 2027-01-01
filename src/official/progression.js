@@ -1,10 +1,50 @@
 // Official Season 1 progression: power 1–11, gems, battle pass and ranked mode.
 // Pure functions over the saved `official` block so they can be tested without the page.
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
-import { normalizeChristmas } from './christmas-event.js?v=1';
 import { normalizeFactory } from './factory-event.js?v=1';
 import { normalizeDuoOpening } from './duo-opening.js?v=1';
 import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=11';
+
+// ── Leftover Christmas gift rewards ──────────────────────────────────────
+// 크리스마스 이벤트(2026-12-01 ~ 12-31)는 끝났다. 모은 선물로 이미 열린 보상만 1-3이 시작하기 전까지 받을 수 있다.
+export const GIFT_CLAIM_END = Date.parse('2027-01-31T00:00:00+09:00');
+export const GIFT_REWARDS = [
+  { gifts: 5, coins: 1000 },
+  { gifts: 15, credits: 300 },
+  { gifts: 30, gems: 10 },
+  { gifts: 50, coins: 2500 },
+  { gifts: 75, credits: 600 },
+  { gifts: 100, gems: 15 },
+  { gifts: 125, coins: 5000 },
+  { gifts: 150, credits: 1200 },
+  { gifts: 175, gems: 15 },
+  { gifts: 200, coins: 10000, gems: 30 },
+];
+const CHRISTMAS_ID = 'official1-christmas-2026';
+function normalizeChristmas(saved) {
+  const old = saved?.id === CHRISTMAS_ID ? saved : {};
+  const claimed = Array.isArray(old.trackClaimed) ? old.trackClaimed.map(Number) : [];
+  return {
+    id: CHRISTMAS_ID,
+    gifts: Math.min(200, Math.max(0, Math.floor(Number(old.gifts) || 0))),
+    trackClaimed: GIFT_REWARDS.map(r => r.gifts).filter(gifts => claimed.includes(gifts)),
+  };
+}
+// Rewards the player unlocked but has not taken yet; none after the deadline.
+export function leftoverGiftRewards(official, now = Date.now()) {
+  if (now >= GIFT_CLAIM_END) return [];
+  const { gifts, trackClaimed } = official.christmas;
+  return GIFT_REWARDS.filter(r => gifts >= r.gifts && !trackClaimed.includes(r.gifts));
+}
+export function claimLeftoverGift(state, gifts, now = Date.now()) {
+  const reward = leftoverGiftRewards(state.official, now).find(r => r.gifts === gifts);
+  if (!reward) return null;
+  state.coins = (state.coins || 0) + (reward.coins || 0);
+  state.credits = (state.credits || 0) + (reward.credits || 0);
+  state.official.gems += reward.gems || 0;
+  state.official.christmas.trackClaimed.push(gifts);
+  return reward;
+}
 
 // ── Power 1–11 ──────────────────────────────────────────────────────────────
 export const POWER_MAX = 11;

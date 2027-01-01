@@ -1,61 +1,20 @@
-// Official Season 1 Christmas event: gift track, calendar, event window and save normalization.
+// 크리스마스 이벤트는 끝났다. 모은 선물로 이미 열린 보상만 1월 30일까지 받을 수 있다.
 import assert from 'node:assert/strict';
-import * as X from '../src/official/christmas-event.js';
-import { normalizeOfficial } from '../src/official/progression.js';
-
-const at = s => Date.parse(`${s}+09:00`);
-const fresh = () => ({ coins: 0, credits: 0, official: normalizeOfficial({}) });
-
-// Window: 12.1 00:00 – 12.31 23:59 KST.
-assert.equal(X.christmasPhase(at('2026-11-30T23:59:59')), 'before');
-assert.equal(X.christmasPhase(at('2026-12-01T00:00:00')), 'open');
-assert.equal(X.christmasPhase(at('2026-12-31T23:59:59')), 'open');
-assert.equal(X.christmasPhase(at('2027-01-01T00:00:00')), 'ended');
-assert.equal(X.calendarDay(at('2026-12-01T00:00:00')), 1);
-assert.equal(X.calendarDay(at('2026-12-25T23:59:00')), 25);
-assert.equal(X.calendarDay(at('2026-11-30T12:00:00')), null);
-assert.equal(X.nextKstDay(at('2026-12-05T13:00:00')), at('2026-12-06T00:00:00'));
-
-// Gifts: win 3, draw 2, loss 1, abandon 0; only while open; capped at the track end.
-const s = fresh();
-assert.equal(X.addChristmasGifts(s.official, { won: true }, at('2026-11-30T12:00:00')), 0);
-assert.equal(X.addChristmasGifts(s.official, { won: true }, at('2026-12-02T12:00:00')), 3);
-assert.equal(X.addChristmasGifts(s.official, { draw: true }, at('2026-12-02T12:00:00')), 2);
-assert.equal(X.addChristmasGifts(s.official, {}, at('2026-12-02T12:00:00')), 1);
-assert.equal(X.addChristmasGifts(s.official, { abandoned: true, won: true }, at('2026-12-02T12:00:00')), 0);
-assert.equal(X.addChristmasGifts(s.official, { won: true }, at('2027-01-01T00:00:00')), 0);
-assert.equal(s.official.christmas.gifts, 6);
-
-// Track claims.
-assert.equal(X.claimGiftReward(s, 15).reason, 'locked');
-assert.deepEqual(X.claimGiftReward(s, 5), { ok: true, reward: X.GIFT_TRACK[0] });
-assert.equal(s.coins, 1000);
-assert.equal(X.claimGiftReward(s, 5).reason, 'claimed');
-assert.equal(X.claimGiftReward(s, 7).reason, 'unknown');
-s.official.christmas.gifts = 999; s.official.christmas = normalizeOfficial(s.official).christmas;
-assert.equal(s.official.christmas.gifts, X.GIFT_MAX);
-assert.equal(X.unclaimedGiftRewards(s.official.christmas), X.GIFT_TRACK.length - 1);
-
-// Calendar: only today's box.
-const c = fresh(), day5 = at('2026-12-05T08:00:00');
-assert.equal(X.claimCalendarBox(c, 6, day5).reason, 'locked');
-assert.equal(X.claimCalendarBox(c, 4, day5).reason, 'missed');
-assert.equal(X.calendarReady(c.official.christmas, day5), true);
-assert.equal(X.claimCalendarBox(c, 5, day5).ok, true);
-assert.equal(c.official.gems, 5);
-assert.equal(X.claimCalendarBox(c, 5, day5).reason, 'claimed');
-assert.equal(X.calendarReady(c.official.christmas, day5), false);
-assert.equal(X.claimCalendarBox(c, 1, at('2026-11-30T12:00:00')).reason, 'locked');
-assert.equal(X.claimCalendarBox(c, 31, at('2027-01-01T01:00:00')).reason, 'locked');
-assert.deepEqual(X.CALENDAR[24], { day: 25, coins: 5000, gems: 25, special: true });
-
-// Totals (keep in sync with specs/official-season-1.md).
-const sum = (list, key) => list.reduce((t, r) => t + (r[key] || 0), 0);
-assert.deepEqual([sum(X.GIFT_TRACK, 'coins'), sum(X.GIFT_TRACK, 'credits'), sum(X.GIFT_TRACK, 'gems')], [18500, 2100, 70]);
-assert.deepEqual([sum(X.CALENDAR, 'coins'), sum(X.CALENDAR, 'credits'), sum(X.CALENDAR, 'gems')], [22500, 2100, 50]);
-
-// Save round trip keeps progress; a different event id starts fresh.
-const saved = JSON.parse(JSON.stringify(c.official));
-assert.deepEqual(normalizeOfficial(saved).christmas.calendarClaimed, [5]);
-assert.equal(normalizeOfficial({ christmas: { id: 'other', gifts: 50 } }).christmas.gifts, 0);
-console.log('official christmas event: ok');
+import { normalizeOfficial, GIFT_REWARDS, GIFT_CLAIM_END, leftoverGiftRewards, claimLeftoverGift } from '../src/official/progression.js';
+import { SEASON_1_3 } from '../src/official/season-theme.js';
+const now = Date.parse('2027-01-01T12:00:00+09:00'), id = 'official1-christmas-2026';
+const player = christmas => ({ coins: 0, credits: 0, official: normalizeOfficial({ christmas }) });
+assert.equal(GIFT_CLAIM_END, SEASON_1_3.start);
+// 이벤트 때 저장한 기록(달력 포함)에서 안 받은 것만 남는다.
+const s = player({ id, gifts: 80, trackClaimed: [5, 30], calendarClaimed: [1, 2] });
+assert.deepEqual(leftoverGiftRewards(s.official, now).map(r => r.gifts), [15, 50, 75]);
+assert.deepEqual(claimLeftoverGift(s, 15, now), { gifts: 15, credits: 300 }); assert.equal(s.credits, 300);
+assert.equal(claimLeftoverGift(s, 15, now), null); assert.equal(claimLeftoverGift(s, 100, now), null); assert.equal(claimLeftoverGift(s, 7, now), null);
+s.official = normalizeOfficial(JSON.parse(JSON.stringify(s.official)));
+assert.deepEqual(leftoverGiftRewards(s.official, now).map(r => r.gifts), [50, 75]);
+assert.equal(claimLeftoverGift(s, 50, GIFT_CLAIM_END), null); assert(claimLeftoverGift(s, 50, GIFT_CLAIM_END - 1)); assert.equal(s.coins, 2500);
+// 모두 받으면 이벤트 때와 같은 합계, 새 플레이어와 다른 이벤트 기록은 받을 것이 없다.
+const all = player({ id, gifts: 999 }); for (const r of GIFT_REWARDS) assert(claimLeftoverGift(all, r.gifts, now));
+assert.deepEqual([all.coins, all.credits, all.official.gems], [18500, 2100, 70]); assert.equal(leftoverGiftRewards(all.official, now).length, 0);
+for (const none of [undefined, { id: 'other', gifts: 200 }]) assert.equal(leftoverGiftRewards(player(none).official, now).length, 0);
+console.log('PASS leftover Christmas rewards: claim once, until 1.30, totals unchanged');

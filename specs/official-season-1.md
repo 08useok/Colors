@@ -229,7 +229,8 @@
 - **크리스마스 달력**: 12월 하루에 상자 하나, 그날(KST)에만 연다. 지난 날 상자는 열 수 없다.
   5의 배수 날 💎 5, 3의 배수 날 크레딧 200, 나머지 날 코인 500(1주) · 750 · 1,000 · 1,250 · 1,500(29~31일 주). 25일 코인 5,000 + 💎 25, 31일 코인 3,000 + 크레딧 500.
   모두 열면 코인 22,500 · 크레딧 2,100 · 보석 50.
-- 저장: `official.christmas` (`id`가 다르면 새로 시작). 코드 `src/official/christmas-event.js`, 화면 `src/official/official-ui.js`, 테스트 `tools/test-official-christmas.mjs`.
+- **정리(2027-01-01):** 이벤트가 끝나 달력과 선물 모으기를 지웠다. 열린 보상 받기만 1-3 시작(2027-01-31 00:00) 전까지 남기고, 그 뒤 `GIFT_REWARDS`와 버튼도 지우면 된다.
+- 저장: `official.christmas` (`id`가 다르면 새로 시작). 코드 `src/official/progression.js`의 `leftoverGiftRewards`, 화면 `src/official/official-ui.js`, 테스트 `tools/test-official-christmas.mjs`.
 - 테스트판 미리보기: `official.html?xmasDate=2026-12-05`처럼 날짜를 주면 이벤트 시계가 그날로 옮겨진다.
 
 ## 공장 가동 이벤트 (정식 시즌 1-3, 2027.1.31 ~ 3.15)

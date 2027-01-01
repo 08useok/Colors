@@ -1,5 +1,5 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=6";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=7";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -56,20 +56,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=68";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=225";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=226";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=29";
-import { createOfficialUi } from "./official/official-ui.js?v=34";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=30";
+import { createOfficialUi } from "./official/official-ui.js?v=35";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=18";
+import { createLobbyPlay } from "./official/lobby-play.js?v=19";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
@@ -94,7 +94,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=6";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=7";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -948,9 +948,9 @@ function syncOfficialOwnedSkins() {
 }
 syncOfficialOwnedSkins();
 const betaRecords = IS_BETA8_TEST ? createBetaRecords({state:betaState,save:saveBetaState,storageKey:BETA_STORAGE_KEY,account:betaAccount,characters:CHARACTERS,official:IS_OFFICIAL_SEASON,title:modalTitle,content:modalContent,open:()=>openPanel('records')}) : null;
-// Official Season 1 screens (battle pass, gem shop, ranked, Christmas event, power on character cards).
-// official.html?xmasDate=2026-12-05 shifts the Christmas event clock to that KST day, to try the event before 12.1.
-// Test page only: on the public page it would open calendar boxes ahead of their day.
+// Official Season 1 screens (battle pass, gem shop, ranked, season events, power on character cards).
+// official.html?xmasDate=2027-02-05 shifts the event clock to that KST day, to try an event before it opens.
+// Test page only: on the public page it would open rewards ahead of their day.
 const christmasNow = (() => {
   const day = IS_OFFICIAL_TEST ? new URLSearchParams(location.search).get('xmasDate') : null;
   const offset = day ? Date.parse(`${day}T12:00:00+09:00`) - Date.now() : 0;
@@ -968,7 +968,7 @@ const officialUi = IS_OFFICIAL_SEASON ? createOfficialUi({ state: betaState, sav
 function updateEventButtons() {
   const button = document.getElementById('official-christmas-open');
   button?.classList.toggle('has-reward', !!officialUi?.christmasReady());
-  if (button) button.hidden = !!officialUi?.christmasOver();
+  if (button) button.hidden = !officialUi?.christmasReady();
   const factory = document.getElementById('official-factory-open');
   factory?.classList.toggle('has-reward', !!officialUi?.factoryReady());
   if (factory) factory.hidden = !officialUi?.factoryVisible();
