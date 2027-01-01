@@ -339,11 +339,14 @@ const AZURE_GUARD_1_3 = .3;
 // 시안 「질풍 강타」(2027-01-01, 사용자 확정): 피해 6,200 → 4,000, 대신 사거리는 밀어내는 거리(8타일)의 1.5배.
 // 충전은 알약 1대에 1칸, 14칸이면 가득(전에는 4대). 한 번 쏘면 적 한 명에게 2대가 맞는다.
 export const CYAN_GALE_1_3 = Object.freeze({ damage: 4000, rangePerKnockback: 1.5, pillHits: 14 });
+// 핑크 「앙코르!」(2027-01-01, 사용자 확정): 10칸 → 4칸. 음표 1번에 0.4칸이라 25번 → 10번 적중.
+export const PINK_ENCORE_CHARGE_1_3 = 4;
 export const GOLD_COIN_1_3 = Object.freeze({ range: 9, homingTurnRate: 8 }); // 동전 5개가 보이는 적을 쫓아간다
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
   for (const [id, speed] of Object.entries(OFFICIAL_1_3_SPEED)) if (characters[id]) characters[id].moveSpeedMultiplier = speed;
   if (characters.crystal) characters.crystal.ultimate.telegraphEscapeDuration = 0;
+  if (characters.pink) characters.pink.ultimate = { ...characters.pink.ultimate, chargeRequired: PINK_ENCORE_CHARGE_1_3 };
   if (characters.azure?.gadget) characters.azure.gadget = { ...characters.azure.gadget, damageReduction: AZURE_GUARD_1_3,
     summary: characters.azure.gadget.summary.replace('피해를 20% 줄입니다', `피해를 ${AZURE_GUARD_1_3 * 100}% 줄입니다`) };
   if (characters.gold?.gadget) characters.gold.gadget = { ...characters.gold.gadget, ...GOLD_COIN_1_3,

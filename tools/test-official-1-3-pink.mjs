@@ -49,4 +49,5 @@ const needle = (w, foe, target) => { foe.ammo = 3; foe.next = 0; foe.index = 0; 
 { const w = createBeta6Combat(structuredClone(before), { bounds: 40, gadgets: true }), pink = w.add('pink', { automatic: false, team: 1 }); pink.poisonUntil = 4; assert(w.gadget(pink)); assert.equal(pink.poisonUntil, 4); assert(Math.abs(w.damageReductionFor(pink) - .35) < 1e-9); }
 const note = BETA9_PATCH_NOTES.updates.find(u => u.date === '2027.01.31');
 assert.equal(Date.parse(note.showFrom), SEASON_1_3.start);
+assert.deepEqual([before.pink.ultimate.chargeRequired, after.pink.ultimate.chargeRequired, after.pink.basicUltimateChargeMultiplier], [10, 4, .4], '앙코르 25번 → 10번 적중');
 console.log('PASS 정식 시즌 1-3 핑크: 음표 2700, 비상 하트 35% 감소·해독·독 무효 3초');
