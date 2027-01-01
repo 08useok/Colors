@@ -6,7 +6,7 @@ import {fillEnglish} from './wiki-data/official-english.js?v=3';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-3';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
-import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=5';
+import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=6';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
