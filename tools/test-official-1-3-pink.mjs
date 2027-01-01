@@ -12,7 +12,7 @@ const before = make(), after = applyOfficial13Balance(applyOfficial13Balance(mak
 assert.equal(before.pink.healCircleDamage, 2400); assert.equal(after.pink.healCircleDamage, 2700); assert.equal(before.pink.gadget.poisonImmune, undefined);
 // 쓰면 충전되는 가젯은 test-official-1-3-gadget-charge.mjs가 확인하므로 그 부분만 떼고 비교한다.
 const plain = (defs, id) => { if (!GADGET_CHARGE_1_3.ids.includes(id)) return defs[id]; const { instantCharge, ...gadget } = defs[id].gadget; assert.equal(instantCharge, .3); return { ...defs[id], gadget: { ...gadget, summary: gadget.summary.replace(' 쓰면 궁극기를 바로 30% 충전합니다.', '') } }; };
-for (const id of Object.keys(before)) if (!['pink', 'azure', 'blue', 'crystal', 'gold', 'salmon'].includes(id)) assert.deepEqual({ ...plain(after, id), moveSpeedMultiplier: 0 }, { ...before[id], moveSpeedMultiplier: 0 }, `${id} untouched except the 1-3 speed tier`);
+for (const id of Object.keys(before)) if (!['cyan' /* test-official-1-3-cyan.mjs */, 'pink', 'azure', 'blue', 'crystal', 'gold', 'salmon'].includes(id)) assert.deepEqual({ ...plain(after, id), moveSpeedMultiplier: 0 }, { ...before[id], moveSpeedMultiplier: 0 }, `${id} untouched except the 1-3 speed tier`);
 // 애저는 서프 대시 피해와 그 설명만 바뀐다.
 assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]); assert(after.azure.basicAttack.description.includes('2800 피해'));
 assert.deepEqual({ ...after.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 });

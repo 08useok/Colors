@@ -336,6 +336,8 @@ export const OFFICIAL_1_3_SPEED = Object.freeze({ pink: veryFast, maroon: veryFa
 // 직접 움직이거나 적에게 거는 가젯은 쓰면 궁극기를 바로 채운다(2027-01-01). 피해 감소·보호막·「다음 공격 강화」처럼 효과만 붙는 가젯은 뺀다.
 export const GADGET_CHARGE_1_3 = Object.freeze({ share: .3, ids: Object.freeze(['red', 'cyan', 'lavender', 'gold', 'ivory', 'crimson', 'raspberry', 'black']) /* 베이지는 beige.js에 있다 */ });
 const AZURE_GUARD_1_3 = .3;
+// 시안 「질풍 강타」(2027-01-01, 사용자 확정): 피해 6,200 → 4,000, 대신 사거리는 밀어내는 거리(8타일)의 1.5배.
+export const CYAN_GALE_1_3 = Object.freeze({ damage: 4000, rangePerKnockback: 1.5 });
 export const GOLD_COIN_1_3 = Object.freeze({ range: 9, homingTurnRate: 8 }); // 동전 5개가 보이는 적을 쫓아간다
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
@@ -348,6 +350,12 @@ export function applyOfficial13Balance(characters) {
   const charged = ` 쓰면 궁극기를 바로 ${GADGET_CHARGE_1_3.share * 100}% 충전합니다.`;
   for (const id of GADGET_CHARGE_1_3.ids) { const g = characters[id]?.gadget; if (g && !g.instantCharge) characters[id].gadget = { ...g, instantCharge: GADGET_CHARGE_1_3.share, summary: g.summary + charged }; }
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
+  if (characters.cyan) {
+    const u = characters.cyan.ultimate = { ...characters.cyan.ultimate }, before = u.damage;
+    Object.assign(u, { damage: CYAN_GALE_1_3.damage, range: u.knockback * CYAN_GALE_1_3.rangePerKnockback });
+    replaceText(u, 'description', [[`전방으로 강풍을 발사해 ${before} 피해`, `전방 ${u.range}타일까지 강풍을 발사해 ${u.damage} 피해`]]);
+    replaceText(u, 'descriptionEn', [[`Launches a gust forward, dealing ${before} damage`, `Launches a gust up to ${u.range} tiles forward, dealing ${u.damage} damage`]]);
+  }
   if (characters.blue) {
     replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);
     replaceText(characters.blue.basicAttack, 'descriptionEn', [['up to 20 tiles', `up to ${OFFICIAL_1_3_BALANCE.blue.bulletRange} tiles`]]);
