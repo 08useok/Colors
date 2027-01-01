@@ -1,6 +1,6 @@
 // English mode for the official game screens. The game code keeps writing Korean; this file swaps the text
 // on the way to the screen (page text, labels and words drawn on canvases). Korean mode does nothing here.
-import { englishText } from '../wiki-data/official-english.js?v=1';
+import { englishText } from '../wiki-data/official-english.js?v=2';
 
 export const LANGUAGE_KEY = 'skullCreekLang'; // shared with the wiki and the season 8 archive
 const HANGUL = /[가-힣]/, NUMBER = /\d(?:[\d,.]*\d)?/g, TOKEN = /[\uE000-\uEFFF]/g;

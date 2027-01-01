@@ -16,7 +16,7 @@ assert.deepEqual([before.azure.surfDamage, after.azure.surfDamage], [3000, 2800]
 assert.deepEqual({ ...after.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 }, { ...before.azure, moveSpeedMultiplier: 0, surfDamage: 0, basicAttack: 0, gadget: 0 });
 assert.deepEqual([before.azure.gadget.damageReduction ?? .2, after.azure.gadget.damageReduction], [.2, .3]); assert(after.azure.gadget.summary.includes('30%') && !after.azure.gadget.summary.includes('20%'));
 // 골드와 살몬은 체력만 바뀐다.
-for (const id of ['gold', 'salmon']) assert.deepEqual([before[id].maxHealth, after[id].maxHealth, { ...after[id], maxHealth: 0 }], [7000, 7300, { ...before[id], maxHealth: 0 }]);
+for (const id of ['gold', 'salmon']) assert.deepEqual([before[id].maxHealth, after[id].maxHealth, { ...after[id], maxHealth: 0, ...(id === 'gold' ? { gadget: 0 } : {}) }], [7000, 7300, { ...before[id], maxHealth: 0, ...(id === 'gold' ? { gadget: 0 } : {}) }]); // 골드의 가젯은 test-official-1-3-gold.mjs
 // 블루는 구슬 사거리와 그 설명만 바뀐다.
 // 크리스탈은 봇이 돌진을 피한 뒤 더 달아나는 시간만 없앤다(능력은 그대로, 속도는 1.05 → 1 등급).
 assert.deepEqual({ ...after.crystal, ultimate: { ...after.crystal.ultimate, telegraphEscapeDuration: 2 }, moveSpeedMultiplier: 1.05 }, before.crystal);

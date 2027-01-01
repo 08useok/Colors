@@ -1,0 +1,20 @@
+// 정식 시즌 1-3 골드 「돈 뿌리기」: 동전이 보이는 적을 쫓아가고 사거리가 9타일로 늘어난다. 1-2까지는 곧게 날아간다.
+import assert from 'node:assert/strict';
+import { season9Definitions } from './simulate-beta9-team-modes.mjs';
+import { applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from '../src/config/beta9-balance.js';
+import { BLACK_WHITE_CHARACTERS } from '../src/config/black-white.js';
+import { createBeta6Combat } from '../src/combat/beta6-combat.js';
+const make = () => applyOfficial12Balance(applyOfficialBalance({ ...structuredClone(season9Definitions()), ...structuredClone(BLACK_WHITE_CHARACTERS) }));
+const s12 = make(), s13 = applyOfficial13Balance(make()), again = applyOfficial13Balance(s13);
+assert.equal(s12.gold.gadget.homingTurnRate, undefined); assert.equal(s12.gold.gadget.range, 7);
+assert.deepEqual([again.gold.gadget.range, again.gold.gadget.damage, again.gold.gadget.cooldown], [9, 800, 18]);
+assert(/쫓아갑니다\. 사거리 9타일, 피해 800/.test(again.gold.gadget.summary));
+const still = { automatic: false, next: 0 }, run = (w, s) => { for (let i = 0; i < Math.round(s * 60); i++) w.update(1 / 60); };
+const toss = (defs, spots, options = {}, setup) => { const w = createBeta6Combat(defs, { bounds: 40, gadgets: true, aimError: 0, ...options }), a = w.add('gold', { ...still, team: 'a' }), foes = spots.map(([x, z]) => w.add('red', { ...still, x, z, team: 'b' })), hp = foes.map(b => b.hp); setup?.(w, foes); assert(w.gadget(a, { angle: 0 })); run(w, .8); return foes.map((b, i) => hp[i] - b.hp); };
+const at = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
+assert.deepEqual(toss(s12, [at(32, 6.5)]), [0], '1-2: slips between two straight coins');
+assert.deepEqual(toss(s13, [at(32, 6.5)]), [800], '1-3: the coins turn to it, once');
+assert.deepEqual(toss(s13, [at(0, 8.5)]), [800]); assert.deepEqual(toss(s12, [at(0, 8.5)]), [0]); assert.deepEqual(toss(s13, [at(0, 11)]), [0]);
+assert.deepEqual(toss(s13, [at(-60, 6), at(10, 6), at(60, 6)]), [800, 800, 800], 'the coins share the enemies out');
+assert.deepEqual(toss(s13, [at(32, 6.5)], { blocked: x => x > 3 && x < 4 }), [0], 'walls still stop coins');
+console.log('PASS gold 1-3: homing coins, 9 tiles, one hit per enemy, straight before 1-3');

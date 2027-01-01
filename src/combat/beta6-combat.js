@@ -266,7 +266,9 @@ export function createBeta6Combat(definitions, options = {}) {
     else if (g.kind === 'radialPush') { a.pushField = { until: time + (g.duration ?? 0), pushedAt: new Map() }; radialPush(a); }
     else if (g.kind === 'coinFan') {
       const yaw = aim.angle ?? a.angle, gadgetHits = new Set(); a.angle = yaw;
-      for (let i = 0; i < g.count; i++) shot(a, yaw + (i / (g.count - 1) - .5) * g.spread, g.speed, g.range, g.damage, { kind: 'gadgetCoin', gadgetDamage: true, gadgetHits, spawn: 0 });
+      const marks = g.homingTurnRate ? coinMarks(a, a, g.range, gadgetHits) : []; // homing coins share the visible enemies out, nearest first
+      for (let i = 0; i < g.count; i++) shot(a, yaw + (i / (g.count - 1) - .5) * g.spread, g.speed, g.range, g.damage, { kind: 'gadgetCoin', gadgetDamage: true, gadgetHits, spawn: 0,
+        ...(g.homingTurnRate ? { homingTurnRate: g.homingTurnRate, seeks: true, homingTarget: marks[i % marks.length] ?? null } : {}) });
     }
     else if (g.kind === 'brake') a.brakeUntil = time + g.duration;
     else if (g.kind === 'autoFire') a.autoFire = { until: time + g.duration, shots: 0 };
@@ -527,6 +529,11 @@ export function createBeta6Combat(definitions, options = {}) {
   function circuitUseful(a) {
     return !a.d.botCircuitOnlyOnEnemies || actors.some(b => enemies(a, b) && alive(b) && !b.isSalmonDevice
       && a.devices.some((dv, i) => i > 0 && segmentDistance(b, a.devices[i - 1], dv) <= (a.u?.connectionRadius ?? .7) + 1));
+  }
+  // Enemy fighters a homing coin at `from` may chase: visible, not hit yet, in reach and not behind a wall.
+  function coinMarks(a, from, reach, hits) {
+    return actors.filter(b => alive(b) && enemies(a, b) && isFighter(b) && !splitImmune(b) && !hits.has(b.key) && !hidden(b, a) && distance(from, b) <= reach && pathClear(from, b))
+      .sort((b, c) => distance(from, b) - distance(from, c));
   }
   function pathClear(from, to) {
     const length = distance(from, to), yaw = Math.atan2(to.z - from.z, to.x - from.x);
@@ -1471,8 +1478,10 @@ export function createBeta6Combat(definitions, options = {}) {
         p.pausedUntil = 0; p.returning = true; p.hits.clear(); p.traveled = 0;
       }
       if (p.kind === 'wave' && !alive(a)) { finish(p); projectiles.splice(i, 1); continue; }
+      // A homing coin looks for the next enemy when its own is gone, already hit, or out of sight in a bush.
+      if (p.seeks && !(p.homingTarget && alive(p.homingTarget) && !p.gadgetHits.has(p.homingTarget.key) && !hidden(p.homingTarget, a))) p.homingTarget = coinMarks(a, p, p.reach - p.traveled, p.gadgetHits)[0] ?? null;
       const homingTurn = p.homingTurnRate ?? (p.kind === 'crystal' && p.stage === 1 ? d.crystalHomingTurnRate : 0);
-      if (homingTurn && alive(p.homingTarget)) {
+      if (homingTurn && p.homingTarget && alive(p.homingTarget)) {
         const wanted = Math.atan2(p.homingTarget.z-p.z, p.homingTarget.x-p.x);
         const diff = Math.atan2(Math.sin(wanted-p.yaw), Math.cos(wanted-p.yaw));
         p.yaw += clamp(diff, -homingTurn*dt, homingTurn*dt);

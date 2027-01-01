@@ -319,6 +319,7 @@ export function applyOfficial12Balance(characters) {
 //  - Azure (2026-12-30): surf dash 3000 → 2800.
 //  - Blue (2026-12-30): marble range 20 → 17 tiles, then 15 (2026-12-31).
 //  - Gold, Salmon (2026-12-31): 7,000 → 7,300 HP. Azure: gadget 비상 부표 cuts 30% instead of 20%.
+//  - Gold (2027-01-01): gadget 돈 뿌리기 coins chase visible enemies and fly 9 tiles instead of 7.
 //  - Crystal (2026-12-31): bots stop running once her dash is over; they used to empty Hot Zones for 2 more seconds.
 export const OFFICIAL_1_3_BALANCE = Object.freeze({
   azure: Object.freeze({ surfDamage: 2800 }), // 가젯은 아래 AZURE_GUARD_1_3
@@ -333,12 +334,15 @@ export const MOVE_SPEED_TIERS = Object.freeze({ slow: .9, normal: 1, fast: 1.1, 
 const { slow, normal, fast, veryFast } = MOVE_SPEED_TIERS;
 export const OFFICIAL_1_3_SPEED = Object.freeze({ pink: veryFast, maroon: veryFast, red: veryFast, mint: fast, azure: fast, crystal: normal, yellow: slow });
 const AZURE_GUARD_1_3 = .3;
+export const GOLD_COIN_1_3 = Object.freeze({ range: 9, homingTurnRate: 8 }); // 동전 5개가 보이는 적을 쫓아간다
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
   for (const [id, speed] of Object.entries(OFFICIAL_1_3_SPEED)) if (characters[id]) characters[id].moveSpeedMultiplier = speed;
   if (characters.crystal) characters.crystal.ultimate.telegraphEscapeDuration = 0;
   if (characters.azure?.gadget) characters.azure.gadget = { ...characters.azure.gadget, damageReduction: AZURE_GUARD_1_3,
     summary: characters.azure.gadget.summary.replace('피해를 20% 줄입니다', `피해를 ${AZURE_GUARD_1_3 * 100}% 줄입니다`) };
+  if (characters.gold?.gadget) characters.gold.gadget = { ...characters.gold.gadget, ...GOLD_COIN_1_3,
+    summary: characters.gold.gadget.summary.replace('던집니다. 사거리 7타일', `던집니다. 동전은 보이는 적을 쫓아갑니다. 사거리 ${GOLD_COIN_1_3.range}타일`) };
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
   if (characters.blue) {
     replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);

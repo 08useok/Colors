@@ -26,7 +26,7 @@
       if (localStorage.getItem("skullCreekLang") === "en") document.documentElement.lang = "en";
     } catch { /* Storage may be unavailable. */ }
   </script>
-  <script type="module" async src="./src/official/english.js?v=2"></script>
+  <script type="module" async src="./src/official/english.js?v=3"></script>
   <script>
     // Start the last used character's model right away; src/beta-season.js picks up the same download.
     try {
@@ -324,6 +324,6 @@
     <label>벌목 진행 <progress id="chop-progress" max="2" value="0"></progress></label>
     <button id="chop-wood-close" type="button">로비로 돌아가기</button>
   </aside>
-  <script type="module" src="./src/beta-season.js?v=0.9.266-duo-opening"></script>
+  <script type="module" src="./src/beta-season.js?v=0.9.267-gold-coin"></script>
 </body>
 </html>
