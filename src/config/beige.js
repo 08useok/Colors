@@ -17,6 +17,6 @@ export const BEIGE = {
   },
   gadget: {
     name: '찌르기', kind: 'stab', cooldown: 16, range: 2.5, width: .8, delay: .1, damage: 3000, stunDuration: .4,
-    summary: '앞쪽 2.5타일 안의 적 한 명을 큰 바늘로 찔러 3,000 피해를 주고 0.4초 기절시킵니다. 탄약을 쓰지 않으며 궁극기를 충전하지 않습니다.',
+    summary: '앞쪽 2.5타일 안의 적 한 명을 큰 바늘로 찔러 3,000 피해를 주고 0.4초 기절시킵니다. 탄약을 쓰지 않습니다. 쓰면 궁극기를 바로 30% 충전합니다.', instantCharge: .3,
   },
 };

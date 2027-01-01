@@ -47,7 +47,10 @@ const TEXT = new Map([
   ['다음 전기구슬이 적중하면 #타일 안의 가장 가까운 다른 적에게 전류가 이어져 원래 피해의 #%를 줍니다. 둔화는 처음 맞은 적에게만 걸립니다.', 'When your next orb hits, the current jumps to the nearest other enemy within {0} tiles for {1}% of the damage. Only the first enemy hit is slowed.'],
 ]);
 
+const CHARGES = / 쓰면 궁극기를 바로 (\d+)% 충전합니다\.$/; // 1-3에 여러 가젯 설명 끝에 붙는 문장
 export function englishText(korean) {
+  const charge = korean?.match(CHARGES), before = charge && englishText(korean.replace(CHARGES, ''));
+  if (charge) return before && `${before} Using it instantly charges ${charge[1]}% of your ultimate.`;
   const numbers = korean?.match(NUMBER) ?? [], template = TEXT.get(korean?.replace(NUMBER, '#'));
   return template?.replace(/\{(\d)\}/g, (_, i) => numbers[i]);
 }

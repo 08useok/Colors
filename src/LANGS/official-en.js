@@ -1328,7 +1328,7 @@ export const EN = {
   "실타래 포획": "Yarn Catch",
   "#타일까지 실타래를 던져 처음 맞은 적에게 # 피해를 주고 베이지 앞 #타일까지 끌어온 뒤 #초 기절시킵니다. 끌려오는 적은 움직이거나 공격할 수 없습니다. 끌어오는 동안 베이지는 움직일 수 있지만 공격할 수 없습니다. 벽을 통과하지 않습니다. 적에게 일반 공격을 #회 맞히면 충전됩니다.": "Throws yarn up to {0} tiles, dealing {1} damage to the first enemy hit, pulling it to {2} tiles in front of Beige and stunning it for {3} seconds. A pulled enemy cannot move or attack. Beige can move but not attack while pulling. Does not pass through walls. Charges after {4} basic hits.",
   "찌르기": "Stab",
-  "앞쪽 #타일 안의 적 한 명을 큰 바늘로 찔러 # 피해를 주고 #초 기절시킵니다. 탄약을 쓰지 않으며 궁극기를 충전하지 않습니다.": "Stabs one enemy within {0} tiles ahead with a big needle for {1} damage and stuns it for {2} seconds. Uses no ammo and does not charge the ultimate.",
+  "앞쪽 #타일 안의 적 한 명을 큰 바늘로 찔러 # 피해를 주고 #초 기절시킵니다. 탄약을 쓰지 않습니다. 쓰면 궁극기를 바로 #% 충전합니다.": "Stabs one enemy within {0} tiles ahead with a big needle for {1} damage and stuns it for {2} seconds. Costs no ammo. Using it instantly charges {3}% of your ultimate.",
   "튕기는 톱니로 견제하고 회복 장치로 자리를 지키는 중거리 지원형입니다.": "A mid-range support who pokes with bouncing gears and holds ground with a healing station.",
   "튕기는 톱니": "Bouncing Gear",
   "#타일까지 톱니를 던져 # 피해를 줍니다. 톱니는 맞은 적에게서 #타일 안의 가장 가까운 다른 적에게 튕기며, 최대 #명까지 맞힙니다. 벽을 통과하지 않습니다.": "Throws a gear up to {0} tiles for {1} damage. It bounces to the nearest other enemy within {2} tiles, hitting up to {3} enemies. Does not pass through walls.",

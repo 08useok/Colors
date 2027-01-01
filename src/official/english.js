@@ -1,6 +1,6 @@
 // English mode for the official game screens. The game code keeps writing Korean; this file swaps the text
 // on the way to the screen (page text, labels and words drawn on canvases). Korean mode does nothing here.
-import { englishText } from '../wiki-data/official-english.js?v=2';
+import { englishText } from '../wiki-data/official-english.js?v=3';
 
 export const LANGUAGE_KEY = 'skullCreekLang'; // shared with the wiki and the season 8 archive
 const HANGUL = /[가-힣]/, NUMBER = /\d(?:[\d,.]*\d)?/g, TOKEN = /[\uE000-\uEFFF]/g;
@@ -137,7 +137,7 @@ if (typeof document !== 'undefined') {
   let language = null;
   try { language = localStorage.getItem(LANGUAGE_KEY); } catch { /* Storage may be unavailable: stay in Korean. */ }
   if (language === 'en') {
-    try { active = createTranslator((await import('../LANGS/official-en.js?v=2')).EN); start(); }
+    try { active = createTranslator((await import('../LANGS/official-en.js?v=3')).EN); start(); }
     catch (error) { active = null; console.warn('English text could not be loaded', error); }
   }
 }

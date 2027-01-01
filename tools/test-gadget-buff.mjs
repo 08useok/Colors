@@ -27,7 +27,7 @@ assert.equal(applyOfficial13Balance(defs).pink.gadget.cooldown, 17); assert.deep
 const world = () => createBeta6Combat(defs, { bounds: 40, gadgets: true, aimError: 0 }), still = { automatic: false, next: 0 };
 const run = (w, s) => { for (let i = 0; i < Math.round(s * 60); i++) w.update(1 / 60); };
 { const w = world(), a = w.add('red', { ...still, team: 'a' }), b = w.add('cyan', { ...still, x: 5, team: 'b' }); assert(w.gadget(a, { angle: 0 })); assert.equal(b.lockUntil, 1.5); }
-{ const w = world(), a = w.add('gold', { ...still, team: 'a' }), b = w.add('red', { ...still, x: 6.5, team: 'b' }), hp = b.hp; assert(w.gadget(a, { angle: 0 })); run(w, .6); assert.equal(hp - b.hp, 800); assert.equal(a.charge, 0); }
+{ const w = world(), a = w.add('gold', { ...still, team: 'a' }), b = w.add('red', { ...still, x: 6.5, team: 'b' }), hp = b.hp; assert(w.gadget(a, { angle: 0 })); run(w, .6); assert.equal(hp - b.hp, 800); assert(Math.abs(a.charge - 1.8) < 1e-9, '30% on use (1-3), nothing from the hit'); }
 { const w = world(), a = w.add('black', { ...still, team: 'a' }); assert(w.gadget(a, { angle: 0 })); assert(Math.abs(a.x - 6) < .3); run(w, 12.9); assert(!w.gadget(a, { angle: Math.PI })); run(w, .2); assert(w.gadget(a, { angle: Math.PI })); }
 { const bite = gadget => { const w = world(), a = w.add('purple', { ...still, team: 'a' }), b = w.add('red', { ...still, x: 4, team: 'b', hp: 200000 }); if (gadget) assert(w.gadget(a)); w.fire(a, b); run(w, .5); const left = b.poisonUntil - w.time, hp = b.hp; run(w, 1.02); return [left, hp - b.hp]; };
   const [plain, tick] = bite(false), [long, strong] = bite(true); assert(Math.abs(long - plain - 2) < .05); assert(Math.abs(strong / tick - 3) < 1e-6); }

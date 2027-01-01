@@ -41,9 +41,9 @@ const wall = (from, to) => ({ blocked: (x, z, r = .1) => x > from - r && x < to 
   const w = make(), b = w.still('beige', { team: 'a', charge: 5 }), boss = w.still('crimson', { team: 'b', x: 6 }); boss.d = { ...boss.d, boss: true }; const hp = boss.hp; w.world.cast(b, boss); w.run(1); assert.equal(hp - boss.hp, U.damage); assert.equal(boss.x, 6);
   const v = make(), c = v.still('beige', { team: 'a', charge: 5 }), held = v.still('crimson', { team: 'b', x: 6, lockUntil: 3 }); v.world.cast(c, held); v.run(1.5); assert.equal(held.lockUntil, 3);
 }
-{ // 찌르기: 0.1 s later, one enemy, 3,000 and 0.4 s stun, free and without charge.
+{ // 찌르기: 0.1 s later, one enemy, 3,000 and 0.4 s stun, free; 30% of the ultimate on use.
   const { world, still, run } = make(), a = still('beige', { team: 'a', ammo: 0 }), foe = still('crimson', { team: 'b', x: 2 }), second = still('crimson', { team: 'b', x: 2.4 }), hp = foe.hp;
-  assert(world.gadget(a, { angle: 0 })); run(.05); assert.equal(foe.hp, hp); run(.1); assert.deepEqual([hp - foe.hp, hp - second.hp], [G.damage, 0]); assert.equal(a.charge, 0);
+  assert(world.gadget(a, { angle: 0 })); run(.05); assert.equal(foe.hp, hp); run(.1); assert.deepEqual([hp - foe.hp, hp - second.hp], [G.damage, 0]); assert(Math.abs(a.charge - U.chargeRequired * .3) < 1e-9, '30% on use');
   assert(!world.fire(foe, a)); run(.4); assert(world.fire(foe, a)); assert(!world.gadget(a, { angle: 0 })); run(G.cooldown); assert(world.gadget(a, { angle: 0 }));
 }
 { // Bots use all three.

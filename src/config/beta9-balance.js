@@ -333,6 +333,8 @@ export const OFFICIAL_1_3_BALANCE = Object.freeze({
 export const MOVE_SPEED_TIERS = Object.freeze({ slow: .9, normal: 1, fast: 1.1, veryFast: 1.2 });
 const { slow, normal, fast, veryFast } = MOVE_SPEED_TIERS;
 export const OFFICIAL_1_3_SPEED = Object.freeze({ pink: veryFast, maroon: veryFast, red: veryFast, mint: fast, azure: fast, crystal: normal, yellow: slow });
+// 직접 움직이거나 적에게 거는 가젯은 쓰면 궁극기를 바로 채운다(2027-01-01). 피해 감소·보호막·「다음 공격 강화」처럼 효과만 붙는 가젯은 뺀다.
+export const GADGET_CHARGE_1_3 = Object.freeze({ share: .3, ids: Object.freeze(['red', 'cyan', 'lavender', 'gold', 'ivory', 'crimson', 'raspberry', 'black']) /* 베이지는 beige.js에 있다 */ });
 const AZURE_GUARD_1_3 = .3;
 export const GOLD_COIN_1_3 = Object.freeze({ range: 9, homingTurnRate: 8 }); // 동전 5개가 보이는 적을 쫓아간다
 export function applyOfficial13Balance(characters) {
@@ -343,6 +345,8 @@ export function applyOfficial13Balance(characters) {
     summary: characters.azure.gadget.summary.replace('피해를 20% 줄입니다', `피해를 ${AZURE_GUARD_1_3 * 100}% 줄입니다`) };
   if (characters.gold?.gadget) characters.gold.gadget = { ...characters.gold.gadget, ...GOLD_COIN_1_3,
     summary: characters.gold.gadget.summary.replace('던집니다. 사거리 7타일', `던집니다. 동전은 보이는 적을 쫓아갑니다. 사거리 ${GOLD_COIN_1_3.range}타일`) };
+  const charged = ` 쓰면 궁극기를 바로 ${GADGET_CHARGE_1_3.share * 100}% 충전합니다.`;
+  for (const id of GADGET_CHARGE_1_3.ids) { const g = characters[id]?.gadget; if (g && !g.instantCharge) characters[id].gadget = { ...g, instantCharge: GADGET_CHARGE_1_3.share, summary: g.summary + charged }; }
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
   if (characters.blue) {
     replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);

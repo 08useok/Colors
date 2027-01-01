@@ -254,12 +254,10 @@ export function createBeta6Combat(definitions, options = {}) {
       });
     } else if (g.kind === 'empowerAttack') {
       a.empoweredAttack = g.effect;
-      if (g.instantCharge && a.u) a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.instantCharge); // Hacienda 농장 울타리
       if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
     }
     else if (g.kind === 'empowerUltimate') {
       a.empoweredUltimate = g.effect;
-      if (g.instantCharge && a.u) a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.instantCharge); // the gauge only, never the transform
     }
     else if (g.kind === 'absorbShield') { a.gadgetShield = g.health * (a.powerMultiplier ?? 1); a.gadgetShieldUntil = time + g.duration; }
     else if (g.kind === 'parry') a.gadgetParryUntil = time + g.duration;
@@ -289,6 +287,8 @@ export function createBeta6Combat(definitions, options = {}) {
     } else if (g.kind === 'guard') { a.gadgetGuardUntil = time + g.duration; a.gadgetGuardReduction = g.damageReduction; }
     // Cream: using 깨진 유리병 again clears the shards still on the ground.
     if (g.effect === 'brokenGlass') for (let i = zones.length - 1; i >= 0; i--) if (zones[i].kind === 'glassShard' && zones[i].owner === a) zones.splice(i, 1);
+    // 쓰면 바로 충전(정식 시즌 1-2 살몬, 1-3 아홉 명, 하시엔다): the gauge only, never the transform.
+    if (g.instantCharge && a.u) a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.instantCharge);
     a.gadgetReadyAt = time + g.cooldown;
     emit('gadget', { owner: a, kind: g.kind, from: aim.from });
     return true;
