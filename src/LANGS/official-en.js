@@ -883,7 +883,7 @@ export const EN = {
   "전기구슬을 맞히면 #초 동안 #% 느려져요. 첫 발로 늦추고, 닿기 전에 계속 물러나며 쏘세요.": "The electric orb slows by {1}% for {0} seconds. Slow it with the first shot and keep backing away as you fire.",
   "#타일 사거리로 먼저 늦추세요. 느려진 그린은 #타일 안으로 들어오기 어려워요.": "Slow it first from {0} tiles. A slowed Green struggles to get within {1} tiles.",
   "전기구슬에 맞으면 #% 느려져서 블루가 피하기 어려워요. #타일쯤에서 옆으로 움직이며 계속 맞히세요.": "The orb slows Blue by {0}%, making it hard to dodge. Keep hitting from about {1} tiles while moving sideways.",
-  "레드가 #타일 안에 오기 전에 「질풍 강타」로 멀리 밀어내세요. #번만 맞히면 다시 찹니다.": "Push Red far away with Gale Strike before it gets within {0} tiles. It charges again after {1} hits.",
+  "레드가 #타일 안에 오기 전에 「질풍 강타」로 멀리 밀어내세요. 알약을 많이 맞힐수록 빨리 다시 찹니다.": "Push Red far away with Gale Strike before it gets within {0} tiles. The more pills you land, the sooner it charges again.",
   "알약 #발을 #타일쯤에서 정면으로 맞히고, 다가오면 「질풍 강타」로 밀어내세요.": "Land all {0} pills head-on from about {1} tiles, and push it away with Gale Strike when it comes close.",
   "알약 #발이 나란히 날아가서 블루가 피하기 어려워요. #타일까지 들어가 정면으로 맞히세요.": "The {0} pills fly side by side, so Blue struggles to dodge. Go in to {1} tiles and hit head-on.",
   "독침으로 독을 건 뒤 물러나세요. 붙으면 「독성 대도약」으로 뛰어넘어 뒤로 빠지세요.": "Poison it with needles, then back off. If it gets close, jump over it with Toxic Leap.",

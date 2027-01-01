@@ -337,7 +337,8 @@ export const OFFICIAL_1_3_SPEED = Object.freeze({ pink: veryFast, maroon: veryFa
 export const GADGET_CHARGE_1_3 = Object.freeze({ share: .3, ids: Object.freeze(['red', 'cyan', 'lavender', 'gold', 'ivory', 'crimson', 'raspberry', 'black']) /* 베이지는 beige.js에 있다 */ });
 const AZURE_GUARD_1_3 = .3;
 // 시안 「질풍 강타」(2027-01-01, 사용자 확정): 피해 6,200 → 4,000, 대신 사거리는 밀어내는 거리(8타일)의 1.5배.
-export const CYAN_GALE_1_3 = Object.freeze({ damage: 4000, rangePerKnockback: 1.5 });
+// 충전은 알약 1대에 1칸, 14칸이면 가득(전에는 4대). 한 번 쏘면 적 한 명에게 2대가 맞는다.
+export const CYAN_GALE_1_3 = Object.freeze({ damage: 4000, rangePerKnockback: 1.5, pillHits: 14 });
 export const GOLD_COIN_1_3 = Object.freeze({ range: 9, homingTurnRate: 8 }); // 동전 5개가 보이는 적을 쫓아간다
 export function applyOfficial13Balance(characters) {
   for (const [id, stats] of Object.entries(OFFICIAL_1_3_BALANCE)) if (characters[id]) Object.assign(characters[id], structuredClone(stats));
@@ -352,9 +353,12 @@ export function applyOfficial13Balance(characters) {
   if (characters.azure) for (const key of ['description', 'descriptionEn']) replaceText(characters.azure.basicAttack, key, [['3000', String(OFFICIAL_1_3_BALANCE.azure.surfDamage)]]);
   if (characters.cyan) {
     const u = characters.cyan.ultimate = { ...characters.cyan.ultimate }, before = u.damage;
-    Object.assign(u, { damage: CYAN_GALE_1_3.damage, range: u.knockback * CYAN_GALE_1_3.rangePerKnockback });
-    replaceText(u, 'description', [[`전방으로 강풍을 발사해 ${before} 피해`, `전방 ${u.range}타일까지 강풍을 발사해 ${u.damage} 피해`]]);
-    replaceText(u, 'descriptionEn', [[`Launches a gust forward, dealing ${before} damage`, `Launches a gust up to ${u.range} tiles forward, dealing ${u.damage} damage`]]);
+    Object.assign(u, { damage: CYAN_GALE_1_3.damage, range: u.knockback * CYAN_GALE_1_3.rangePerKnockback, chargeRequired: CYAN_GALE_1_3.pillHits });
+    characters.cyan.basicUltimateChargeMultiplier = 1;
+    replaceText(characters.cyan.basicAttack, 'description', [[/일반 공격 적중당 궁극기를 [\d.]+칸 충전합니다\./g, '알약이 1대 맞을 때마다 궁극기를 1칸 충전합니다.']]);
+    replaceText(characters.cyan.basicAttack, 'descriptionEn', [[/grants [\d.]+ ultimate charge per hit/g, 'grants 1 ultimate charge per pill that hits']]);
+    replaceText(u, 'description', [[`전방으로 강풍을 발사해 ${before} 피해`, `전방 ${u.range}타일까지 강풍을 발사해 ${u.damage} 피해`], [/필요한 궁극기 충전은 1\.5칸이며 일반 공격 \d+회 적중으로 충전합니다\./g, `알약을 ${u.chargeRequired}대 맞히면 충전됩니다.`]]);
+    replaceText(u, 'descriptionEn', [[`Launches a gust forward, dealing ${before} damage`, `Launches a gust up to ${u.range} tiles forward, dealing ${u.damage} damage`], [/Requires 1\.5 ultimate charge units \(\w+ basic hits\)\./g, `Charged by ${u.chargeRequired} pill hits.`]]);
   }
   if (characters.blue) {
     replaceText(characters.blue.basicAttack, 'description', [['사거리 20타일', `사거리 ${OFFICIAL_1_3_BALANCE.blue.bulletRange}타일`]]);

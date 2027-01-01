@@ -1,6 +1,6 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
 import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=6";
-import { aiDuelTips } from "./config/ai-duel-tips.js?v=8";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
@@ -54,9 +54,9 @@ import { BETA_CHARACTERS as BASE_BETA_CHARACTERS, BETA5_BALANCE_OVERRIDES } from
 import { applyBeta6Balance } from "./config/beta6-balance.js?v=3";
 import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
-import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=65";
+import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=66";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=220";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=221";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -94,7 +94,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=4";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=5";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
