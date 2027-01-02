@@ -1,4 +1,4 @@
-import { SEASON_1_3 } from '../official/season-theme.js?v=9';
+import { SEASON_1_3 } from '../official/season-theme.js?v=10';
 
 // 캐릭터 티어. TIERS는 정식 시즌 1-2 수치, TIERS_1_3은 1-3 수치이며 1-3이 시작하면 바뀐다. 7개 모드 평균이 강한 순서대로 적는다.
 // 0은 OP, 1~5는 승률 순위를 20%씩 나눈 티어. modes는 TIER_MODES 순서다.

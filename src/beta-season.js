@@ -23,11 +23,13 @@ import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
 import { createChristmasLobby } from "./visuals/christmas-lobby.js?v=4";
-import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, season111Active, season12Active, season13Active, themeSegment, themeNow } from "./official/season-theme.js?v=9";
+import { SEASON_1_1_1, SEASON_1_2, SEASON_1_3, SEASON_1_4, season111Active, season12Active, season13Active, season14Active, themeSegment, themeNow } from "./official/season-theme.js?v=10";
 import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=3";
 import { themeFactoryArena, addFactoryDecor } from "./visuals/factory-arenas.js?v=2";
 import { createFactoryLobby } from "./visuals/factory-lobby.js?v=1";
+import { SPRING_COLORS, themeSpringArena, addSpringDecor } from "./visuals/spring-arenas.js?v=1";
+import { createSpringLobby } from "./visuals/spring-lobby.js?v=1";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=3";
 import { DUO_ARENA, DUO_BORDER, DUO_MAPS, DUO_RULES, DUO_SPAWNS, duoSafeArea } from "./config/duo-ring.js?v=1";
@@ -36,7 +38,7 @@ import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=9";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
 import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=5";
 import { canyonKnockoutMap } from './config/beta-canyon-map.js?v=1';
-import { drawnEventMap } from './config/drawn-event-maps.js?v=3';
+import { drawnEventMap } from './config/drawn-event-maps.js?v=4';
 import * as THREE from "three";
 const modelLoading = createModelLoadingScreen(new THREE.LoadingManager());
 const respawnShields = createRespawnShields();
@@ -56,7 +58,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=231";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=232";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=120";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -69,7 +71,7 @@ import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champi
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=21";
+import { createLobbyPlay } from "./official/lobby-play.js?v=22";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=13";
@@ -94,7 +96,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=9";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=10";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -120,8 +122,11 @@ const OFFICIAL_THEME_NOW = themeNow({ test: IS_OFFICIAL_TEST, search: location.s
 const OFFICIAL_THEME_1_1_1 = IS_OFFICIAL_SEASON && season111Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_NOW, { test: IS_OFFICIAL_TEST });
 const OFFICIAL_THEME_1_3 = IS_OFFICIAL_SEASON && season13Active(OFFICIAL_THEME_NOW);
+const OFFICIAL_THEME_1_4 = IS_OFFICIAL_SEASON && season14Active(OFFICIAL_THEME_NOW);
 // 1-3 has its own lobby, Knockout, Showdown, Soccer Kick and Gold Rush tracks; the other modes keep the 1-2 tracks.
-const OFFICIAL_RING_MUSIC = OFFICIAL_THEME_1_2 || OFFICIAL_THEME_1_3;
+// 1-4 plays the 1-3 tracks until its own songs are ready.
+const OFFICIAL_FACTORY_MUSIC = OFFICIAL_THEME_1_3 || OFFICIAL_THEME_1_4;
+const OFFICIAL_RING_MUSIC = OFFICIAL_THEME_1_2 || OFFICIAL_FACTORY_MUSIC;
 // Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
 const OFFICIAL_1_2_BALANCE_ACTIVE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || Date.now() >= SEASON_1_2.start);
 // 정식 시즌 1-3 balance (Pink): on the test page now, on the public page from 2027-01-31 00:00 KST (checked at load).
@@ -219,7 +224,7 @@ const BETA_SEASON_BGM = {
   beta8: "./assets/beta9-the-final-ascent.mp3?v=1",
 };
 const betaSeasonBgm = new Audio(
-  OFFICIAL_THEME_1_3
+  OFFICIAL_FACTORY_MUSIC
     ? "./assets/official-gearbox-carnival.mp3?v=1"
     : OFFICIAL_RING_MUSIC
     ? "./assets/official-under-the-ring-lights.mp3?v=1"
@@ -232,12 +237,12 @@ const betaBattleBgm = BETA_SEASON_ID === "beta8" ? new Audio(BETA_SEASON_BGM.bet
 if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.preload = "metadata"; }
 const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.entries({
   // 시즌 9 신곡
-  knockout: OFFICIAL_THEME_1_3 ? "official-iron-pendulum" : OFFICIAL_RING_MUSIC ? "official-iron-stance" : "beta9-one-round-remains",
+  knockout: OFFICIAL_FACTORY_MUSIC ? "official-iron-pendulum" : OFFICIAL_RING_MUSIC ? "official-iron-stance" : "beta9-one-round-remains",
   soccer: "beta9-the-final-kick",
   gemGrab: "beta9-gilded-apex",
   chopWood: "beta9-victory-at-timber-peak",
   // 이번 시즌에도 이어지는 이벤트는 시즌 8 곡을 다시 재생한다.
-  showdown: OFFICIAL_THEME_1_3 ? "official-iron-pendulum" : "beta8-graveyard-gambit",
+  showdown: OFFICIAL_FACTORY_MUSIC ? "official-iron-pendulum" : "beta8-graveyard-gambit",
   goldRush: "beta8-vault-of-the-greedy-phantom",
   training: "beta8-violet-courtyard-study",
   // 정식 시즌 1 핫 존
@@ -245,10 +250,10 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   // 정식 시즌 1 찹 우드 (베타는 위의 chopWood 곡 그대로)
   officialChopWood: "official-timber-and-tinsel",
   officialGemGrab: OFFICIAL_RING_MUSIC ? "official-center-court-rush" : "official-victory-under-snowfall",
-  officialSoccer: OFFICIAL_THEME_1_3 ? "official-anvil-brass-blitz" : "official-championship-sleigh-ride",
+  officialSoccer: OFFICIAL_FACTORY_MUSIC ? "official-anvil-brass-blitz" : "official-championship-sleigh-ride",
   ...(OFFICIAL_RING_MUSIC ? { ringTempo: "official-ring-tempo" } : {}),
   // 정식 시즌 1-3 골드 러쉬: 베타 시즌 2(골드 러쉬 테마) 로비 곡
-  ...(OFFICIAL_THEME_1_3 ? { factoryGoldRush: "unused/beta2-lobby-bgm" } : {}),
+  ...(OFFICIAL_FACTORY_MUSIC ? { factoryGoldRush: "unused/beta2-lobby-bgm" } : {}),
 }).map(([mode, name]) => {
   const track = new Audio(`./assets/${name}.mp3?v=1`);
   track.loop = true;
@@ -647,7 +652,7 @@ if (IS_OFFICIAL_SEASON) {
   const heading = document.querySelector(".beta-header h1");
   const tagline = document.querySelector(".beta-header p");
   const rankChip = document.querySelector(".rank-chip");
-  if (rankChip) rankChip.textContent = OFFICIAL_THEME_1_2 || OFFICIAL_THEME_1_3 ? themeSegment(OFFICIAL_THEME_NOW).label : "SEASON 1";
+  if (rankChip) rankChip.textContent = OFFICIAL_THEME_1_2 || OFFICIAL_THEME_1_3 || OFFICIAL_THEME_1_4 ? themeSegment(OFFICIAL_THEME_NOW).label : "SEASON 1";
   if (chip) chip.textContent = releaseVersion ?? "SEASON 1";
   if (heading) heading.textContent = "정식 시즌 1";
   if (tagline) tagline.textContent = `🎄 크리스마스 시즌 · 정식 시즌 1 · ${CHARACTERS.length}종 전투`;
@@ -697,6 +702,18 @@ if (IS_OFFICIAL_SEASON) {
       if (heading) heading.textContent = DUO_SEGMENT.name;
       if (tagline) tagline.textContent = `👥 듀오 링 개막전 · ${DUO_SEGMENT.name} · ${CHARACTERS.length}종 전투`;
       if (loading) loading.querySelector("strong").textContent = DUO_SEGMENT.label;
+    }
+  }
+  // 정식 시즌 1-4 (3.16 – ): 「봄 장터」 — blossoms, striped awnings and a sunny sky.
+  if (OFFICIAL_THEME_1_4) {
+    document.documentElement.classList.add("official-season-1-4"); document.body.classList.add("official-season-1-4");
+    const segment = themeSegment(OFFICIAL_THEME_NOW);
+    if (heading) heading.textContent = segment.name;
+    if (tagline) tagline.textContent = `🌸 봄 장터 개장 · ${segment.name} · ${CHARACTERS.length}종 전투`;
+    if (loading) {
+      loading.querySelector("strong").textContent = segment.label;
+      loading.querySelector("b").textContent = "SPRING MARKET · OFFICIAL";
+      loading.querySelector("span").textContent = "벚꽃 흩날리는 봄 장터로 입장하는 중…";
     }
   }
   beta6LoadingScreen?.setAttribute("aria-label", "정식 시즌 1 불러오는 중");
@@ -1264,7 +1281,7 @@ const factoryEffects = createFactorySkinEffects(scene, (x, z) => groundHeightAt(
 // 'tools' (공장장 탄), 'welding' (용접공 블랙) or undefined. Only the player wears skins.
 const playerSkinLook = () => wornModelSkin(betaState.selectedCharacter, betaState.selectedSkins[betaState.selectedCharacter])?.effect;
 const tanGunStage = gun => Math.max(0, TAN_GUNS.findIndex(item => item.name === gun.name));
-const seasonSkyColor = IS_CHAMPIONS_THEME ? 0x121a33 : IS_BETA7_TEST ? 0xd59a52 : IS_BETA6_TEST ? 0x54bfe8 : IS_BETA5_TEST ? 0x91dfff : 0x8ac9dc;
+const seasonSkyColor = OFFICIAL_THEME_1_4 ? 0xa9dcf2 : IS_CHAMPIONS_THEME ? 0x121a33 : IS_BETA7_TEST ? 0xd59a52 : IS_BETA6_TEST ? 0x54bfe8 : IS_BETA5_TEST ? 0x91dfff : 0x8ac9dc;
 scene.background = new THREE.Color(seasonSkyColor);
 scene.fog = new THREE.FogExp2(seasonSkyColor, IS_BETA8_TEST ? 0.006 : IS_BETA5_TEST ? 0.009 : 0.012);
 
@@ -1295,9 +1312,9 @@ function getArenaSolids() {
   if (currentArenaMode === "gemGrab") return gemGrabSolids;
   return currentArenaMode === "showdown" ? showdownSolids : solids;
 }
-const platformMaterial = new THREE.MeshStandardMaterial({ color: IS_CHAMPIONS_THEME ? 0x33467a : IS_BETA7_TEST ? 0xc59a5c : IS_BETA6_TEST ? 0xe8d19b : IS_BETA5_TEST ? 0xffd4df : 0x6a7773, roughness: 0.88 });
-const trimMaterial = new THREE.MeshStandardMaterial({ color: IS_CHAMPIONS_THEME ? 0xf2c14e : IS_BETA7_TEST ? 0xe0b84d : IS_BETA6_TEST ? 0x39d5d0 : IS_BETA5_TEST ? 0x76e4d4 : 0x79d5d2, roughness: 0.42, metalness: 0.25 });
-const stoneMaterial = new THREE.MeshStandardMaterial({ color: IS_CHAMPIONS_THEME ? 0x263a6e : IS_BETA7_TEST ? 0x5b3c2a : IS_BETA6_TEST ? 0x247fa3 : IS_BETA5_TEST ? 0x7657a8 : 0x40545a, roughness: 0.92 });
+const platformMaterial = new THREE.MeshStandardMaterial({ color: OFFICIAL_THEME_1_4 ? SPRING_COLORS.paving : IS_CHAMPIONS_THEME ? 0x33467a : IS_BETA7_TEST ? 0xc59a5c : IS_BETA6_TEST ? 0xe8d19b : IS_BETA5_TEST ? 0xffd4df : 0x6a7773, roughness: 0.88 });
+const trimMaterial = new THREE.MeshStandardMaterial({ color: OFFICIAL_THEME_1_4 ? SPRING_COLORS.rug : IS_CHAMPIONS_THEME ? 0xf2c14e : IS_BETA7_TEST ? 0xe0b84d : IS_BETA6_TEST ? 0x39d5d0 : IS_BETA5_TEST ? 0x76e4d4 : 0x79d5d2, roughness: 0.42, metalness: 0.25 });
+const stoneMaterial = new THREE.MeshStandardMaterial({ color: OFFICIAL_THEME_1_4 ? SPRING_COLORS.stone : IS_CHAMPIONS_THEME ? 0x263a6e : IS_BETA7_TEST ? 0x5b3c2a : IS_BETA6_TEST ? 0x247fa3 : IS_BETA5_TEST ? 0x7657a8 : 0x40545a, roughness: 0.92 });
 
 function box(x, y, z, width, height, depth, material = platformMaterial, solid = true, destructible = false, wall = false) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
@@ -1313,7 +1330,7 @@ function box(x, y, z, width, height, depth, material = platformMaterial, solid =
 const water = new THREE.Mesh(
   new THREE.PlaneGeometry(240, 240),
   new THREE.MeshPhysicalMaterial({
-    color: IS_CHAMPIONS_THEME ? 0x121a33 : IS_BETA7_TEST ? 0xb97b3f : 0x167c99,
+    color: OFFICIAL_THEME_1_4 ? SPRING_COLORS.grass : IS_CHAMPIONS_THEME ? 0x121a33 : IS_BETA7_TEST ? 0xb97b3f : 0x167c99,
     roughness: (IS_BETA7_TEST || IS_BETA8_TEST) ? 1 : 0.18,
     metalness: (IS_BETA7_TEST || IS_BETA8_TEST) ? 0 : 0.1,
     transparent: !IS_BETA7_TEST && !IS_BETA8_TEST,
@@ -1478,7 +1495,7 @@ function createBeta7AncientRuinDecor() {
 
 createBeta7AncientRuinDecor();
 // Official Season 1 is Christmas themed: trees, candy canes, presents and snow in the lobby spots.
-const seasonLobbyDecor = IS_OFFICIAL_SEASON ? (OFFICIAL_THEME_1_3 ? createFactoryLobby(scene, map) : OFFICIAL_THEME_1_2 ? createChampionRingLobby(scene, map) : createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_1_1, snowDensity: GRAPHICS_QUALITY[gameSettings.quality].snowDensity })) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
+const seasonLobbyDecor = IS_OFFICIAL_SEASON ? (OFFICIAL_THEME_1_4 ? createSpringLobby(map, { petalDensity: GRAPHICS_QUALITY[gameSettings.quality].snowDensity, secondOpen: OFFICIAL_THEME_NOW >= SEASON_1_4.secondOpen }) : OFFICIAL_THEME_1_3 ? createFactoryLobby(scene, map) : OFFICIAL_THEME_1_2 ? createChampionRingLobby(scene, map) : createChristmasLobby(scene, map, { eve: OFFICIAL_THEME_1_1_1, snowDensity: GRAPHICS_QUALITY[gameSettings.quality].snowDensity })) : IS_CHAMPIONS_THEME ? createChampionsLobby(scene,map) : null;
 const beta8LobbyRooms = IS_BETA8_TEST ? createBeta8LobbyRooms(map, solids) : null;
 const salmonPreview = IS_BETA8_TEST ? createSalmonPreview(map, solids, canvas) : null;
 
@@ -10696,13 +10713,14 @@ function showKnockoutResult(message) {
 }
 
 const eventArenaRecords=new Map();
-function themeSeasonArena(mode,group,geometry,factory) {
+function themeSeasonArena(mode,group,geometry,look) {
   const [halfWidth,halfDepth]=mode==="chopWood" ? [15,30] : mode==="soccer" ? [SOCCER_FIELD_HALF,SOCCER_FIELD_HALF] : mode==="showdown" ? [showdownProfile.halfSize,showdownProfile.halfSize]
     : ["knockout","gemGrab"].includes(mode) ? [TEAM_ARENA.halfWidth,TEAM_ARENA.halfDepth] : [20,20];
   // Floor top near a corner of the field (ignores raised pieces such as the gem altar).
   const px=halfWidth-1,pz=halfDepth-1,floors=geometry.filter(s=>s.walkable!==false&&Math.abs(px-s.x)<=s.halfW&&Math.abs(pz-s.z)<=s.halfD).map(s=>s.top);
   const field={halfWidth,halfDepth,floorY:floors.length?Math.max(...floors):1.5,margin:mode==="goldRush"?1.8:1.6};
-  if(factory){themeFactoryArena(group,field);addFactoryDecor(group,field);return;}
+  if(look==="spring"){themeSpringArena(group,field);addSpringDecor(group,field);return;}
+  if(look==="factory"){themeFactoryArena(group,field);addFactoryDecor(group,field);return;}
   themeChampionRingArena(group,{goldWalls:["knockout","showdown","goldRush","chopWood"].includes(mode)});
   addChampionRingDecor(group,field);
 }
@@ -10757,9 +10775,10 @@ function prepareBetaEventMap(mode,plus) {
     let i=0;for(let x=0;x<cols;x++)for(let z=0;z<rows;z++){matrix.makeTranslation(r.x-r.width/2+(x+.5)*r.width/cols,2,r.z-r.depth/2+(z+.5)*r.depth/rows);m.setMatrixAt(i++,matrix);}m.castShadow=true;record.overlay.add(m);
   }
   // Season look: colours plus decor outside the field (visual only, no solids). 정식 시즌 1-3 is the factory, before that
-  // 「챔피언의 링」. Factory maps keep the factory look whenever they are played (the test page lists them already).
+  // 「챔피언의 링」, from 1-4 the spring market. Factory maps keep the factory look whenever they are played (the test page lists them already).
   const factory=IS_OFFICIAL_SEASON&&(drawn?.theme==="factory"||OFFICIAL_THEME_1_3);
-  if(factory||OFFICIAL_THEME_1_2)themeSeasonArena(mode,group,geometry,factory);
+  const look=factory?"factory":OFFICIAL_THEME_1_4?"spring":OFFICIAL_THEME_1_2?"ring":null;
+  if(look)themeSeasonArena(mode,group,geometry,look);
   // Include the original map walls in navigation without replacing their visuals.
   if (index === 0 && mode !== "knockout") {
     const originalWalls = record.walls.map(s => {
@@ -10805,7 +10824,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   }
   resetAllUltimateCharges();
   // 경기 중에 다른 모드를 바로 시작해도 음악이 남지 않게 여기서 한 번에 고른다.
-  const useRingTempo = OFFICIAL_RING_MUSIC && (hotZone || mode === "chopWood" || (["soccer", "goldRush"].includes(mode) && !OFFICIAL_THEME_1_3));
+  const useRingTempo = OFFICIAL_RING_MUSIC && (hotZone || mode === "chopWood" || (["soccer", "goldRush"].includes(mode) && !OFFICIAL_FACTORY_MUSIC));
   const officialTracks = {
     chopWood: beta8MatchBgm.officialChopWood,
     gemGrab: beta8MatchBgm.officialGemGrab,
@@ -11537,6 +11556,7 @@ function updateLocation() {
   if (IS_OFFICIAL_SEASON) {
     if (OFFICIAL_THEME_1_2) { locationName.textContent = "챔피언의 링"; return; }
     if (OFFICIAL_THEME_1_3) { locationName.textContent = "공장"; return; }
+    if (OFFICIAL_THEME_1_4) { locationName.textContent = "봄 장터"; return; }
     locationName.textContent = z < -28 ? "산타 성 관문" : z > 28 ? "눈꽃 결투장" : x < -28 ? "눈사람 훈련장" : x > 28 ? "선물 공방" : "크리스마스 광장";
     return;
   }
