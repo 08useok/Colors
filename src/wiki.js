@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-7';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-73';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-74';
 import {SEASON_1_3} from './official/season-theme.js?v=9';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=31';
 import {fillEnglish} from './wiki-data/official-english.js?v=3';

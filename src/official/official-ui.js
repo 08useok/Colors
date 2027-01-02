@@ -3,6 +3,7 @@
 import * as P from './progression.js?v=31';
 import * as F from './factory-event.js?v=1';
 import * as D from './duo-opening.js?v=1';
+import * as B from './color-box.js?v=1';
 import { modeOpen } from '../config/mode-rotation.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -13,7 +14,7 @@ const nextKstDay = time => { const d = KST_DATE(time); return Date.parse(d.toISO
 const until = ms => { const m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m % 60}분` : `${m % 60}분`; };
 const MODE_LABEL = { gemGrab: '젬 그랩', knockout: '녹아웃', hotZone: '핫 존' };
 
-export function createOfficialUi({ state, save, title, content, toast, characters, startRanked, openDuoRing = null, onChange = () => {}, now = () => Date.now() }) {
+export function createOfficialUi({ state, save, title, content, toast, characters, startRanked, openDuoRing = null, boxGadgets = [], boxSkins = [], skinName = skin => skin.name, onChange = () => {}, now = () => Date.now() }) {
   const official = () => state.official;
   // Korean display names for the official screens (several characters still carry English names in CHARACTERS).
   const KO_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
@@ -133,11 +134,49 @@ export function createOfficialUi({ state, save, title, content, toast, character
       }).join('')}</div>${o.pendingRewards.length ? `<p>지급 대기: ${o.pendingRewards.length}개 (스킨은 출시되면 지급됩니다)</p>` : ''}`;
   }
   function passBonusHtml(o) {
-    const B = P.PASS_BONUS, earned = P.passBonusEarned(o), ready = P.passBonusReady(o), gems = (ready.free + ready.premium) * B.gems;
-    const reached = P.passTier(o) >= P.PASS_TIERS, xp = o.pass.xp - P.PASS_TIERS * P.PASS_XP_PER_TIER - earned * B.xp;
-    return `<p>50단계 추가 보상 · ${B.xp} XP마다 💎 ${B.gems} (프리미엄 패스는 💎 ${B.gems * 2}) · ${earned} / ${B.max}번<br>${!reached ? '50단계를 채우면 시작됩니다.' : earned >= B.max ? '추가 보상을 모두 채웠습니다.' : `다음 보상까지 ${xp} / ${B.xp} XP`} ${reached ? `<button data-official-pass-bonus ${gems ? '' : 'disabled'}>${gems ? `💎 ${gems} 받기` : '받을 보상 없음'}</button>` : ''}</p>`;
+    const { xp: step, max, gems: each } = P.PASS_BONUS, earned = P.passBonusEarned(o), ready = P.passBonusReady(o), gems = (ready.free + ready.premium) * each;
+    const reached = P.passTier(o) >= P.PASS_TIERS, xp = o.pass.xp - P.PASS_TIERS * P.PASS_XP_PER_TIER - earned * step;
+    const progress = !reached ? '50단계를 채우면 시작됩니다.' : earned >= max ? '추가 보상을 모두 채웠습니다.' : `다음 보상까지 ${xp} / ${step} XP`;
+    if (B.colorBoxOpen(now(), testBuild)) {
+      const boxes = B.colorBoxCount(o);
+      return `<p>50단계 추가 보상 · ${step} XP마다 컬러 상자 1개 (프리미엄 패스는 2개) · ${earned} / ${max}번<br>${progress} <button data-official-box-view>${boxes ? `컬러 상자 ${boxes}개 열러 가기` : '컬러 상자 보기'}</button></p>`;
+    }
+    return `<p>50단계 추가 보상 · ${step} XP마다 💎 ${each} (프리미엄 패스는 💎 ${each * 2}) · ${earned} / ${max}번<br>${progress} ${reached ? `<button data-official-pass-bonus ${gems ? '' : 'disabled'}>${gems ? `💎 ${gems} 받기` : '받을 보상 없음'}</button>` : ''}</p>`;
+  }
+  // ── 컬러 상자 ───────────────────────────────────────────────────────────
+  let boxResults = [], boxBusy = false;
+  const boxOptions = () => ({ gadgetIds: boxGadgets, skins: boxSkins, now: now(), allOpen: testBuild });
+  const boxExtraText = e => e.kind === 'gadget' ? '내 캐릭터의 가젯 1개' : e.kind === 'skin' ? '초희귀 스킨 1개' : rewardText(e);
+  const boxResultText = r => r.gadget ? `${name(r.gadget)} 가젯` : r.skin ? `${skinName(boxSkins.find(s => s.id === r.skin))} 스킨` : rewardText(r.reward);
+  function renderColorBox(opening = false) {
+    current = renderColorBox;
+    const count = B.colorBoxCount(official()), C = B.COLOR_BOX_COINS, last = boxResults.length === 1 ? boxResults[0] : null;
+    const total = boxResults.reduce((s, r) => ({ coins: s.coins + r.coins + (r.reward.coins || 0), credits: s.credits + (r.reward.credits || 0), gems: s.gems + (r.reward.gems || 0) }), { coins: 0, credits: 0, gems: 0 });
+    const items = boxResults.filter(r => r.gadget || r.skin).map(boxResultText);
+    const note = last?.replaced ? '<br><small>더 받을 것이 없어 대신 드렸습니다.</small>' : '';
+    title.textContent = '컬러 상자';
+    content.innerHTML = `<section class="color-box-view"><p><button data-official-box-back ${opening ? 'disabled' : ''}>배틀 패스로 돌아가기</button></p>
+      <div class="color-box${opening ? ' opening' : boxResults.length ? ' opened' : ''}" aria-hidden="true"><i></i></div>
+      <p class="color-box-result" aria-live="polite">${opening ? '상자를 여는 중…' : last ? `${rewardText({ coins: last.coins })} + <strong>${boxResultText(last)}</strong>${note}`
+        : boxResults.length ? `상자 ${boxResults.length}개: ${[rewardText(total), ...items].join(', ')}` : count ? '상자를 열어 보세요.' : '가진 상자가 없습니다.'}</p>
+      <p>가진 상자 ${count}개 <button data-official-box-open="1" ${count && !opening ? '' : 'disabled'}>1개 열기</button>${count > 1 ? ` <button data-official-box-open="all" ${opening ? 'disabled' : ''}>모두 열기</button>` : ''}${testBuild ? ` <button data-official-box-open="try" ${opening ? 'disabled' : ''}>시험으로 열기 (지급 없음)</button>` : ''}</p>
+      <h3>나오는 보상</h3><p>상자마다 코인 ${C.min}~${C.max}개가 항상 나오고, 아래에서 하나가 더 나옵니다.</p>
+      <table class="color-box-odds"><tbody>${B.COLOR_BOX_EXTRAS.map(e => `<tr><td>${boxExtraText(e)}</td><td>${e.chance}%</td><td>${e.fallback ? `모두 가졌으면 ${rewardText(e.fallback)}` : ''}</td></tr>`).join('')}</tbody></table>
+      <p><small>가젯은 공개된 것, 스킨은 상점에서 파는 것 중 내 캐릭터가 쓰고 아직 없는 것만 나옵니다. 가젯은 파워 ${P.GADGET_POWER}부터 쓸 수 있습니다.</small></p></section>`;
+  }
+  // 보상은 누르는 순간 저장하고, 여는 모습은 그 뒤에 보여 준다(도중에 닫아도 잃지 않는다).
+  function openBoxes(how) {
+    if (boxBusy) return;
+    const results = [];
+    if (how === 'try') { if (testBuild) results.push(B.rollColorBox(structuredClone(JSON.parse(JSON.stringify(state))), boxOptions())); }
+    else for (let left = how === 'all' ? Infinity : 1; left > 0; left--) { const r = B.openColorBox(state, boxOptions()); if (!r) break; results.push(r); }
+    if (!results.length) return toast('가진 상자가 없습니다.');
+    if (how !== 'try') save();
+    boxBusy = true; boxResults = []; renderColorBox(true);
+    setTimeout(() => { boxBusy = false; boxResults = results; onChange(); if (current === renderColorBox) renderColorBox(); }, 900);
   }
   function claimBonus() {
+    if (B.colorBoxOpen(now(), testBuild)) return rerender(); // 화면을 열어 둔 채 1-4가 시작됐다.
     const gems = P.claimPassBonus(official());
     if (!gems) return toast('받을 추가 보상이 없습니다.');
     save(); toast(`추가 보상: 보석 ${gems}개`); rerender();
@@ -290,6 +329,9 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.dataset.officialBwBuy) buyBlackWhite(b.dataset.officialBwBuy);
     else if (b.dataset.officialNewBuy) buyNewCharacter(b.dataset.officialNewBuy);
     else if (b.dataset.officialPassBonus !== undefined) claimBonus();
+    else if (b.hasAttribute('data-official-box-view')) { boxResults = []; renderColorBox(); }
+    else if (b.hasAttribute('data-official-box-back')) renderBattlePass();
+    else if (b.dataset.officialBoxOpen) openBoxes(b.dataset.officialBoxOpen);
     else if (b.dataset.officialClaim) claim(Number(b.dataset.officialClaim), b.dataset.track);
     else if (b.hasAttribute('data-official-premium')) buyPremium();
     else if (b.hasAttribute('data-official-daily')) daily();

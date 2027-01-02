@@ -42,6 +42,21 @@ body.official-season-1 .official-power small { color: #d9eadf; }
 .official-pass-cell.premium { background: rgba(122,16,32,.55); }
 .official-pass-cell.claimed { opacity: .55; }
 .official-pass-cell button { font-size: .75rem; padding: .2rem .4rem; }
+.color-box-view { text-align: center; }
+.color-box { --rainbow: linear-gradient(120deg, #ef3c58, #f29a38, #f1dd42, #42d66b, #3d72ee, #9252d7); position: relative; width: 120px; height: 92px; margin: 5.6rem auto 1rem; border: 4px solid #fff; border-radius: 12px; background: var(--rainbow); box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+.color-box::before { content: ''; position: absolute; left: -12px; right: -12px; top: -28px; height: 26px; border: 4px solid #fff; border-radius: 10px; background: var(--rainbow); transform-origin: 0 100%; transition: transform .25s; }
+.color-box::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 3rem/1 sans-serif; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.color-box > i { position: absolute; left: 50%; top: -30px; width: 150px; height: 150px; margin-left: -75px; margin-top: -60px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,236,150,.5) 35%, transparent 70%); opacity: 0; transform: scale(.3); pointer-events: none; }
+.color-box.opening { animation: color-box-shake .15s linear 6; }
+.color-box.opened::before { transform: translateY(-16px) rotate(-22deg); }
+.color-box.opened::after { content: '★'; }
+.color-box.opened > i { animation: color-box-flash .8s ease-out; }
+.color-box-result { min-height: 3.2em; font-size: 1.1rem; }
+.color-box-odds { margin: 0 auto; border-collapse: collapse; text-align: left; }
+.color-box-odds td { padding: .3rem .7rem; border-bottom: 1px solid rgba(255,255,255,.2); }
+@keyframes color-box-shake { 25% { transform: translateX(-5px) rotate(-3deg); } 75% { transform: translateX(5px) rotate(3deg); } }
+@keyframes color-box-flash { 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.8); } }
+@media (prefers-reduced-motion: reduce) { .color-box.opening, .color-box.opened > i { animation: none; } .color-box::before { transition: none; } }
 /* Ranked queue (경쟁전 매칭 대기) */
 #official-ranked-queue { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 14px; background: rgba(11,42,24,.92); color: #fff7d6; border: 2px solid #f2c14e; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
 #official-ranked-queue[hidden] { display: none; }

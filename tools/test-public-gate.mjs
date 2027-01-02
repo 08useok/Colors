@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { newCharacterReleased } from '../src/official/progression.js';
+import { COLOR_BOX_START, colorBoxOpen } from '../src/official/color-box.js';
 import { BETA9_PATCH_NOTES } from '../src/config/beta9-patch-notes.js';
 const src = fs.readFileSync(new URL('../src/beta-season.js', import.meta.url), 'utf8').replace(/\r/g, '');
 assert.match(src, /const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && \(IS_OFFICIAL_TEST \|\| newCharacterReleased\("beige"\)\);/);
@@ -19,4 +20,7 @@ for (const word of ['AI 대결', '듀오 링', '베이지 시제품', '크림 �
 // 샤르트뢰즈 CC탄의 끌어당김도 베이지와 함께 열린다.
 assert.match(src, /if \(BEIGE_CREAM_AVAILABLE\) \{[^\n]*BETA_CHARACTERS\.chartreuse\.ccPull = true;/); assert.equal(src.split('ccPull').length, 2);
 assert(BETA9_PATCH_NOTES.updates.filter(u => JSON.stringify(u).includes('「끌어당김」')).every(u => u.testOnly || Date.parse(u.showFrom) >= Date.parse('2027-03-16T00:00:00+09:00')));
+// 컬러 상자도 같은 시각에 보석 추가 보상을 대신한다.
+assert.equal(colorBoxOpen(COLOR_BOX_START - 1), false); assert.equal(colorBoxOpen(COLOR_BOX_START), true); assert.equal(COLOR_BOX_START, Date.parse('2027-03-16T00:00:00+09:00'));
+for (const u of open) if (JSON.stringify(u).includes('컬러 상자')) assert(Date.parse(u.showFrom) >= COLOR_BOX_START);
 console.log('public gate passed');
