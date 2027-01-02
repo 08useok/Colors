@@ -396,7 +396,6 @@ export const EN = {
   "§ 크레딧": "{0} credits",
   "캐릭터 소개": "About",
   "피해량은 아래 능력 설명 참고": "See the ability text below for damage",
-  "출시 전 시험용(모델은 임시)": "Pre-release test (temporary model)",
   "출시 전 시험용": "Pre-release test",
   "파워 # 기준 · 체력 § · §": "At Power {0} · Health {1} · {2}",
   "파워 # 기준 · 체력 § · 피해량은 아래 능력 설명 참고": "At Power {0} · Health {1} · See the ability text below for damage",

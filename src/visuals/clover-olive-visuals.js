@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createPanCatch } from './pan-catch.js?v=1';
 const CLOVER = 0x45b85a, CLOVER_DARK = 0x2c8a41, IRON = 0x3c4046, WOOD = 0x8a5a33, OIL = 0xd9b53a;
 const paint = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: .5, ...extra });
 const part = (root, geometry, material, x = 0, y = 0, z = 0) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); root.add(mesh); return mesh; };
@@ -31,8 +32,8 @@ function createOil(radius, hostile) {
 }
 export const cloverOliveProjectile = p => p.kind === 'clover' ? createCloverShot() : p.kind === 'pan' ? createFryingPan(p.fire) : null;
 
-export function createCloverOliveVisuals(scene, groundHeightAt) {
-  const meshes = new Map(), jugs = [], spot = new THREE.Matrix4();
+export function createCloverOliveVisuals(scene, groundHeightAt, { onPanCaught } = {}) {
+  const meshes = new Map(), jugs = [], panCatch = createPanCatch(onPanCaught), spot = new THREE.Matrix4();
   const at = (x, z, y) => new THREE.Vector3(x, groundHeightAt(x, z) + y, z);
   function dispose(mesh) {
     scene.remove(mesh); const used = new Set();
@@ -44,6 +45,7 @@ export function createCloverOliveVisuals(scene, groundHeightAt) {
     update(world, drawShots = false, observer = null) {
       const visible = new Set(), hostile = a => Boolean(observer && a !== observer && !(observer.team && a.team === observer.team));
       const get = (key, make) => { visible.add(key); let mesh = meshes.get(key); if (!mesh) { mesh = make(); meshes.set(key, mesh); scene.add(mesh); } return mesh; };
+      panCatch.update(world);
       if (drawShots) for (const p of world.projectiles) {
         if (world.time < p.start || !['clover', 'pan'].includes(p.kind)) continue;
         const mesh = get(`shot:${p.key}`, () => cloverOliveProjectile(p)); mesh.position.copy(at(p.x, p.z, 1.1)); mesh.rotation.y = world.time * 14;
@@ -71,6 +73,6 @@ export function createCloverOliveVisuals(scene, groundHeightAt) {
       for (const [key, mesh] of meshes) if (!visible.has(key)) { dispose(mesh); meshes.delete(key); }
     },
     throwOil(event) { const mesh = createOilJug(); mesh.position.copy(at(event.from.x, event.from.z, 1.2)); scene.add(mesh); jugs.push({ mesh, at: event.time, delay: event.delay, from: event.from, x: event.x, z: event.z }); },
-    clear() { for (const mesh of meshes.values()) dispose(mesh); meshes.clear(); for (const j of jugs.splice(0)) dispose(j.mesh); },
+    clear() { panCatch.clear(); for (const mesh of meshes.values()) dispose(mesh); meshes.clear(); for (const j of jugs.splice(0)) dispose(j.mesh); },
   };
 }

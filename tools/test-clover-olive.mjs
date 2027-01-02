@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { CLOVER } from '../src/config/clover.js';
 import { OLIVE } from '../src/config/olive.js';
+import fs from 'node:fs';
+import { createPanCatch } from '../src/visuals/pan-catch.js';
 import { createBeta6Combat } from '../src/combat/beta6-combat.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 const defs = season9CycleConfig(), P = OLIVE.panDamage;
@@ -56,4 +58,17 @@ const make = (options = {}) => {
   }
 }
 assert.equal(CLOVER.orbits.reduce((s, r) => s + r.count, 0), CLOVER.luckMax); assert(OLIVE.attackRange === 7);
+{ // 전용 모델: 세 품질의 파일과 동작. 키는 장식을 뺀 몸(geometry_0)으로 잰다.
+  for (const id of ['clover', 'olive']) for (const dir of ['3d', '3d-opt', '3d-lite']) {
+    const b = fs.readFileSync(new URL(`../assets/${dir}/${id}/normal/model-motions.glb`, import.meta.url)), json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), names = json.animations.map(a => a.name);
+    for (const clip of ['Idle', 'Walk', 'WalkStart', 'WalkStop', 'Attack', 'Ultimate', 'Gadget', ...(id === 'olive' ? ['Catch'] : [])]) assert(names.includes(clip), `${dir} ${id} ${clip}`);
+    assert(json.nodes.some(n => n.name === 'geometry_0' && n.mesh != null), `${dir} ${id}`);
+  }
+}
+{ // 프라이팬 받기: 살아 있는 올리브에게 돌아왔을 때만 한 번 알린다. 벽에 막혀 사라지면 알리지 않는다.
+  const caught = []; for (const dies of [false, true]) {
+    const pans = createPanCatch(a => caught.push(a)), { world, still, at } = make(), a = still('olive', { team: 'a' });
+    assert(world.fire(a, at(5), 0)); for (let i = 0; i < 120; i++) { if (dies && i === 50) a.hp = 0; world.update(1 / 60); pans.update(world); } assert.equal(caught.length, 1, `dies ${dies}`); assert.equal(caught[0].id, 'olive');
+  }
+}
 console.log('Clover and Olive passed');

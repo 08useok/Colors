@@ -53,6 +53,8 @@ export const LITE_MODELS = {
   'hacienda/skins/ranch-owner/skin-rigged.glb': '6d68dc72',
   'beige/normal/model-motions.glb': 'bb3b7749',
   'cream/normal/model-motions.glb': 'e39598ef',
+  'clover/normal/model-motions.glb': '7763ca0f',
+  'olive/normal/model-motions.glb': 'a9ab7946',
   'pink/skins/cotton-candy/remodel.glb': 'f1c169dd',
   'ivory/skin-shopkeeper/remodel.glb': 'bd4a8b47',
   'orange/skins/citrus-luau-buddy/remodel.glb': '22e75347',

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export function createSeasonSkinMotion(model, clips, options = {}) {
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
-  for (const name of ['Idle', 'WalkStart', 'Walk', 'WalkStop', 'Attack', 'Ultimate', 'Gadget']) {
+  for (const name of ['Idle', 'WalkStart', 'Walk', 'WalkStop', 'Attack', 'Ultimate', 'Gadget', 'Catch']) {
     const source = clips.find(item => item.name === name);
     if (!source) {
       if (name === 'Idle' || name === 'Walk') throw new Error(`Character motion is missing ${name}`);
@@ -20,7 +20,7 @@ export function createSeasonSkinMotion(model, clips, options = {}) {
       clip.resetDuration();
     }
     actions[name] = mixer.clipAction(clip);
-    if (['WalkStart', 'WalkStop', 'Attack', 'Ultimate', 'Gadget'].includes(name)) {
+    if (['WalkStart', 'WalkStop', 'Attack', 'Ultimate', 'Gadget', 'Catch'].includes(name)) {
       actions[name].setLoop(THREE.LoopOnce, 1);
       actions[name].clampWhenFinished = true;
     }
@@ -77,7 +77,7 @@ export function createSeasonSkinMotion(model, clips, options = {}) {
     next.time=time;
     // A new transition starts from every currently visible pose. Rapid input changes
     // cannot leave an older action fading independently behind the next crossfade.
-    blend={weights,elapsed:0,duration:['Attack','Ultimate','Gadget'].includes(name)?.07:name==='Idle'?.24:.18};
+    blend={weights,elapsed:0,duration:['Attack','Ultimate','Gadget','Catch'].includes(name)?.07:name==='Idle'?.24:.18};
     current = name;
   }
 
@@ -85,10 +85,11 @@ export function createSeasonSkinMotion(model, clips, options = {}) {
     mixer,
     hasAttack: Boolean(actions.Attack),
     get current() { return current; },
-    // ultimate: true, false, or 'Gadget' for the few characters with a gadget clip.
+    // ultimate: true, false, 'Gadget' for the few characters with a gadget clip, or 'Catch' (only when idle).
     cue(ultimate, { restart = true } = {}) {
-      const name = ultimate === 'Gadget' ? 'Gadget' : ultimate ? 'Ultimate' : 'Attack';
+      const name = ['Gadget', 'Catch'].includes(ultimate) ? ultimate : ultimate ? 'Ultimate' : 'Attack';
       if (!actions[name]) return false;
+      if (name === 'Catch' && (castRemaining > 0 || !['Idle', 'WalkStop'].includes(current))) return false;
       if (!restart && current === name && castRemaining > 0) return true;
       play(name);
       castProfile = options.attackProfile?.(ultimate) ?? null;
@@ -114,7 +115,7 @@ export function createSeasonSkinMotion(model, clips, options = {}) {
           } else {
             if (['WalkStart','Walk'].includes(current) && stoppedFor >= .06) play('WalkStop');
             else if (current === 'WalkStop' && finished()) play('Idle');
-            else if (['Attack','Ultimate','Gadget'].includes(current)) play('Idle');
+            else if (['Attack','Ultimate','Gadget','Catch'].includes(current)) play('Idle');
           }
         } else {
           const name = moving ? 'Walk' : 'Idle';

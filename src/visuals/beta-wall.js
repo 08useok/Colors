@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createModelLoader } from './model-cache.js?v=1';
-import { modelUrl } from './model-quality.js?v=9';
+import { modelUrl } from './model-quality.js?v=10';
 
 const assetUrl = new URL('../../assets/3d/environment/beta-wall/wall.glb?v=1', import.meta.url);
 let templatePromise;

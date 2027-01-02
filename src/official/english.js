@@ -137,7 +137,7 @@ if (typeof document !== 'undefined') {
   let language = null;
   try { language = localStorage.getItem(LANGUAGE_KEY); } catch { /* Storage may be unavailable: stay in Korean. */ }
   if (language === 'en') {
-    try { active = createTranslator((await import('../LANGS/official-en.js?v=12')).EN); start(); }
+    try { active = createTranslator((await import('../LANGS/official-en.js?v=13')).EN); start(); }
     catch (error) { active = null; console.warn('English text could not be loaded', error); }
   }
 }

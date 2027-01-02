@@ -1,7 +1,7 @@
 import { createSalmonMotion } from './salmon-motion.js?v=1';
 import * as THREE from 'three';
 import { createModelCache } from './model-cache.js?v=1';
-import { modelUrl } from './model-quality.js?v=9';
+import { modelUrl } from './model-quality.js?v=10';
 
 // Rigged idle preview only: Salmon has no playable combat implementation yet.
 export function createSalmonPreview(map, solids, canvas) {

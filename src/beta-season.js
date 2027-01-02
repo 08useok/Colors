@@ -18,7 +18,7 @@ import { RIG_ATTACK_PROFILES as LEGACY_ATTACK_PROFILES, applyRigAttackPose as ap
 import { BETA_ATTACK_PROFILES, applyBetaAttackPose, restoreBetaAttackPose } from "./visuals/beta-attack-motion.js?v=1";
 import { crystalWalkInPlace } from "./visuals/crystal-motion.js?v=1";
 import { betaShowdownProfile, safeShowdownSpawn } from "./config/beta-showdown.js?v=1";
-import { createSalmonPreview } from "./visuals/salmon-preview.js?v=8";
+import { createSalmonPreview } from "./visuals/salmon-preview.js?v=9";
 import { createModelLoadingScreen } from "./visuals/model-loading.js?v=3";
 import { createRespawnShields, RESPAWN_PROTECTION_SECONDS } from "./visuals/respawn-shield.js?v=1";
 import { createChampionsLobby } from "./visuals/beta9-champions.js?v=1";
@@ -58,7 +58,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=236";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=237";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=122";
 import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -74,7 +74,7 @@ import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
 import { createLobbyPlay } from "./official/lobby-play.js?v=24";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
-import { createTransformModels } from "./visuals/transform-models.js?v=13";
+import { createTransformModels } from "./visuals/transform-models.js?v=14";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
 import { CRIMSON_TRANSFORM } from "./config/crimson-transform.js?v=4";
 import { SKINS, getSkinsForSeason, migrateSkinId } from "./config/skins.js?v=0.8.4";
@@ -92,22 +92,22 @@ import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=5';
 import { CREAM, CREAM_MODEL } from './config/cream.js?v=8';
 import { CLOVER } from './config/clover.js?v=1';
 import { OLIVE } from './config/olive.js?v=1';
-import { cloverOliveProjectile, createCloverOliveVisuals } from './visuals/clover-olive-visuals.js?v=1';
+import { cloverOliveProjectile, createCloverOliveVisuals } from './visuals/clover-olive-visuals.js?v=2';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=4';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
-import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
+import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=7';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=14";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=15";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
-import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=11";
-import { applyBetaWallModel } from "./visuals/beta-wall.js?v=13";
+import { applyBetaObeliskModel } from "./visuals/beta-obelisk.js?v=12";
+import { applyBetaWallModel } from "./visuals/beta-wall.js?v=14";
 
-import { createBetaStairs } from "./visuals/beta-stairs.js?v=11";
-import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=9";
+import { createBetaStairs } from "./visuals/beta-stairs.js?v=12";
+import { lightFbxLoader, modelUrl, setLightModels } from "./visuals/model-quality.js?v=10";
 import { createModelCache, createModelLoader } from "./visuals/model-cache.js?v=1";
 import { createTouchControls } from "./touch-controls.js?v=1";
 import { BETA_LOBBY_FLOORS, BETA_LOBBY_STAIRS, lobbyStairAt, lobbyFloorHeight, betaLobbyWallSegments, canStandInBetaLobby } from "./config/beta-lobby-layout.js?v=1";
@@ -148,7 +148,7 @@ const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharact
 const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("beige"));
 // Clover and Olive (정식 시즌 1-4, 2027-04-06): combat prototypes with stand-in models, test page only.
 const CLOVER_OLIVE_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
-const STAND_IN_MODEL = 'white/normal/classic-locomotion.glb', STAND_IN_TINTS = CLOVER_OLIVE_AVAILABLE ? { clover: 0x4fae55, olive: 0x808010 } : {};
+const CLOVER_OLIVE_MODELS = CLOVER_OLIVE_AVAILABLE ? { clover: 'clover/normal/model-motions.glb', olive: 'olive/normal/model-motions.glb' } : {};
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
 if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : []), ...(HACIENDA_AVAILABLE ? ["hacienda"] : []), ...(BEIGE_CREAM_AVAILABLE ? ["beige", "cream"] : []), ...(CLOVER_OLIVE_AVAILABLE ? ["clover", "olive"] : [])]);
@@ -2305,15 +2305,11 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
-  if (STAND_IN_TINTS[characterId]) {
-    const path = "./assets/3d/" + STAND_IN_MODEL + "?v=1";
-    return { authoredSkin: true, tint: STAND_IN_TINTS[characterId], usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
-  }
   const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL
         : HACIENDA_AVAILABLE && characterId === "hacienda" ? HACIENDA_MODEL
-          : BEIGE_CREAM_AVAILABLE && characterId === "beige" ? BEIGE_MODEL : BEIGE_CREAM_AVAILABLE && characterId === "cream" ? CREAM_MODEL : null;
+          : BEIGE_CREAM_AVAILABLE && characterId === "beige" ? BEIGE_MODEL : BEIGE_CREAM_AVAILABLE && characterId === "cream" ? CREAM_MODEL : CLOVER_OLIVE_MODELS[characterId] ?? null;
   if (baseModel) {
     const version = baseModel === BROWN_MODEL ? 3 : baseModel === MAROON_MODEL ? 2 : 1;
     const path = "./assets/3d/" + baseModel + "?v=" + version;
@@ -2364,16 +2360,6 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
 const heldGunModels = (characterId, skinId) => characterId !== "tan" ? Promise.resolve(null)
   : loadTanGuns(wornModelSkin(characterId, skinId)?.guns).catch(error => { console.warn("Tan's guns failed to load", error); return null; });
 
-// Stand-in models (Clover and Olive until their own models exist): recolour private material copies.
-function tintStandIn(model, tint) {
-  if (tint != null) model.traverse(part => {
-    if (!part.isMesh) return;
-    const paint = material => { const copy = material.clone(); copy.color?.setHex(tint); return copy; };
-    part.material = Array.isArray(part.material) ? part.material.map(paint) : paint(part.material);
-  });
-  return model;
-}
-
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
   // index.html and official.html start downloading this file on the next visit, before the scripts are ready.
@@ -2381,7 +2367,7 @@ function loadCharacterMotionSet(characterId, token) {
   if (skinSource.authoredSkin) {
     Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId, betaState.selectedSkins[characterId])]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
-      const model = tintStandIn(prepareSeasonSkin(asset.scene), skinSource.tint);
+      const model = prepareSeasonSkin(asset.scene);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
       player.add(model);
       activeCharacterModel = model;
@@ -3122,7 +3108,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : STAND_IN_TINTS[character.id] ? "출시 전 시험용(모델은 임시)" : "출시 전 시험용"}</p>` : ""}
+      ${["brown", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : "출시 전 시험용"}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -3246,7 +3232,7 @@ function mountCharacterPose(characterId) {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
-    const model = source.authoredSkin ? tintStandIn(prepareSeasonSkin(raw), source.tint) : prepareCharacterScene(raw, characterId, skinId);
+    const model = source.authoredSkin ? prepareSeasonSkin(raw) : prepareCharacterScene(raw, characterId, skinId);
     model.traverse((part) => { if (part.isMesh) { part.castShadow = true; part.frustumCulled = false; } });
     const clean = (clip) => {
       const result = crystalWalkInPlace(clip)?.clone();
@@ -4204,7 +4190,13 @@ const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
 const brownVisuals = createBrownVisuals(scene, groundHeightAt);
 const haciendaVisuals = createHaciendaVisuals(scene, groundHeightAt);
 const beigeCreamVisuals = createBeigeCreamVisuals(scene, groundHeightAt);
-const cloverOliveVisuals = createCloverOliveVisuals(scene, groundHeightAt);
+const cloverOliveVisuals = createCloverOliveVisuals(scene, groundHeightAt, { onPanCaught: owner => cueCloverOlive(owner, "Catch") });
+// Clover and Olive have a gadget clip; Olive also catches the returning pan when standing still.
+function cueCloverOlive(owner, name) {
+  if (!CLOVER_OLIVE_MODELS[owner.id]) return;
+  const mine = owner === beta6PlayerActor || owner === enginePractice?.actor;
+  (owner.bot ?? (mine ? activeCharacterMotion : null))?.skinMotion?.cue(name);
+}
 const tanPracticeVisuals = createTanPracticeVisuals(scene, groundHeightAt, p => playerSkinLook() === 'tools' ? createFactoryBullet(tanGunStage(p.gun)) : createTanBullet(p.gun));
 let enginePractice = null;
 function updateFactoryEffects(dt) {
@@ -8462,7 +8454,7 @@ function clearGoldRushBots() {
 // Parsed motion assets stay shared; every bot owns its skeleton and materials.
 const betaBotAssetCache = new Map();
 function loadBetaBotModel(bot) {
-  const { paths, motionLoader, usesFbxMotion, authoredSkin, tint } = getCharacterMotionSource(bot.characterId, "");
+  const { paths, motionLoader, usesFbxMotion, authoredSkin } = getCharacterMotionSource(bot.characterId, "");
   const path = paths.loop;
   if (!betaBotAssetCache.has(path)) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
@@ -8478,7 +8470,7 @@ function loadBetaBotModel(bot) {
       if (!part.isMesh) return;
       sharedGeometries.add(part.geometry);
       part.material = Array.isArray(part.material) ? part.material.map(material => material.clone()) : part.material.clone();
-      for (const material of Array.isArray(part.material) ? part.material : [part.material]) { if (tint != null) material.color?.setHex(tint); initialMaterials.add(material); }
+      for (const material of Array.isArray(part.material) ? part.material : [part.material]) initialMaterials.add(material);
     });
     const model = prepareCharacterScene(avatar, bot.characterId, "");
     if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
@@ -8814,6 +8806,7 @@ function processBeta6CombatEvent(event) {
         const position = beta6ActorPosition(event.owner);
         // Cyan 압력 배출 · Lavender 향수 역풍: the ring shows how far the push reaches.
         if (position) createGroundPulse(event.kind === "radialPush" ? event.owner.g?.radius ?? 1.2 : 1.2, 0x38d9c8, position);
+        cueCloverOlive(event.owner, "Gadget");
         canvas.dataset.lastGadget = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}:${event.kind}`;
       }
       if (event.type === "oilThrow") cloverOliveVisuals.throwOil(event);
@@ -10087,6 +10080,7 @@ function syncEnginePractice() {
         if (event.type === 'heal' && event.target === enginePractice?.actor) { goldRushState.health = event.target.hp; updateGoldRushCombatHud(); }
         if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
         if (event.type === "oilThrow") cloverOliveVisuals.throwOil(event);
+        if (event.type === "gadget") cueCloverOlive(event.owner, "Gadget");
         if (event.type === "gadgetStab") { beigeCreamVisuals.stab(event); if (event.owner === enginePractice?.actor) activeCharacterMotion?.skinMotion?.cue("Gadget"); }
         if(event.type==='bottleImpact')createGroundPulse(event.radius,event.owner.id==='cream'?0xfff0b0:0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));
       },
