@@ -58,7 +58,7 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=234";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=235";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=121";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
@@ -124,7 +124,7 @@ const OFFICIAL_THEME_1_2 = IS_OFFICIAL_SEASON && season12Active(OFFICIAL_THEME_N
 const OFFICIAL_THEME_1_3 = IS_OFFICIAL_SEASON && season13Active(OFFICIAL_THEME_NOW);
 const OFFICIAL_THEME_1_4 = IS_OFFICIAL_SEASON && season14Active(OFFICIAL_THEME_NOW);
 // 1-3 has its own lobby, Knockout, Showdown, Soccer Kick and Gold Rush tracks; the other modes keep the 1-2 tracks.
-// 1-4 plays the 1-3 tracks until its own songs are ready.
+// 1-4 has its own lobby, Gem Grab, Hot Zone, Knockout and Chop Wood tracks; the other modes keep the 1-3 tracks.
 const OFFICIAL_FACTORY_MUSIC = OFFICIAL_THEME_1_3 || OFFICIAL_THEME_1_4;
 const OFFICIAL_RING_MUSIC = OFFICIAL_THEME_1_2 || OFFICIAL_FACTORY_MUSIC;
 // Maroon (정식 시즌 1-2): always on the test page; on the public page from its release (2026-12-29 00:00 KST, checked at load).
@@ -224,7 +224,9 @@ const BETA_SEASON_BGM = {
   beta8: "./assets/beta9-the-final-ascent.mp3?v=1",
 };
 const betaSeasonBgm = new Audio(
-  OFFICIAL_FACTORY_MUSIC
+  OFFICIAL_THEME_1_4
+    ? "./assets/official-sunlight-on-the-stalls.mp3?v=1"
+    : OFFICIAL_FACTORY_MUSIC
     ? "./assets/official-gearbox-carnival.mp3?v=1"
     : OFFICIAL_RING_MUSIC
     ? "./assets/official-under-the-ring-lights.mp3?v=1"
@@ -237,7 +239,7 @@ const betaBattleBgm = BETA_SEASON_ID === "beta8" ? new Audio(BETA_SEASON_BGM.bet
 if (betaBattleBgm) { betaBattleBgm.loop = true; betaBattleBgm.preload = "metadata"; }
 const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.entries({
   // 시즌 9 신곡
-  knockout: OFFICIAL_FACTORY_MUSIC ? "official-iron-pendulum" : OFFICIAL_RING_MUSIC ? "official-iron-stance" : "beta9-one-round-remains",
+  knockout: OFFICIAL_THEME_1_4 ? "official-petals-under-steel" : OFFICIAL_FACTORY_MUSIC ? "official-iron-pendulum" : OFFICIAL_RING_MUSIC ? "official-iron-stance" : "beta9-one-round-remains",
   soccer: "beta9-the-final-kick",
   gemGrab: "beta9-gilded-apex",
   chopWood: "beta9-victory-at-timber-peak",
@@ -246,10 +248,10 @@ const beta8MatchBgm = BETA_SEASON_ID === "beta8" ? Object.fromEntries(Object.ent
   goldRush: "beta8-vault-of-the-greedy-phantom",
   training: "beta8-violet-courtyard-study",
   // 정식 시즌 1 핫 존
-  hotZone: "official-the-december-offensive",
+  hotZone: OFFICIAL_THEME_1_4 ? "official-bazaar-sprint" : "official-the-december-offensive",
   // 정식 시즌 1 찹 우드 (베타는 위의 chopWood 곡 그대로)
-  officialChopWood: "official-timber-and-tinsel",
-  officialGemGrab: OFFICIAL_RING_MUSIC ? "official-center-court-rush" : "official-victory-under-snowfall",
+  officialChopWood: OFFICIAL_THEME_1_4 ? "official-petals-under-steel" : "official-timber-and-tinsel",
+  officialGemGrab: OFFICIAL_THEME_1_4 ? "official-bazaar-sprint" : OFFICIAL_RING_MUSIC ? "official-center-court-rush" : "official-victory-under-snowfall",
   officialSoccer: OFFICIAL_FACTORY_MUSIC ? "official-anvil-brass-blitz" : "official-championship-sleigh-ride",
   ...(OFFICIAL_RING_MUSIC ? { ringTempo: "official-ring-tempo" } : {}),
   // 정식 시즌 1-3 골드 러쉬: 베타 시즌 2(골드 러쉬 테마) 로비 곡
@@ -10831,7 +10833,7 @@ function startGoldRush(mode = "goldRush", showdownPlus = false, ranked = false) 
   }
   resetAllUltimateCharges();
   // 경기 중에 다른 모드를 바로 시작해도 음악이 남지 않게 여기서 한 번에 고른다.
-  const useRingTempo = OFFICIAL_RING_MUSIC && (hotZone || mode === "chopWood" || (["soccer", "goldRush"].includes(mode) && !OFFICIAL_FACTORY_MUSIC));
+  const useRingTempo = OFFICIAL_RING_MUSIC && !OFFICIAL_THEME_1_4 && (hotZone || mode === "chopWood" || (["soccer", "goldRush"].includes(mode) && !OFFICIAL_FACTORY_MUSIC));
   const officialTracks = {
     chopWood: beta8MatchBgm.officialChopWood,
     gemGrab: beta8MatchBgm.officialGemGrab,
