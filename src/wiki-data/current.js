@@ -69,6 +69,14 @@ export const WIKI_NAMES={
   "hacienda": [
     "하시엔다",
     "Hacienda"
+  ],
+  "beige": [
+    "베이지",
+    "Beige"
+  ],
+  "cream": [
+    "크림",
+    "Cream"
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
@@ -3647,6 +3655,70 @@ const editions={
     }
   },
   "official": {
+    "beige": {
+      "color": 15129254,
+      "maxHealth": 7600,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.5,
+      "reloadDuration": 1.7,
+      "maxAmmo": 3,
+      "attackDamage": 2500,
+      "attackRange": 10,
+      "description": "바늘로 견제하다가 실타래로 적 한 명을 끌어오는 포획형입니다.",
+      "descriptionEn": "A catcher who pokes with needles and reels one enemy in with yarn.",
+      "basicAttack": {
+        "name": "바늘 투척",
+        "description": "10타일까지 바늘을 던져 처음 맞은 적에게 2,500 피해를 줍니다. 벽과 적을 통과하지 않습니다.",
+        "nameEn": "Needle Throw",
+        "descriptionEn": "Throws a needle up to 10 tiles for 2,500 damage to the first enemy hit. Does not pass through walls or enemies."
+      },
+      "ultimate": {
+        "name": "실타래 포획",
+        "nameEn": "Yarn Catch",
+        "chargeRequired": 3,
+        "description": "12타일까지 실타래를 던져 처음 맞은 적에게 1,200 피해를 주고 베이지 앞 1.5타일까지 끌어온 뒤 0.3초 기절시킵니다. 끌려오는 적은 움직이거나 공격할 수 없습니다. 끌어오는 동안 베이지는 움직일 수 있지만 공격할 수 없습니다. 벽을 통과하지 않습니다. 적에게 일반 공격을 3회 맞히면 충전됩니다.",
+        "descriptionEn": "Throws yarn up to 12 tiles, dealing 1,200 damage to the first enemy hit, pulling it to 1.5 tiles in front of Beige and stunning it for 0.3 seconds. A pulled enemy cannot move or attack. Beige can move but not attack while pulling. Does not pass through walls. Charges after 3 basic hits."
+      },
+      "gadget": {
+        "name": "찌르기",
+        "nameEn": "Stab",
+        "cooldown": 16,
+        "summary": "앞쪽 2.5타일 안의 적 한 명을 큰 바늘로 찔러 3,000 피해를 주고 0.4초 기절시킵니다. 탄약을 쓰지 않습니다. 쓰면 궁극기를 바로 30% 충전합니다.",
+        "summaryEn": "Stabs one enemy within 2.5 tiles ahead with a big needle for 3,000 damage and stuns it for 0.4 seconds. Costs no ammo. Using it instantly charges 30% of your ultimate."
+      }
+    },
+    "cream": {
+      "color": 16777154,
+      "maxHealth": 6300,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.5,
+      "reloadDuration": 1.5,
+      "maxAmmo": 3,
+      "attackDamage": 2600,
+      "attackRange": 9,
+      "description": "벽 너머로 크림 병을 빠르게 연달아 던지고 위험할 때 날아서 빠져나가는 투척수입니다.",
+      "descriptionEn": "A thrower who tosses quick cream bottles over walls and flies out of danger.",
+      "basicAttack": {
+        "name": "크림 병 투척",
+        "description": "9타일 안의 조준한 곳에 크림 병을 빠르게 던집니다. 떨어진 곳의 반경 2.25타일 안에 있는 적에게 2,600 피해를 줍니다. 벽 너머로도 던질 수 있습니다.",
+        "nameEn": "Cream Bottle Toss",
+        "descriptionEn": "Quickly throws a cream bottle to a spot within 9 tiles. Enemies within 2.25 tiles of the landing take 2,600 damage. Can be thrown over walls."
+      },
+      "ultimate": {
+        "name": "도망치기",
+        "nameEn": "Escape",
+        "chargeRequired": 5,
+        "description": "1초 동안 날아올라 최대 8타일을 이동합니다. 나는 동안 방향을 바꿀 수 있고 벽을 넘으며 새로 들어오는 공격을 받지 않습니다. 이미 걸린 독과 독가스 피해는 받습니다. 나는 동안에는 공격과 가젯을 쓸 수 없습니다. 적에게 일반 공격을 5회 맞히면 충전됩니다.",
+        "descriptionEn": "Flies for 1 second, moving up to 8 tiles. You can steer, cross walls and avoid new attacks while flying. Existing poison and poison gas still hurt. You cannot attack or use your gadget in the air. Charges after 5 basic hits."
+      },
+      "gadget": {
+        "name": "깨진 유리병",
+        "nameEn": "Broken Bottle",
+        "cooldown": 14,
+        "summary": "다음 크림 병이 떨어질 때 유리 조각 8개가 사방 2.5타일로 튑니다. 조각마다 600 피해를 주며 같은 적은 최대 2개까지 맞습니다. 적에게 맞지 않고 끝까지 날아간 조각은 바닥에 남아, 밟고 있는 적에게 1초마다 600 피해를 줍니다. 바닥의 조각은 가젯을 다시 쓰거나 크림이 쓰러지면 사라집니다. 조각은 궁극기를 충전하지 않습니다.",
+        "summaryEn": "When the next cream bottle lands, 8 glass shards fly out 2.5 tiles. Each deals 600 damage, and one enemy can be hit by up to 2. Shards that reach full range without hitting stay on the floor and deal 600 damage every second to enemies standing on them. They vanish when you use the gadget again or Cream falls. Shards do not charge the ultimate."
+      }
+    },
     "hacienda": {
       "color": 10387490,
       "maxHealth": 8000,

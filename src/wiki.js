@@ -1,10 +1,10 @@
-import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-6';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-71';
+import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-7';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-72';
 import {SEASON_1_3} from './official/season-theme.js?v=9';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=30';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=31';
 import {fillEnglish} from './wiki-data/official-english.js?v=3';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
-import {historyVisible} from './wiki-data/history.js?v=history-3';
+import {historyVisible} from './wiki-data/history.js?v=history-4';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
 import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=6';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
@@ -80,6 +80,8 @@ const characterMeta = {
   brown: { role: ["중거리 지원형", "Mid-range Support"] },
   tan: { role: ["원거리 딜러", "Ranged Damage"] },
   hacienda: { role: ["영역 장악형", "Area Control"] },
+  beige: { role: ["중열 포획형", "Mid-range Catcher"] },
+  cream: { role: ["후열 투척수", "Backline Thrower"] },
   raspberry: { role: ["속박 저격수", "Rooting Marksman"], desc: ["아주 먼 거리에서 덩굴탄을 쏴 적의 이동을 묶는 저격수입니다.", "A marksman who fires vines from very long range and roots enemies in place."] },
   black: { role: ["근접 암살자", "Melee Assassin"], desc: ["그림자를 다루는 근접 암살자입니다. 공격하거나 피해를 받으면 3초 동안 드러납니다.", "A melee assassin who moves in the shadows. Attacking or taking damage reveals Black for 3 seconds."] },
   white: { role: ["원거리 소환사", "Ranged Summoner"], desc: ["실험병과 흰 벌레로 견제하는 원거리 소환사입니다.", "A ranged summoner who harasses with test flasks and white bugs."] },
@@ -173,6 +175,18 @@ const characterMeta = {
 };
 
 const characterDetails = {
+  beige: {
+    setting: [
+      "정식 시즌 1-4 수치입니다. 2027년 3월 16일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 찌르기는 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-4. Unlock Beige on the Character Road for 1,900 credits from March 16, 2027 at 00:00 KST. Stab costs 1,000 coins from Power 7.",
+    ],
+  },
+  cream: {
+    setting: [
+      "정식 시즌 1-4 수치입니다. 2027년 3월 16일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 깨진 유리병은 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-4. Unlock Cream on the Character Road for 1,900 credits from March 16, 2027 at 00:00 KST. Broken Bottle costs 1,000 coins from Power 7.",
+    ],
+  },
   hacienda: {
     setting: [
       "정식 시즌 1-3 수치입니다. 2027년 2월 23일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 농장 울타리는 파워 7부터 1,000코인에 구매할 수 있습니다.",
@@ -351,7 +365,7 @@ for(const [id,d]of Object.entries(LIVE_CHARACTERS)) {
     attack:[attack.description??'',attack.descriptionEn??'The Korean description follows the current game configuration.'],
     strong:['최신 실전 상성 미확인','Current live matchup unconfirmed'],weak:['최신 실전 상성 미확인','Current live matchup unconfirmed'],
     matchup:['이전 시즌 시뮬레이션을 현재 버전 승률로 표시하지 않습니다.','Historical simulations are not presented as current-version win rates.'],
-    history:['tan','hacienda'].includes(id)?[['2027.02.23','정식 시즌 1-3 출시','2027.02.23','Official Season 1-3 launch'],...noteHistory(id)]:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch'],...noteHistory(id)]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch'],...noteHistory(id)]:[...(old?.history??[]).filter(row=>row[0]!=='현재'),...noteHistory(id)],
+    history:['beige','cream'].includes(id)?[['2027.03.16','정식 시즌 1-4 출시','2027.03.16','Official Season 1-4 launch'],...noteHistory(id)]:['tan','hacienda'].includes(id)?[['2027.02.23','정식 시즌 1-3 출시','2027.02.23','Official Season 1-3 launch'],...noteHistory(id)]:id==='brown'?[['2027.02.02','정식 시즌 1-3 출시','2027.02.02','Official Season 1-3 launch'],...noteHistory(id)]:id==='maroon'?[['2026.12.29','정식 시즌 1-2 출시','2026.12.29','Official Season 1-2 launch'],...noteHistory(id)]:[...(old?.history??[]).filter(row=>row[0]!=='현재'),...noteHistory(id)],
     other:[ultimate?`${ultimate.name} · ${ultimate.description??''} · 필요 충전 ${ultimate.chargeRequired??d.ultimateChargeRequired??'미확인'}`:'궁극기 정보 미확인',ultimate?`${ultimate.nameEn??ultimate.name} · ${ultimate.descriptionEn??'See the Korean ability description.'} · Charge ${ultimate.chargeRequired??d.ultimateChargeRequired??'unconfirmed'}`:'Ultimate information unconfirmed']};
 }
 

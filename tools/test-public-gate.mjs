@@ -1,15 +1,19 @@
 // 테스트판에만 있는 것이 공개판에 나오지 않는지 확인한다(코드의 조건과 패치 노트).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { newCharacterReleased } from '../src/official/progression.js';
 import { BETA9_PATCH_NOTES } from '../src/config/beta9-patch-notes.js';
 const src = fs.readFileSync(new URL('../src/beta-season.js', import.meta.url), 'utf8').replace(/\r/g, '');
-assert.match(src, /const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;/);
+assert.match(src, /const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && \(IS_OFFICIAL_TEST \|\| newCharacterReleased\("beige"\)\);/);
 assert.match(src, /if \(BEIGE_CREAM_AVAILABLE\) \{[^\n]*\}\n[^\n]*\n  else \{ delete BETA_CHARACTERS\.green\.pursuesWhileLowHealth; delete BETA_CHARACTERS\.gold\.botAimWindupLeadFactor; \}/);
 assert.match(src, /IS_OFFICIAL_TEST \? rollStarGadget\(/);
 assert.match(src, /IS_OFFICIAL_TEST && pending > 1 \?/);
 assert.match(src, /duo = IS_OFFICIAL_TEST \? duoNext : null;/);
 assert.match(src, /if \(IS_OFFICIAL_TEST\) \{\n    const duelButton[\s\S]{0,700}duoButton\.addEventListener\("click", openDuoRing\);\n  \}/);
 assert.match(src, /fleesAroundWalls: \(\) => IS_OFFICIAL_TEST,/);
-const text = JSON.stringify(BETA9_PATCH_NOTES.updates.filter(u => !u.testOnly));
-for (const word of ['AI 대결', '듀오 링', '베이지', '크림 시제품', '모두 열기', '봇 · 그린과 골드', '봇 · 도망 길']) assert(!text.includes(word), word);
+// 베이지와 크림은 같은 시각(2027-03-16 00:00 KST)에 열리고, 공개 노트도 그때부터 보인다.
+for (const id of ['beige', 'cream']) { const at = Date.parse('2027-03-16T00:00:00+09:00'); assert.equal(newCharacterReleased(id, at - 1), false); assert.equal(newCharacterReleased(id, at), true); }
+const open = BETA9_PATCH_NOTES.updates.filter(u => !u.testOnly), text = JSON.stringify(open);
+for (const u of open) if (/베이지|크림 병/.test(JSON.stringify(u))) assert(Date.parse(u.showFrom) >= Date.parse('2027-03-16T00:00:00+09:00'), `${u.date} names Beige or Cream too early`);
+for (const word of ['AI 대결', '듀오 링', '베이지 시제품', '크림 시제품', '모두 열기', '봇 · 그린과 골드', '봇 · 도망 길']) assert(!text.includes(word), word);
 console.log('public gate passed');

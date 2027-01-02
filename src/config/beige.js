@@ -1,4 +1,4 @@
-// Beige (정식 시즌 1-4, planned for 2027-03-16; test page only until then). See specs/characters/beige.md.
+// Beige (정식 시즌 1-4, public release 2027-03-16 00:00 KST; test page before that). See specs/characters/beige.md.
 export const BEIGE_MODEL = 'beige/normal/model-motions.glb';
 
 export const BEIGE = {

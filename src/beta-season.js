@@ -1,5 +1,5 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=7";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=8";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -56,20 +56,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=227";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=228";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=30";
-import { createOfficialUi } from "./official/official-ui.js?v=35";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=31";
+import { createOfficialUi } from "./official/official-ui.js?v=36";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=19";
+import { createLobbyPlay } from "./official/lobby-play.js?v=20";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=12";
@@ -86,8 +86,8 @@ import { TAN, TAN_GUNS, TAN_MODEL } from './config/tan.js?v=6';
 import { createTanBullet, createTanPracticeVisuals } from './visuals/tan-visuals.js?v=3';
 import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=8';
-import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=4';
-import { CREAM, CREAM_MODEL } from './config/cream.js?v=7';
+import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=5';
+import { CREAM, CREAM_MODEL } from './config/cream.js?v=8';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=4';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
@@ -136,8 +136,8 @@ const rankedLocked = id => !newCharacterReleased(id) && !["localhost", "127.0.0.
 const TAN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("tan"));
 // Hacienda (정식 시즌 1-3): same rule as Tan, from 2027-02-23 00:00 KST.
 const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("hacienda"));
-// Beige and Cream (정식 시즌 1-4, 2027-03-16): combat prototypes with stand-in models, test page only.
-const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+// Beige and Cream (정식 시즌 1-4): same rule as Hacienda, both from 2027-03-16 00:00 KST.
+const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("beige"));
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
 if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
 const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : []), ...(HACIENDA_AVAILABLE ? ["hacienda"] : []), ...(BEIGE_CREAM_AVAILABLE ? ["beige", "cream"] : [])]);
@@ -531,7 +531,7 @@ const CHARACTERS = [
   ...(BROWN_AVAILABLE ? [{ id: "brown", name: "브라운", rarity: "hero", price: 0, color: 0x653700, rankedLocked: rankedLocked("brown") }] : []),
   ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a, rankedLocked: rankedLocked("tan") }] : []),
   ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: rankedLocked("hacienda") }] : []),
-  ...(BEIGE_CREAM_AVAILABLE ? [{ id: "beige", name: "베이지", rarity: "mythic", price: 0, color: 0xe6daa6, rankedLocked: true }, { id: "cream", name: "크림", rarity: "mythic", price: 0, color: 0xffffc2, rankedLocked: true }] : []),
+  ...(BEIGE_CREAM_AVAILABLE ? [{ id: "beige", name: "베이지", rarity: "mythic", price: 0, color: 0xe6daa6, rankedLocked: rankedLocked("beige") }, { id: "cream", name: "크림", rarity: "mythic", price: 0, color: 0xffffc2, rankedLocked: rankedLocked("cream") }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -832,9 +832,11 @@ function loadBetaState() {
     // 하시엔다: 탄과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
     if (IS_OFFICIAL_TEST || (HACIENDA_AVAILABLE && state.official.charactersBought.includes('hacienda'))) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
-    // 베이지·크림: 출시 전이라 테스트판에만 있다.
-    state.ownedCharacters = state.ownedCharacters.filter(id => !['beige', 'cream'].includes(id));
-    if (BEIGE_CREAM_AVAILABLE) state.ownedCharacters.push('beige', 'cream');
+    // 베이지·크림: 탄과 같은 규칙. 공개판은 2027-03-16부터 각각 1,900크레딧.
+    for (const id of ['beige', 'cream']) {
+      if (IS_OFFICIAL_TEST || (BEIGE_CREAM_AVAILABLE && state.official.charactersBought.includes(id))) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
+      else state.ownedCharacters = state.ownedCharacters.filter(owned => owned !== id);
+    }
     if (!state.ownedCharacters.includes(state.selectedCharacter)) state.selectedCharacter = 'red';
   }
   else {
@@ -1147,6 +1149,8 @@ function rankedPlaceFighters(dt) {
   for (const [seat, target] of follow) {
     const bot = rankedBot(seat), actor = bot?.combatActor;
     if (!bot || !actor || bot.dead || target.dead) continue;
+    if (actor.pull) continue; // Beige 실타래 포획: this screen's engine reels it in; the network position takes over again after that
+    if (actor.flight) actor.flight.yaw = target.angle; // Cream steers in the air
     const p = bot.mesh.position, dx = target.x - p.x, dz = target.z - p.z, far = Math.hypot(dx, dz) > 4;
     const k = far ? 1 : Math.min(1, dt * 18);
     p.x += dx * k; p.z += dz * k;
@@ -1183,7 +1187,7 @@ function rankedRelayEvent(event) {
   if (!kind || !rankedHost()) return;
   const owner = event.owner, seat = owner === beta6PlayerActor ? rankedMatch.mySeat : owner?.bot?.netSeat;
   if (seat == null) return;
-  const point = kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : event.point ?? null; // attacks: only Hacienda's has a point
+  const point = kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : event.point ?? null; // attacks: only Hacienda's and Cream's have a point
   rankedSession.hostEvent(seat, { kind, angle: owner.angle, point });
 }
 
@@ -3066,7 +3070,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan", "hacienda", "beige", "cream"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : ["beige", "cream"].includes(character.id) ? "출시 전 시험용(모델은 임시)" : "출시 전 시험용"}</p>` : ""}
+      ${["brown", "tan", "hacienda", "beige", "cream"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : "출시 전 시험용"}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -8612,11 +8616,11 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   const attackCountBefore = actor.attackCount;
   const fired = ultimate ? world.cast(actor, target, aim) : world.fire(actor, target, manualAim ? facing : undefined);
   if (fired && ultimate && actor.id==='black') {player.position.x=actor.x;player.position.z=actor.z;}
-  for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; processBeta6CombatEvent(event); }
+  let landing = null; // where Hacienda's hexagon or Cream's bottle comes down
+  for (const event of beta6PendingEvents.splice(0)) { if (beta6Combat !== world) break; if (event.type === "attack" && event.owner === actor) landing = event.point ?? null; processBeta6CombatEvent(event); }
   if (beta6Combat !== world) return;
   if (fired) {
-    const hex = !ultimate && actor.id === "hacienda" ? world.zones.findLast(zone => zone.kind === "hex" && zone.owner === actor) : null;
-    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: hex ? { x: hex.x, z: hex.z } : ultimate && !TARGETED_ULTIMATES.has(actor.id) ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
+    if (rankedGuest()) rankedSession.localAction({ kind: ultimate ? "cast" : "fire", angle: actor.angle, point: !ultimate && landing ? { x: landing.x, z: landing.z } : ultimate && !TARGETED_ULTIMATES.has(actor.id) ? (aim.point ?? { x: target.x, z: target.z }) : { x: target.x, z: target.z },
       ...(ultimate && actor.id === "maroon" ? { seq: ++rankedMaroonSeq } : {}) });
     if (actor.id !== "salmon" || ultimate || actor.attackCount > attackCountBefore) startModelAttackMotion(IS_BETA8_TEST && ultimate ? actor.id + "Ultimate" : actor.id);
     player.rotation.y = Math.PI / 2 - actor.angle;

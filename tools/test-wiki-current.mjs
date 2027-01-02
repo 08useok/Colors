@@ -14,7 +14,7 @@ assert.equal(wikiCharacters('official').red.ultimate.duration,2);
 assert.equal(Object.keys(GADGETS).length,20);
 for(const edition of Object.keys(WIKI_EDITIONS)) {
  const characters=wikiCharacters(edition);
- assert.equal(Object.keys(characters).length,edition==='main'?17:edition==='beta'?18:24);
+ assert.equal(Object.keys(characters).length,edition==='main'?17:edition==='beta'?18:26);
  assert.equal(Boolean(characters.black),edition==='official');
  for(const [id,d]of Object.entries(characters)) {
   const attack=wikiAttackStats(id,d);
@@ -25,8 +25,8 @@ assert.equal(JSON.stringify(BETA_CHARACTERS),before,'wiki must not mutate game d
 let source=fs.readFileSync(new URL('../src/wiki.js',import.meta.url),'utf8');
 source=source.replace(/from (["'])(\.\/[^"']+)\1/g,(_,quote,path)=>'from '+quote+new URL('../src/'+path.slice(2),import.meta.url).href+quote);
 source+='\nexport {renderHome,renderCharacters,renderSystems,renderShop,renderPatches,renderHistory,renderTiers,openCharacter,openGuide,search,routeFromPath};';
-// 출시 전 캐릭터는 숨기고 출시일부터 보인다: 정식은 지금과 모두 출시된 뒤(2027.02.23)를 둘 다 본다.
-const {wikiReleased}=await import('../src/wiki-data/official-live.js'),realNow=Date.now,allOut=Date.parse('2027-02-23T00:00:00+09:00');
+// 출시 전 캐릭터는 숨기고 출시일부터 보인다: 정식은 지금과 모두 출시된 뒤(2027.03.16)를 둘 다 본다.
+const {wikiReleased}=await import('../src/wiki-data/official-live.js'),realNow=Date.now,allOut=Date.parse('2027-03-16T00:00:00+09:00');
 for(const [edition,clock]of [...Object.keys(WIKI_EDITIONS).map(id=>[id,realNow()]),['official',allOut]])for(const language of ['ko','en']) {
  Date.now=()=>clock;const visible=Object.keys(wikiCharacters(edition)).filter(id=>edition!=='official'||wikiReleased(id));
  const elements=new Map();
@@ -53,9 +53,9 @@ for(const [edition,clock]of [...Object.keys(WIKI_EDITIONS).map(id=>[id,realNow()
  location.pathname=initialPath;
  const cards=wiki.renderCharacters();
  assert.equal((cards.match(/class="character-card"/g)??[]).length,visible.length);
- if(clock===allOut)assert.equal(visible.length,24);
+ if(clock===allOut)assert.equal(visible.length,26);
  if(edition==='official'){const t=wiki.renderTiers();assert(t.includes(clock===allOut?'1-3':'1-2'),'tier text names its season');}
- if(edition==='official'){const tiers=wiki.renderTiers();for(const id of ['brown','tan','hacienda'].filter(id=>!visible.includes(id))){assert(!tiers.includes('char:'+id),'unreleased '+id+' in tiers');element('#dialog-content').innerHTML='';wiki.openCharacter(id,false);assert.equal(element('#dialog-content').innerHTML,'','unreleased '+id+' article');}}
+ if(edition==='official'){const tiers=wiki.renderTiers();for(const id of ['brown','tan','hacienda','beige','cream'].filter(id=>!visible.includes(id))){assert(!tiers.includes('char:'+id),'unreleased '+id+' in tiers');element('#dialog-content').innerHTML='';wiki.openCharacter(id,false);assert.equal(element('#dialog-content').innerHTML,'','unreleased '+id+' article');}}
  const cycle=BETA8_COUNTER_CYCLE.filter(id=>visible.includes(id));
  for(const id of visible) {
   wiki.openCharacter(id);
@@ -76,11 +76,11 @@ for(const [edition,clock]of [...Object.keys(WIKI_EDITIONS).map(id=>[id,realNow()
  wiki.search(language==='ko'?'살몬':'Salmon');assert(element('#search-results').innerHTML.includes('char:salmon'));
 }
 Date.now=realNow;
-for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown','tan','hacienda']){
+for(const id of ['crystal','lavender','salmon','raspberry','black','white','maroon','brown','tan','hacienda','beige','cream']){
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-59'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-60'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 assert(JSON.stringify(officialNotes(Date.parse('2026-12-31T12:00:00+09:00'))).includes('영어 지원'),'English support is in the patch notes');
@@ -108,7 +108,7 @@ assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutat
 const newest=now=>officialNotes(now)[0].date;
 assert.equal(newest(at('2026-12-29')-1),'2026.12.28');assert.equal(newest(at('2026-12-29')),'2026.12.29');
 assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('자아분열'),'test-page notes stay out of the wiki');
-for(const [name,day]of [['용접공 블랙','2027-01-31'],['공장장 탄','2027-02-23'],['목장 주인 하시엔다','2027-02-23']]){
+for(const [name,day]of [['용접공 블랙','2027-01-31'],['공장장 탄','2027-02-23'],['목장 주인 하시엔다','2027-02-23'],['새 캐릭터 · 베이지','2027-03-16'],['새 캐릭터 · 크림','2027-03-16']]){
  assert(!JSON.stringify(officialNotes(at(day)-1)).includes(name),name+' before release');assert(JSON.stringify(officialNotes(at(day))).includes(name),name+' released');
 }
 const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));
@@ -121,7 +121,7 @@ for(const [,name,v]of fs.readFileSync(new URL('../src/wiki-data/official-live.js
  assert(game.includes('./'+name+'?v='+v),'wiki uses the game version of '+name);
 // 티어: 공개된 캐릭터만, 모든 모드의 등급과 의존도를 갖는다.
 const {TIERS,TIERS_1_3,TIER_MODES,tierSetAt}=await import('../src/wiki-data/tiers.js');
-assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>!['brown','tan','hacienda'].includes(id)).sort());
+assert.deepEqual(Object.keys(TIERS).sort(),Object.keys(s12).filter(id=>!['brown','tan','hacienda','beige','cream'].includes(id)).sort());
 assert.deepEqual(Object.keys(TIERS_1_3).sort(),[...Object.keys(TIERS),'brown','tan','hacienda','beige','cream'].sort());
 // 1-3이 시작하는 2027-01-31 0시에 새 티어로 바뀐다. 출시 전 캐릭터는 위키가 따로 숨긴다.
 assert.equal(tierSetAt(Date.parse('2027-01-30T23:59:59+09:00')).tiers,TIERS);assert.equal(tierSetAt(Date.parse('2027-01-31T00:00:00+09:00')).tiers,TIERS_1_3);

@@ -54,6 +54,14 @@ const make = (options = {}) => {
   const a = world.add('cream', { team: 'a', x: -3, hp: 90000 }); world.add('crimson', { team: 'b', x: 3, hp: 90000 }); for (let i = 0; i < 3600; i++) { world.update(1 / 60); assert(Math.abs(a.x) <= 20 && Math.abs(a.z) <= 20); }
   for (const type of ['flight', 'flightEnd', 'gadget', 'bottleImpact']) assert(events.some(e => e.type === type && e.owner.id === 'cream'), type);
 }
+{ // Ranked: the attack event names the landing point (a moving target is led), and replaying that point and angle lands the same bottle.
+  const { viewAction } = await import('../src/official/ranked-net.js');
+  const one = make(), a = one.still('cream', { team: 'a', x: 2, z: 1 }); assert(one.world.fire(a, { x: 6, z: 3, vx: 2, vz: -1, hp: 1 }));
+  const event = one.events.find(e => e.type === 'attack'); assert(event.point && Math.hypot(event.point.x - 2, event.point.z - 1) < 9);
+  const two = make(), b = two.still('cream', { team: 'a', x: -2, z: -1 }), action = viewAction({ kind: 'fire', angle: a.angle, point: event.point }, true);
+  assert(two.world.fire(b, { ...action.point, vx: 0, vz: 0, hp: 1 }, action.angle)); one.run(1); two.run(1);
+  const p = one.events.find(e => e.type === 'bottleImpact'), q = two.events.find(e => e.type === 'bottleImpact'); assert(Math.hypot(p.x + q.x, p.z + q.z) < .01 && Math.hypot(p.x - event.point.x, p.z - event.point.z) < .5);
+}
 console.log('Cream passed');
 { // Green bots keep chasing a thrower below half health, except where everyone is an enemy.
   const gap = freeForAll => { const { world, run } = make({ freeForAll, aimError: 0 }), g = world.add('green', { x: -5 }), c = world.add('cream', { x: 5, automatic: false, next: 0 }); g.hp = g.d.maxHealth * .4; run(1); return Math.hypot(g.x - c.x, g.z - c.z); };

@@ -59,7 +59,7 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
 }
 { // Gadget rollout: Crimson/Black/White open; 17 others in 6 stages, two weeks apart; locked = no buy/use; refund once.
   assert.deepEqual(P.GADGET_ROLLOUT.map(s => s.characters.length), [3, 3, 3, 3, 3, 2]);
-  assert.equal(new Set(P.GADGET_ROLLOUT.flatMap(s => s.characters).concat(P.GADGET_OPEN_FROM_START)).size, 24);
+  assert.equal(new Set(P.GADGET_ROLLOUT.flatMap(s => s.characters).concat(P.GADGET_OPEN_FROM_START)).size, 26);
   assert(P.gadgetReleased('maroon', P.SEASON_START), 'Maroon launches with its gadget');
   assert.equal(P.GADGET_ROLLOUT[0].at, P.SEASON_START);
   assert(P.GADGET_ROLLOUT.every((s, i) => i === 0 || s.at - P.GADGET_ROLLOUT[i - 1].at === 14 * 86400e3));
@@ -90,7 +90,7 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.deepEqual(P.normalizeOfficial({ power: { gold: 9 }, gadgets: ['gold'] }).gadgetsLegacy, []);
 }
 // New characters on the public page: credits from their release (00:00 KST), no challenge, gadget opens with them.
-for (const [id, at, price] of [['maroon', '2026-12-29', 900], ['brown', '2027-02-02', 900], ['tan', '2027-02-23', 1900], ['hacienda', '2027-02-23', 1900]]) {
+for (const [id, at, price] of [['maroon', '2026-12-29', 900], ['brown', '2027-02-02', 900], ['tan', '2027-02-23', 1900], ['hacienda', '2027-02-23', 1900], ['beige', '2027-03-16', 1900], ['cream', '2027-03-16', 1900]]) {
   const release = Date.parse(`${at}T00:00:00+09:00`), s = fresh(); s.credits = price + 100;
   assert.equal(P.NEW_CHARACTERS[id].at, release); assert(P.GADGET_OPEN_FROM_START.includes(id));
   assert.equal(P.newCharacterReleased(id, release - 1), false); assert.equal(P.newCharacterReleased(id, release), true);
@@ -101,8 +101,8 @@ for (const [id, at, price] of [['maroon', '2026-12-29', 900], ['brown', '2027-02
   assert.deepEqual(P.normalizeOfficial(JSON.parse(JSON.stringify(s.official))).charactersBought, [id]);
   const t = fresh(); t.credits = 899; assert.equal(P.buyNewCharacter(t, id, release).reason, 'credits');
 }
-assert.equal(P.newCharacterReleased('beige', 4e12), false, 'a character without a release entry is never sold');
-assert.equal(P.buyNewCharacter(fresh(), 'beige').reason, 'locked');
+assert.equal(P.newCharacterReleased('olive', 4e12), false, 'a character without a release entry is never sold');
+assert.equal(P.buyNewCharacter(fresh(), 'olive').reason, 'locked');
 { // Character Road: fixed order, credits, already-owned characters are skipped; 10,000 credits for all 15.
   assert.equal(P.CHARACTER_ROAD.reduce((a, s) => a + s.price, 0), 10000);
   const s = fresh(); s.ownedCharacters = ['red', 'green', 'blue', 'cyan']; s.credits = 500;

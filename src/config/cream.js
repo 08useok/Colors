@@ -1,4 +1,4 @@
-// Cream (정식 시즌 1-4, planned for 2027-03-16; test page only until then). See specs/characters/cream.md.
+// Cream (정식 시즌 1-4, public release 2027-03-16 00:00 KST; test page before that). See specs/characters/cream.md.
 export const CREAM_MODEL = 'cream/normal/model-motions.glb';
 
 export const CREAM = {

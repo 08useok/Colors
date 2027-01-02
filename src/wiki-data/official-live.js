@@ -10,10 +10,12 @@ import { MAROON } from '../config/maroon.js?v=7';
 import { BROWN } from '../config/brown.js?v=7';
 import { TAN } from '../config/tan.js?v=6';
 import { HACIENDA } from '../config/hacienda.js?v=8';
+import { BEIGE } from '../config/beige.js?v=5';
+import { CREAM } from '../config/cream.js?v=8';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=227';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=228';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=9';
-import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=30';
+import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=31';
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(base, live) {
@@ -42,6 +44,10 @@ function gameCharacters(now) {
   c.tan.attackDamage = c.tan.damage; // 권총
   c.hacienda = structuredClone(HACIENDA);
   c.hacienda.attackDamage = c.hacienda.hexDamage;
+  c.beige = structuredClone(BEIGE);
+  c.beige.attackDamage = c.beige.needleDamage;
+  c.cream = structuredClone(CREAM);
+  c.cream.attackDamage = c.cream.creamDamage;
   for (const [id, d] of Object.entries(c)) if (!d.gadget && GADGETS[id]) d.gadget = GADGETS[id];
   return structuredClone(c);
 }
