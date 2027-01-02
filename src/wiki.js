@@ -1,7 +1,7 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-8';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-85';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-86';
 import {SEASON_1_3} from './official/season-theme.js?v=10';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=34';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=35';
 import {fillEnglish} from './wiki-data/official-english.js?v=3';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-6';
@@ -179,8 +179,8 @@ const characterMeta = {
 const characterDetails = {
   clover: {
     setting: [
-      "정식 시즌 1-4 수치입니다. 2027년 4월 6일 00:00(KST)부터 캐릭터 로드에서 1,900크레딧으로 해금할 수 있습니다. 행운 증폭은 파워 7부터 1,000코인에 구매할 수 있습니다.",
-      "Stats for Official Season 1-4. Unlock Clover on the Character Road for 1,900 credits from April 6, 2027 at 00:00 KST. Luck Boost costs 1,000 coins from Power 7.",
+      "정식 시즌 1-4 수치입니다. 2027년 4월 6일 00:00(KST)부터 캐릭터 로드에서 900크레딧으로 해금할 수 있습니다. 행운 증폭은 파워 7부터 1,000코인에 구매할 수 있습니다.",
+      "Stats for Official Season 1-4. Unlock Clover on the Character Road for 900 credits from April 6, 2027 at 00:00 KST. Luck Boost costs 1,000 coins from Power 7.",
     ],
   },
   olive: {

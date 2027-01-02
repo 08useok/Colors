@@ -15,9 +15,9 @@ import { CREAM } from '../config/cream.js?v=8';
 import { CLOVER } from '../config/clover.js?v=2';
 import { OLIVE } from '../config/olive.js?v=3';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=241';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=242';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=10';
-import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=34';
+import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=35';
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(base, live) {

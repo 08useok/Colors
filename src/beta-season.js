@@ -1,5 +1,5 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=11";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=12";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=10";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -58,20 +58,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=241";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=242";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=125";
 import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=34";
-import { createOfficialUi } from "./official/official-ui.js?v=41";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=35";
+import { createOfficialUi } from "./official/official-ui.js?v=42";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=25";
+import { createLobbyPlay } from "./official/lobby-play.js?v=26";
 import { createRankedSession, packFighter, packStation, packLuck, applyLuck, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=11";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=14";
@@ -546,7 +546,7 @@ const CHARACTERS = [
   ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a, rankedLocked: rankedLocked("tan") }] : []),
   ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: rankedLocked("hacienda") }] : []),
   ...(BEIGE_CREAM_AVAILABLE ? [{ id: "beige", name: "베이지", rarity: "mythic", price: 0, color: 0xe6daa6, rankedLocked: rankedLocked("beige") }, { id: "cream", name: "크림", rarity: "mythic", price: 0, color: 0xffffc2, rankedLocked: rankedLocked("cream") }] : []),
-  ...(CLOVER_OLIVE_AVAILABLE ? [{ id: "clover", name: "클로버", rarity: "mythic", price: 0, color: 0x4fae55, rankedLocked: rankedLocked("clover") }, { id: "olive", name: "올리브", rarity: "mythic", price: 0, color: 0x808010, rankedLocked: rankedLocked("olive") }] : []),
+  ...(CLOVER_OLIVE_AVAILABLE ? [{ id: "clover", name: "클로버", rarity: "hero", price: 0, color: 0x4fae55, rankedLocked: rankedLocked("clover") }, { id: "olive", name: "올리브", rarity: "mythic", price: 0, color: 0x808010, rankedLocked: rankedLocked("olive") }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -861,7 +861,7 @@ function loadBetaState() {
     // 하시엔다: 탄과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
     if (IS_OFFICIAL_TEST || (HACIENDA_AVAILABLE && state.official.charactersBought.includes('hacienda'))) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
-    // 클로버·올리브: 탄과 같은 규칙. 공개판은 2027-04-06부터 각각 1,900크레딧.
+    // 클로버·올리브: 탄과 같은 규칙. 공개판은 2027-04-06부터 클로버 900, 올리브 1,900크레딧.
     for (const id of ['clover', 'olive']) {
       if (IS_OFFICIAL_TEST || (CLOVER_OLIVE_AVAILABLE && state.official.charactersBought.includes(id))) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
       else state.ownedCharacters = state.ownedCharacters.filter(owned => owned !== id);

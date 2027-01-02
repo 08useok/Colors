@@ -227,7 +227,7 @@ export const NEW_CHARACTERS = Object.freeze({
   hacienda: Object.freeze({ at: Date.parse('2027-02-23T00:00:00+09:00'), price: 1900, day: '2월 23일' }),
   beige: Object.freeze({ at: Date.parse('2027-03-16T00:00:00+09:00'), price: 1900, day: '3월 16일' }),
   cream: Object.freeze({ at: Date.parse('2027-03-16T00:00:00+09:00'), price: 1900, day: '3월 16일' }),
-  clover: Object.freeze({ at: Date.parse('2027-04-06T00:00:00+09:00'), price: 1900, day: '4월 6일' }),
+  clover: Object.freeze({ at: Date.parse('2027-04-06T00:00:00+09:00'), price: 900, day: '4월 6일' }),
   olive: Object.freeze({ at: Date.parse('2027-04-06T00:00:00+09:00'), price: 1900, day: '4월 6일' }),
 });
 export const newCharacterReleased = (id, now = Date.now()) => now >= (NEW_CHARACTERS[id]?.at ?? Infinity);

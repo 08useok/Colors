@@ -90,7 +90,7 @@ const fresh = () => ({ coins: 10000, credits: 0, ownedCharacters: ['red', 'blue'
   assert.deepEqual(P.normalizeOfficial({ power: { gold: 9 }, gadgets: ['gold'] }).gadgetsLegacy, []);
 }
 // New characters on the public page: credits from their release (00:00 KST), no challenge, gadget opens with them.
-for (const [id, at, price] of [['maroon', '2026-12-29', 900], ['brown', '2027-02-02', 900], ['tan', '2027-02-23', 1900], ['hacienda', '2027-02-23', 1900], ['beige', '2027-03-16', 1900], ['cream', '2027-03-16', 1900], ['clover', '2027-04-06', 1900], ['olive', '2027-04-06', 1900]]) {
+for (const [id, at, price] of [['maroon', '2026-12-29', 900], ['brown', '2027-02-02', 900], ['tan', '2027-02-23', 1900], ['hacienda', '2027-02-23', 1900], ['beige', '2027-03-16', 1900], ['cream', '2027-03-16', 1900], ['clover', '2027-04-06', 900], ['olive', '2027-04-06', 1900]]) {
   const release = Date.parse(`${at}T00:00:00+09:00`), s = fresh(); s.credits = price + 100;
   assert.equal(P.NEW_CHARACTERS[id].at, release); assert(P.GADGET_OPEN_FROM_START.includes(id));
   assert.equal(P.newCharacterReleased(id, release - 1), false); assert.equal(P.newCharacterReleased(id, release), true);
