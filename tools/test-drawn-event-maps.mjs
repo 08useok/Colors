@@ -72,5 +72,9 @@ assert.deepEqual(createHotZone(1).zones.map(({ x, z }) => [x, z]), HOT_ZONE_LAYO
 const factory = DRAWN_EVENT_MAPS.filter(e => e.theme === 'factory'), at = iso => Date.parse(iso + '+09:00');
 assert.deepEqual(factory.map(e => [e.index, e.modes[0]]), [[15, 'knockout'], [16, 'soccer'], [17, 'goldRush'], [18, 'showdown']]);
 for (const e of factory) assert.deepEqual(['2027-01-30T23:59:59', '2027-01-31T00:00:00', '2027-03-15T23:59:59', '2027-03-16T00:00:00'].map(t => drawnMapInSeason(e, at(t))), [false, true, true, false]);
+// 정식 시즌 1-4 spring maps: listed 2027-03-16 – 04-26 KST only.
+const spring = DRAWN_EVENT_MAPS.filter(e => e.theme === 'spring');
+assert.deepEqual(spring.map(e => [e.index, e.modes[0]]), [[19, 'gemGrab'], [20, 'hotZone'], [21, 'chopWood'], [22, 'knockout']]);
+for (const e of spring) assert.deepEqual(['2027-03-15T23:59:59', '2027-03-16T00:00:00', '2027-04-26T23:59:59', '2027-04-27T00:00:00'].map(t => drawnMapInSeason(e, at(t))), [false, true, true, false]);
 assert(DRAWN_EVENT_MAPS.filter(e => !e.theme).every(e => drawnMapInSeason(e, 0)));
 console.log(`PASS drawn event maps: ${DRAWN_EVENT_MAPS.length} maps (${DRAWN_EVENT_MAPS.map(e => e.index).join(', ')}), fields/symmetry/spawns/objectives/paths ok.`);

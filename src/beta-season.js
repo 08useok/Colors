@@ -1,7 +1,7 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
 import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=9";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
-import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=1";
+import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
 import { createBetaRecords } from './beta-records.js?v=8';
@@ -28,17 +28,17 @@ import { createChampionRingLobby } from "./visuals/champion-ring-lobby.js?v=1";
 import { themeChampionRingArena, addChampionRingDecor } from "./visuals/champion-ring-arenas.js?v=3";
 import { themeFactoryArena, addFactoryDecor } from "./visuals/factory-arenas.js?v=2";
 import { createFactoryLobby } from "./visuals/factory-lobby.js?v=1";
-import { SPRING_COLORS, themeSpringArena, addSpringDecor } from "./visuals/spring-arenas.js?v=1";
-import { createSpringLobby } from "./visuals/spring-lobby.js?v=1";
+import { SPRING_COLORS, themeSpringArena, addSpringDecor, dressSpringMap } from "./visuals/spring-arenas.js?v=2";
+import { createSpringLobby } from "./visuals/spring-lobby.js?v=2";
 import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./visuals/beta8-lobby-rooms.js?v=1";
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=3";
 import { DUO_ARENA, DUO_BORDER, DUO_MAPS, DUO_RULES, DUO_SPAWNS, duoSafeArea } from "./config/duo-ring.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
 import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=9";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
-import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=5";
+import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=6";
 import { canyonKnockoutMap } from './config/beta-canyon-map.js?v=1';
-import { drawnEventMap } from './config/drawn-event-maps.js?v=4';
+import { drawnEventMap } from './config/drawn-event-maps.js?v=5';
 import * as THREE from "three";
 const modelLoading = createModelLoadingScreen(new THREE.LoadingManager());
 const respawnShields = createRespawnShields();
@@ -58,8 +58,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=232";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=120";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=233";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=121";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -71,7 +71,7 @@ import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champi
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=22";
+import { createLobbyPlay } from "./official/lobby-play.js?v=23";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=13";
@@ -96,7 +96,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=10";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=11";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -7829,7 +7829,7 @@ function addGemWall(x, z, width, depth) {
   const altar = new THREE.Mesh(new THREE.CylinderGeometry(GEM_VENT_RADIUS, GEM_VENT_RADIUS + 0.4, 0.28, 24), gemAltarMaterial);
   altar.position.set(0, GEM_FIELD_Y + 0.14, 0);
   altar.receiveShadow = true;
-  gemArena.add(altar);
+  altar.name = "gem-altar"; gemArena.add(altar);
   // 외곽을 닫아 경기장 경계를 눈으로도 알 수 있게 한다.
   // 안쪽 면은 ±20타일, 모서리는 겹쳐 틈이 생기지 않는다.
   const boundaryThickness = 1;
@@ -10775,10 +10775,13 @@ function prepareBetaEventMap(mode,plus) {
     let i=0;for(let x=0;x<cols;x++)for(let z=0;z<rows;z++){matrix.makeTranslation(r.x-r.width/2+(x+.5)*r.width/cols,2,r.z-r.depth/2+(z+.5)*r.depth/rows);m.setMatrixAt(i++,matrix);}m.castShadow=true;record.overlay.add(m);
   }
   // Season look: colours plus decor outside the field (visual only, no solids). 정식 시즌 1-3 is the factory, before that
-  // 「챔피언의 링」, from 1-4 the spring market. Factory maps keep the factory look whenever they are played (the test page lists them already).
-  const factory=IS_OFFICIAL_SEASON&&(drawn?.theme==="factory"||OFFICIAL_THEME_1_3);
-  const look=factory?"factory":OFFICIAL_THEME_1_4?"spring":OFFICIAL_THEME_1_2?"ring":null;
+  // 「챔피언의 링」, from 1-4 the spring market. Factory and spring maps keep their own look whenever they are played (the test page lists them already).
+  // A wall across the centre (먹자골목) stands on the Gem Grab altar: hide it there.
+  const altar=mode==="gemGrab" ? gemArena.getObjectByName("gem-altar") : null;
+  if(altar)altar.visible=!activeEventLayout.walls.some(r=>Math.abs(r.x)<=r.width/2&&Math.abs(r.z)<=r.depth/2);
+  const look=IS_OFFICIAL_SEASON&&drawn?.theme?drawn.theme:OFFICIAL_THEME_1_3?"factory":OFFICIAL_THEME_1_4?"spring":OFFICIAL_THEME_1_2?"ring":null;
   if(look)themeSeasonArena(mode,group,geometry,look);
+  if(IS_OFFICIAL_SEASON&&drawn?.theme==="spring")dressSpringMap(record.overlay,geometry.filter(s=>s.eventTerrain&&s.top>2),activeEventLayout.bushes);
   // Include the original map walls in navigation without replacing their visuals.
   if (index === 0 && mode !== "knockout") {
     const originalWalls = record.walls.map(s => {

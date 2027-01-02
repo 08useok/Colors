@@ -2,8 +2,8 @@
 // a normal tab (rotation cards, open ones bright, closed ones grey, time left) and a ranked tab. Maps follow the
 // rotation clock so everyone plays the same map in the same 6-hour block. See specs/lobby-play-button.md.
 import { ROTATION, activeRotation, modeOpen, showdownPlusOpen, MODE_NAMES } from '../config/mode-rotation.js?v=1';
-import { EVENT_MAPS } from '../config/event-maps.js?v=5';
-import { DRAWN_EVENT_MAPS, drawnMapInSeason } from '../config/drawn-event-maps.js?v=4';
+import { EVENT_MAPS } from '../config/event-maps.js?v=6';
+import { DRAWN_EVENT_MAPS, drawnMapInSeason } from '../config/drawn-event-maps.js?v=5';
 import { PLAZA_LAYOUTS } from './plaza-maps.js?v=1';
 import * as P from './progression.js?v=32';
 

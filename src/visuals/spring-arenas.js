@@ -66,6 +66,29 @@ export function blossomTree(parent, materials, x, y, z, size = 1, seed = 0) {
   return tree;
 }
 
+// Spring maps (drawn-event-maps.js, theme 'spring'): full-cell walls become market stands with a striped awning, and
+// bushes bloom. Looks only. The awning is a child of its wall, so it goes when Maroon breaks the wall.
+let stripes = null;
+export function dressSpringMap(overlay, walls, bushes) {
+  if (!stripes) {
+    const data = new Uint8Array([217, 80, 63, 255, 255, 243, 221, 255]);
+    stripes = new THREE.DataTexture(data, 2, 1); stripes.wrapS = THREE.RepeatWrapping; stripes.colorSpace = THREE.SRGBColorSpace; stripes.needsUpdate = true;
+  }
+  for (const { mesh, halfW, halfD } of walls) {
+    if (halfW < 1 || halfD < 1) continue;
+    const along = halfW >= halfD, length = 2 * Math.max(halfW, halfD) + .5, map = stripes.clone(); map.repeat.set(Math.round(length / 1.3), 1); map.needsUpdate = true;
+    const cloth = new THREE.MeshStandardMaterial({ map, roughness: .85 });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(length, .22, 2 * Math.min(halfW, halfD) + .5), cloth), skirt = new THREE.Mesh(new THREE.BoxGeometry(length, .45, 2 * Math.min(halfW, halfD) + .54), cloth);
+    const stand = new THREE.Group(); stand.add(roof, skirt); skirt.position.y = -.3; stand.position.y = 1.55; if (!along) stand.rotation.y = Math.PI / 2;
+    stand.traverse(part => { part.userData.arenaDecor = true; }); mesh.add(stand);
+  }
+  const spots = bushes.flatMap(r => Array.from({ length: Math.round(r.width * r.depth * .9) }, (_, i) => [r.x + ((i * .618) % 1 - .5) * (r.width - .5), r.z + ((i * .377 + .2) % 1 - .5) * (r.depth - .5), i]));
+  if (!spots.length) return;
+  const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.17, 0), new THREE.MeshStandardMaterial({ roughness: .9 }), spots.length), at = new THREE.Matrix4(), colors = [0xff8fab, 0xffffff, 0xffd45c, 0xc79bea].map(c => new THREE.Color(c));
+  spots.forEach(([x, z, i], n) => { at.makeTranslation(x, 2.55, z); blooms.setMatrixAt(n, at); blooms.setColorAt(n, colors[i % 4]); });
+  blooms.userData.arenaDecor = true; overlay.add(blooms);
+}
+
 export function addSpringDecor(group, { halfWidth, halfDepth, floorY = 0, margin = 1.6 }) {
   return showArenaDecor(group, 'spring-arena-decor', () => {
     const decor = new THREE.Group(), street = new THREE.Group(); decor.add(street);

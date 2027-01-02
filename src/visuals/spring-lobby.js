@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPRING_COLORS, bakeStatic, blossomTree } from './spring-arenas.js?v=1';
+import { SPRING_COLORS, bakeStatic, blossomTree } from './spring-arenas.js?v=2';
 
 // The lobby's stone walls, stairs and pillars load as models after the page starts; brighten each one once it is there.
 const STONE_MODELS = new Set(['beta-wall-model', 'scarab-temple-stairs', 'beta-obelisk-model']);

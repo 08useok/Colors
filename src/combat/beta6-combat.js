@@ -1435,7 +1435,7 @@ export function createBeta6Combat(definitions, options = {}) {
       const cornered = Math.abs(fleeX) > edge - .3 || Math.abs(fleeZ) > edge - .3 || blocked(fleeX, fleeZ);
       const radial = settled ? 0 : hide ? -.95 : retreatsAtLowHealth ? (cornered && target && distance(a, target) > perceivedRange(a) + 3 ? 0 : -.85) : usesRangeBand
         ? (dist > perceivedRange(a) ? .85 : dist < bandMin ? -.85 : 0)
-        : dist > ideal + .5 ? .85 : dist < ideal - .5 ? -.85 : 0;
+        : destination.waypoint || dist > ideal + .5 ? .85 : dist < ideal - .5 ? -.85 : 0;
       // No side-step once a bot has reached an objective point (a gem, a waiting spot):
       // strafing around it made idle Gem Grab bots circle on the spot.
       const strafe = hide || (destination !== target && dist < 1) ? 0 : Math.sin(time * 2.4 + a.phase) * .4;

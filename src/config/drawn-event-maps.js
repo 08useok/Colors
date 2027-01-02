@@ -3,7 +3,7 @@
 // Fields: team modes 40 x 60 (2-tile cells, 20 x 15 drawn), Chop Wood 30 x 60 (2-tile, 15 x 15),
 // Soccer 38 x 38 (2-tile, 19 x 9 + middle row), Gold Rush 40 x 40 (2-tile, 20 x 10), Showdown 100 x 100 (5-tile, 20 x 10).
 import { drawnMap, drawnTeamMap, mirrorDrawnRows } from './drawn-map.js';
-import { SEASON_1_3 } from '../official/season-theme.js?v=10';
+import { SEASON_1_3, SEASON_1_4 } from '../official/season-theme.js?v=10';
 import { gemSpringsMap, GEM_SPRINGS_MAP_INDEX } from './beta-gem-springs-map.js';
 
 const team = (top, meta) => () => drawnTeamMap(mirrorDrawnRows(top), meta);
@@ -11,6 +11,8 @@ const field = (top, meta, cell = 2, middle = null) => () => drawnMap(mirrorDrawn
 
 // 정식 시즌 1-3 factory maps: in the public rotation only during 1-3, always in the factory look (theme).
 const FACTORY = { theme: 'factory', from: SEASON_1_3.start, until: SEASON_1_3.end };
+// 정식 시즌 1-4 「봄 장터」 maps: in the public rotation only during 1-4, always in the spring look.
+const SPRING = { theme: 'spring', from: SEASON_1_4.start, until: SEASON_1_4.end };
 
 export const DRAWN_EVENT_MAPS = Object.freeze([
   { index: GEM_SPRINGS_MAP_INDEX, modes: ['gemGrab', 'hotZone'], label: '젬 그랩 · 보석 샘터', build: gemSpringsMap },
@@ -223,6 +225,75 @@ export const DRAWN_EVENT_MAPS = Object.freeze([
     '  **                ',
     '      #      #      ',
   ], { id: 'showdown-old-factory', name: '폐공장 단지', profile: 'factory' }, 5) },
+  { index: 19, ...SPRING, modes: ['gemGrab'], label: '젬 그랩 · 분수 광장', build: team([
+    '                    ',
+    '       B  B  B      ',
+    '                    ',
+    '   ---   **   ---   ',
+    '                    ',
+    ' **  #        #  ** ',
+    ' **  #        #  ** ',
+    '                    ',
+    '  |     -**-     |  ',
+    '  |  --      --  |  ',
+    '  |              |  ',
+    '         ~~         ',
+    '     ~        ~     ',
+    '     ~        ~     ',
+    '**                **',
+  ], { id: 'gemGrab-fountain-square', name: '분수 광장', profile: 'fountain' }) },
+  { index: 20, ...SPRING, modes: ['hotZone'], label: '핫 존 · 먹자골목', build: team([
+    '                    ',
+    '       B  B  B      ',
+    '                    ',
+    '  ---    ##    ---  ',
+    '         ##         ',
+    '  **            **  ',
+    '  **     ##     **  ',
+    '     --  ##  --     ',
+    '         ##         ',
+    ' |                | ',
+    ' |   ~~      ~~   | ',
+    '         ##         ',
+    '   --    ##    --   ',
+    '*        ##        *',
+    '*        ##        *',
+  ], { id: 'hotZone-food-alley', name: '먹자골목', profile: 'alley',
+    hotZones: [{ x: -9, z: 0, radius: 3.5 }, { x: 9, z: 0, radius: 3.5 }] }) },
+  { index: 21, ...SPRING, modes: ['chopWood'], label: '찹 우드 · 벚나무 길', build: field([
+    '               ',
+    '   B   B   B   ',
+    '               ',
+    '               ',
+    '  **       **  ',
+    '  **   *   **  ',
+    '               ',
+    '   |       |   ',
+    '*  |   *   |  *',
+    '*  |   *   |  *',
+    '               ',
+    '~~  #     #  ~~',
+    '               ',
+    '    |     |    ',
+    ' ** |     | ** ',
+  ], { id: 'chopWood-cherry-road', name: '벚나무 길', profile: 'cherry' }) },
+  { index: 22, ...SPRING, modes: ['knockout'], label: '녹아웃 · 꽃 시장', build: team([
+    '                    ',
+    '       B  B  B      ',
+    '                    ',
+    '   **    ##    **   ',
+    '   **          **   ',
+    '                    ',
+    ' --    ***     ***  ',
+    '       ***     ***  ',
+    '  **          |     ',
+    '  **    ~~    |     ',
+    '        ~~          ',
+    '    --        ****  ',
+    ' **           ****  ',
+    ' **    *            ',
+    '       |            ',
+  ], { id: 'knockout-flower-market', name: '꽃 시장', profile: 'flowers' }) },
 ]);
 
 // Seasonal maps leave the rotation outside their dates.

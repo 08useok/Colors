@@ -100,13 +100,17 @@ export function navigateEventMap(layout,actor,target,radius=.65) {
     }
     field=distances;cache.set(key,field);if(cache.size>16)cache.delete(cache.keys().next().value);
   }
+  // Bodies may stand a little closer to a wall than the path radius; from there, leave with a slimmer first step
+  // instead of treating every way as shut (the bot then walked straight into the wall).
+  const leave=mapBlocked(layout,actor.x,actor.z,radius) ? Math.min(radius,.5) : radius;
   const [ac,ar]=cell(actor);let best=null,cost=Infinity;
   for(let r=Math.max(0,ar-2);r<=Math.min(rows-1,ar+2);r++)for(let c=Math.max(0,ac-2);c<=Math.min(cols-1,ac+2);c++){
-    const dist=field[r*cols+c],p=point(c,r);if(dist<0||!clearSegment(layout,actor,p,radius))continue;
+    const dist=field[r*cols+c],p=point(c,r);if(dist<0||!clearSegment(layout,actor,p,leave))continue;
     const value=dist*step+Math.hypot(actor.x-p.x,actor.z-p.z)*.1;
     if(value<cost){cost=value;best=p;}
   }
-  return best??target;
+  // waypoint: a place to pass through, not to stop at (bots stopped for good when it was half a tile away).
+  return best ? {...best,waypoint:true} : target;
 }
 export function bounceMapBall(position,velocity,rectangles,radius=.55,previous=null) {
   if(previous){

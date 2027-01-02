@@ -1,7 +1,7 @@
 // AI 대결 맵 4종(40 x 60 팀 경기장). 위쪽 절반만 그리고 아래쪽은 180° 돌린 같은 그림이다. 기호는 drawn-map.js.
 // start는 두 사람이 시작하는 z 거리. 그 자리와 가운데 4칸은 비워 둔다.
 import { drawnTeamMap, mirrorDrawnRows } from './drawn-map.js';
-import { insideMapRect, mapBlocked, mapSightBlocked } from './event-maps.js?v=5';
+import { insideMapRect, mapBlocked, mapSightBlocked } from './event-maps.js?v=6';
 const map = (id, name, icon, text, start, top) => Object.freeze({ id, name, icon, text, start, rows: mirrorDrawnRows(top), layout: () => drawnTeamMap(mirrorDrawnRows(top), { id: `ai-duel-${id}`, name, profile: id }) });
 const E = '                    ';
 export const AI_DUEL_MAPS = Object.freeze([

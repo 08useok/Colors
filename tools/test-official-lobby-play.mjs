@@ -10,6 +10,11 @@ for (const [mode, index, name] of [['knockout', 15, '컨테이너 하역장'], [
   assert.deepEqual([LAST, JAN31, MAR16 - 1, MAR16].map(at => rotationMaps(mode, at).includes(index)), [false, true, true, false], mode);
   assert.equal(mapName(mode, index), name);
 }
+// 정식 시즌 1-4 spring maps: 3.16 – 4.26 only.
+for (const [mode, index, name] of [['gemGrab', 19, '분수 광장'], ['hotZone', 20, '먹자골목'], ['chopWood', 21, '벚나무 길'], ['knockout', 22, '꽃 시장']]) {
+  assert.deepEqual([MAR16 - 1, MAR16, kst('2027-04-26T23:59:59'), kst('2027-04-27T00:00:00')].map(at => rotationMaps(mode, at).includes(index)), [false, true, true, false], mode);
+  assert.equal(mapName(mode, index), name);
+}
 assert.deepEqual(LOBBY_MODES.length, 8);
 assert.deepEqual(rotationMaps('gemGrab', DEC), [0, 1, 2, 4, 5]);
 assert.deepEqual(rotationMaps('hotZone', DEC), [0, 1, 2, 4, 5, 6, 7, 8]);
