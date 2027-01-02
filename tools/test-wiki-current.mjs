@@ -80,7 +80,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-67'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-68'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 assert(JSON.stringify(officialNotes(Date.parse('2026-12-31T12:00:00+09:00'))).includes('영어 지원'),'English support is in the patch notes');
@@ -114,6 +114,8 @@ for(const [name,day]of [['용접공 블랙','2027-01-31'],['공장장 탄','2027
 const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));
 assert(!seen(at('2026-12-28')).includes('maroon'));
 assert.deepEqual(seen(Infinity).sort(),Object.keys(wikiCharacters('official')).sort(),'every fighter debuts once');
+const eras=now=>JSON.stringify(historyVisible(now));
+assert(!eras(at('2027-03-16')-1).includes('봄 장터')&&eras(at('2027-03-16')).includes('정식 시즌 1-4 · 봄 장터'),'1-4 history opens with the season');
 const dates=HISTORY.flatMap(g=>g.events.map(e=>e.date));assert.deepEqual(dates,[...dates].sort());
 // 게임 파일의 ?v=를 올리면 위키도 같은 번호로 불러야 옛 파일이 남지 않는다.
 const game=fs.readFileSync(new URL('../src/beta-season.js',import.meta.url),'utf8');
