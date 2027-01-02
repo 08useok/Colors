@@ -16,4 +16,7 @@ for (const id of ['beige', 'cream']) { const at = Date.parse('2027-03-16T00:00:0
 const open = BETA9_PATCH_NOTES.updates.filter(u => !u.testOnly), text = JSON.stringify(open);
 for (const u of open) if (/베이지|크림 병/.test(JSON.stringify(u))) assert(Date.parse(u.showFrom) >= Date.parse('2027-03-16T00:00:00+09:00'), `${u.date} names Beige or Cream too early`);
 for (const word of ['AI 대결', '듀오 링', '베이지 시제품', '크림 시제품', '모두 열기', '봇 · 그린과 골드', '봇 · 도망 길']) assert(!text.includes(word), word);
+// 샤르트뢰즈 CC탄의 끌어당김도 베이지와 함께 열린다.
+assert.match(src, /if \(BEIGE_CREAM_AVAILABLE\) \{[^\n]*BETA_CHARACTERS\.chartreuse\.ccPull = true;/); assert.equal(src.split('ccPull').length, 2);
+assert(BETA9_PATCH_NOTES.updates.filter(u => JSON.stringify(u).includes('「끌어당김」')).every(u => u.testOnly || Date.parse(u.showFrom) >= Date.parse('2027-03-16T00:00:00+09:00')));
 console.log('public gate passed');

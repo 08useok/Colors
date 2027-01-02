@@ -56,8 +56,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=228";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=119";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=229";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=120";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -168,7 +168,7 @@ if (BETA_SEASON_ID === "beta8") {
   if (BROWN_AVAILABLE) BETA_CHARACTERS.brown = structuredClone(BROWN);
   if (TAN_AVAILABLE) BETA_CHARACTERS.tan = structuredClone(TAN);
   if (HACIENDA_AVAILABLE) BETA_CHARACTERS.hacienda = structuredClone(HACIENDA);
-  if (BEIGE_CREAM_AVAILABLE) { BETA_CHARACTERS.beige = structuredClone(BEIGE); BETA_CHARACTERS.cream = structuredClone(CREAM); }
+  if (BEIGE_CREAM_AVAILABLE) { BETA_CHARACTERS.beige = structuredClone(BEIGE); BETA_CHARACTERS.cream = structuredClone(CREAM); BETA_CHARACTERS.chartreuse.ccPull = true; /* CC탄에 끌어당김 추가 */ }
   // 그린·골드 봇의 움직임 변경은 크림 상성에 맞춘 것이라 크림과 함께 공개한다. 그 전까지 공개판 봇은 그대로다.
   else { delete BETA_CHARACTERS.green.pursuesWhileLowHealth; delete BETA_CHARACTERS.gold.botAimWindupLeadFactor; }
 }

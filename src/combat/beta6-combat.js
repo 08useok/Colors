@@ -381,15 +381,18 @@ export function createBeta6Combat(definitions, options = {}) {
   }
   const poisonImmune = b => time < (b.poisonImmuneUntil ?? 0);
   // Chartreuse CC round: one of every crowd control in the game, equal odds.
-  // Order only decides which random roll maps to which effect; every effect keeps a 1/9 chance.
+  // Order only decides which random roll maps to which effect; every effect keeps the same chance.
   const CC_ROUND_EFFECTS = ['slow', 'malfunction', 'freeze', 'poison', 'stun', 'root', 'airborne', 'reveal', 'knockback'];
+  const CC_ROUND_PULL = [...CC_ROUND_EFFECTS, 'pull']; // from Beige's release (chartreuse.ccPull)
   function ccRound(a, b, yaw) {
-    const effect = CC_ROUND_EFFECTS[Math.floor(random() * CC_ROUND_EFFECTS.length)];
+    const effects = a.d.ccPull ? CC_ROUND_PULL : CC_ROUND_EFFECTS, effect = effects[Math.floor(random() * effects.length)];
     if (effect === 'slow') { b.slowUntil = time + 2; b.slow = .35; }
     if (effect === 'malfunction') b.lockUntil = Math.max(b.lockUntil, time + 2);
     if (effect === 'freeze') { b.frozenUntil = Math.max(b.frozenUntil, time + 2); emit('freeze', { target: b }); }
     if (effect === 'poison' && !poisonImmune(b)) { b.poisonOwner = a; b.poisonUntil = time + 4; b.poisonNext = time + 1; }
     if (effect === 'knockback') knock(b, yaw, 3.5, a);
+    // The reverse of the knockback: as far, but never closer than 1.5 tiles.
+    if (effect === 'pull') knock(b, Math.atan2(a.z - b.z, a.x - b.x), clamp(distance(a, b) - 1.5, 0, 3.5), a);
     if (effect === 'stun') { b.slowUntil = time + 2; b.slow = 1; b.lockUntil = Math.max(b.lockUntil, time + 2); }
     if (effect === 'root') root(b, 2, a);
     // Lifted into the air in place for 1 s, like Salmon's catch (no landing damage).

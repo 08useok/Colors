@@ -45,4 +45,16 @@ for (let seed = 1; executed.size < EFFECTS.length && seed < 400; seed++) {
   executed.add(effect);
 }
 assert.equal(executed.size, EFFECTS.length, 'all nine effects execute a marked enemy');
+{ // From Beige's release the round can also pull: ten effects, equal odds, toward Chartreuse but never closer than 1.5 tiles.
+  const late = structuredClone(defs); late.chartreuse.ccPull = true;
+  const seen = {}; let total = 0;
+  for (const gap of [2, 4, 8]) for (let seed = 1; seed <= 700; seed++) {
+    let effect = null; const w = createBeta6Combat(late, { seed: seed * 7 + gap, bounds: 19.4, onEvent: e => { if (e.type === 'ccRound') effect = e.effect; } });
+    const c = w.add('chartreuse', { automatic: false, team: 'a', x: 0, z: 0 }), t = w.add('salmon', { automatic: false, team: 'b', x: gap, z: 0 });
+    c.rounds = ['cc']; c.next = 0; w.fire(c, t, 0); for (let f = 0; f < 40 && !effect; f++) w.update(1 / 60);
+    assert(effect); seen[effect] = (seen[effect] ?? 0) + 1; total++;
+    if (effect === 'pull') assert(Math.abs(t.x - Math.max(1.5, gap - 3.5)) < .1, `pulled from ${gap} to ${t.x}`);
+  }
+  assert.equal(Object.keys(seen).length, 10); for (const n of Object.values(seen)) assert(Math.abs(n - total / 10) < total * .03, JSON.stringify(seen));
+}
 console.log('PASS CC round: 9 crowd controls, equal odds, all execute an angel mark', Object.fromEntries(EFFECTS.map(e => [e, counts[e]])));

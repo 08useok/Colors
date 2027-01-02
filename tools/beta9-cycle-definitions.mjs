@@ -24,5 +24,6 @@ export function season9CycleConfig(){
   config.hacienda=structuredClone(HACIENDA); // 정식 시즌 1-3 하시엔다(꼬리잡기 살몬 → 하시엔다 → 골드)
   config.beige=structuredClone(BEIGE); // 정식 시즌 1-4 베이지(꼬리잡기 브라운 → 베이지 → 라벤더)
   config.cream=structuredClone(CREAM); // 정식 시즌 1-4 크림(꼬리잡기 하시엔다 → 크림 → 골드)
+  config.chartreuse.ccPull=true; // 베이지와 함께 CC탄에 끌어당김 추가(샤르트뢰즈 → 라즈베리 239-1, 사용자 승인 2027-01-02)
   return config;
 }
