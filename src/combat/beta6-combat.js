@@ -438,6 +438,10 @@ export function createBeta6Combat(definitions, options = {}) {
     if (reduced > 0 && actor.g?.counterDamage && time < (actor.gadgetGuardUntil ?? 0)) actor.counterGuardArmed = true;
     return reduced;
   }
+  // Olive 화상: a pan hit on the oil, a burning pan, or the burning oil. Another one only renews the time; the running tick keeps its rhythm.
+  function setBurning(a, b) {
+    if (alive(b) && isFighter(b)) b.burn = { owner: a, until: time + a.u.burnDuration, next: b.burn?.owner === a ? b.burn.next : time + 1 };
+  }
   // throughAirborne: effects that were already running before an airborne invulnerability (poison ticks) keep applying.
   function hit(a, b, damage, basic = false, award = 1, ultimate = false, bypassGuard = false, throughAirborne = false) {
     const airOnly = throughAirborne && b.invulnerableUntil <= (b.airInvulnerableUntil ?? -Infinity) + 1e-9;
@@ -1339,12 +1343,18 @@ export function createBeta6Combat(definitions, options = {}) {
       // The +20% transform health goes away when the transform ends.
       if (a.transformBonusHp && time >= a.transformUntil) { a.transformBonusHp = 0; a.hp = Math.min(a.hp, a.d.maxHealth); }
       if (a.salmonAirborne && time < (a.angelMarkUntil ?? 0)) control(a, a.salmonAirborne.owner);
+      if (!alive(a)) a.burn = null;
       if (!alive(a) || a.isSalmonDevice) continue;
       if (a.pushField) { if (time >= a.pushField.until) a.pushField = null; else radialPush(a); }
       if (a.empoweredUntil && time >= a.empoweredUntil) endTrial(a);
       if (a.gadgetShield && time >= a.gadgetShieldUntil) a.gadgetShield = 0;
       for (const [key, guard] of a.gadgetGuards ?? []) if (time >= guard.until) a.gadgetGuards.delete(key);
       if (a.gadgetHop) { const t = clamp((time - a.gadgetHop.startedAt) / a.gadgetHop.duration, 0, 1); a.gadgetHopHeight = Math.sin(t * Math.PI) * a.gadgetHop.height; if (t >= 1) { a.gadgetHop = null; a.gadgetHopHeight = 0; } }
+      if (a.burn && time + 1e-9 >= a.burn.next) {
+        const burn = a.burn; hit(burn.owner, a, burn.owner.u.burnDamage, false, 0, false, false, true);
+        burn.next += 1; if (!alive(a) || burn.next > burn.until + .1) a.burn = null;
+        if (!alive(a)) continue;
+      }
       // Poison keeps ticking while lifted or leaping (airborne invulnerability lets running poison through).
       if (time < a.poisonUntil && time >= a.poisonNext) { const boost = time < (a.poisonBoost?.until ?? 0) ? a.poisonBoost.multiplier : 1; hit(a.poisonOwner, a, (a.poisonOwner.d.poisonDPS ?? definitions.purple.poisonDPS) * boost, false, 1, false, false, true); a.poisonNext = time + 1; }
       if (!alive(a) || a.salmonAirborne) continue;
@@ -1622,7 +1632,8 @@ export function createBeta6Combat(definitions, options = {}) {
         if (p.kind === 'pan') {
           // One charge each way, however many enemies it passes; extra damage on an enemy standing in Olive's own oil.
           if (p.charged) award = 0; else if (isFighter(b)) p.charged = true;
-          if (!inAir(b) && zones.some(zone => zone.kind === 'oil' && zone.owner === a && distance(zone, b) <= zone.radius)) amount += a.u.panBonusDamage;
+          p.onOil = !inAir(b) && zones.some(zone => zone.kind === 'oil' && zone.owner === a && distance(zone, b) <= zone.radius);
+          if (p.onOil) amount += a.u.panBonusDamage;
           if (p.fire) amount += a.g?.panDamage ?? 0;
         }
         // Brown's gear: one charge per throw, however many enemies it bounces to.
@@ -1637,6 +1648,7 @@ export function createBeta6Combat(definitions, options = {}) {
         const share = p.ultimate ? null : d.ultimateChargeShare?.[p.kind];
         const dealt = hit(a, b, amount, !p.gadgetDamage, p.gadgetDamage ? 0 : share != null ? share * a.u.chargeRequired : p.ultimate ? award * (a.u.rechargePerHit ?? 1) * (p.rechargeScale ?? 1) : award, p.ultimate || share != null, p.gun?.guardPierce ?? false);
         if (dealt > 0) p.gadgetHits?.add(b.key);
+        if (p.kind === 'pan' && (p.onOil || p.fire) && dealt > 0) setBurning(a, b);
         const trick=p.greenTrick;
         if(trick && alive(b) && time>=b.invulnerableUntil && !trick.triggered.has(b.key)) {
           if(!p.returning && dealt>0) {
@@ -1783,7 +1795,7 @@ export function createBeta6Combat(definitions, options = {}) {
           const previousSlow = time < b.slowUntil ? b.slow : 0;
           b.slowUntil = Math.max(b.slowUntil, time + .05); b.slow = Math.max(previousSlow, a.u.slowPercent);
           control(b, a);
-          if (zone.burning && a.g && time + 1e-9 >= zone.next) hit(a, b, a.g.burnDamage, false, 0);
+          if (zone.burning && a.g && time + 1e-9 >= zone.next && hit(a, b, a.g.burnDamage, false, 0) > 0) setBurning(a, b);
         }
         if (zone.kind === 'fragrance') {
           const previousSlow = time < b.slowUntil ? b.slow : 0;

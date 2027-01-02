@@ -42,15 +42,19 @@ const make = (options = {}) => {
   assert(world.fire(a, at(5), 0)); run(1.5); assert.deepEqual([...foes, out].map(b => hp - b.hp), [P * 2, P * 2, 0]); assert.equal(a.charge, 2); assert.equal(world.projectiles.length, 0);
   const wall = make({ blocked: (x, z, r = .1) => x > 4 - r && x < 4.5 + r }), b = wall.still('olive', { team: 'a' }), front = wall.still('crimson', { team: 'b', x: 2 }), back = wall.still('crimson', { team: 'b', x: 6 }); wall.world.fire(b, at(6), 0); wall.run(1.5); assert.equal(hp - front.hp, P * 2); assert.equal(back.hp, hp);
 }
-{ // 식용유 투하: 0.5 s later, 8 s, one at a time, 25% slow, no damage of its own, +700 per pan hit that charges nothing.
+{ // 식용유 투하: 0.5 s later, 8 s, one at a time, 25% slow, no damage of its own, +700 per pan hit that charges nothing; the hit also burns 500 a second for 3 s, renewed and never stacked.
   const { world, still, run, at } = make(), a = still('olive', { team: 'a', charge: 8 }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp, oil = () => world.zones.filter(z => z.kind === 'oil');
   assert(world.cast(a, foe, { point: at(5) })); run(.4); assert.equal(oil().length, 0); run(.3); assert.equal(oil().length, 1); assert.equal(foe.slow, .25); run(1); assert.equal(foe.hp, hp);
-  world.fire(a, at(5), 0); run(1.5); assert.equal(hp - foe.hp, (P + 700) * 2); assert.equal(a.charge, 2); a.charge = 8; world.cast(a, foe, { point: at(20) }); run(.7); assert.equal(oil().length, 1); assert(Math.abs(oil()[0].x - 7) < 1e-9); run(8); assert.equal(oil().length, 0);
+  world.fire(a, at(5), 0); run(1.5); const pans = (P + 700) * 2, burnt = hp - foe.hp - pans; assert(burnt === 500, burnt); foe.x = 20; run(4); assert.equal(hp - foe.hp - pans, 1500); assert(!foe.burn); assert.equal(a.charge, 2); foe.x = 5; a.charge = 8; world.cast(a, foe, { point: at(20) }); run(.7); assert.equal(oil().length, 1); assert(Math.abs(oil()[0].x - 7) < 1e-9); run(8); assert.equal(oil().length, 0);
 }
-{ // 점화: 4 × 500 on the oil, which then vanishes, no charge; without oil the next pan only, +500 each way.
-  const { world, still, run, at } = make(), a = still('olive', { team: 'a', charge: 8 }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp; world.cast(a, foe, { point: at(5) }); run(.7); assert(world.gadget(a)); run(4.2); assert.equal(hp - foe.hp, 2000); assert.equal(a.charge, 0); assert.equal(world.zones.length, 0); assert(!a.empoweredAttack);
-  const w = make(), b = w.still('olive', { team: 'a' }), red = w.still('crimson', { team: 'b', x: 5 }); w.world.gadget(b); w.world.fire(b, at(5), 0); w.run(1.5); assert.equal(hp - red.hp, (P + 500) * 2); w.world.fire(b, at(5), 0); w.run(1.5); assert.equal(hp - red.hp, P * 4 + 1000);
-  const end = make(), c = end.still('olive', { team: 'a', charge: 8 }), d = end.still('crimson', { team: 'b', x: 5 }); end.world.cast(c, d, { point: at(5) }); end.run(6.6); end.world.gadget(c); end.run(3); assert.equal(hp - d.hp, 1000); // never longer than the oil had left
+{ // 화상 already running goes on through a leap's invulnerability, like poison, and ends with death.
+  const { world, still, run } = make(), a = still('olive', { team: 'a' }), foe = still('purple', { team: 'b', x: 5 }), hp = foe.hp; foe.burn = { owner: a, until: world.time + 3, next: world.time + 1 };
+  foe.invulnerableUntil = foe.airInvulnerableUntil = world.time + 1.5; run(1.2); assert.equal(hp - foe.hp, 500); foe.hp = 0; run(.1); assert(!foe.burn);
+}
+{ // 점화: 4 × 500 on the oil, which then vanishes, no charge; without oil the next pan only, +500 each way. Either fire also burns until 3 s after the last touch.
+  const { world, still, run, at } = make(), a = still('olive', { team: 'a', charge: 8 }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp; world.cast(a, foe, { point: at(5) }); run(.7); assert(world.gadget(a)); run(4.2); assert(foe.burn); run(3); assert.equal(hp - foe.hp, 2000 + 3000); assert(!foe.burn); assert.equal(a.charge, 0); assert.equal(world.zones.length, 0); assert(!a.empoweredAttack);
+  const w = make(), b = w.still('olive', { team: 'a' }), red = w.still('crimson', { team: 'b', x: 5 }); w.world.gadget(b); w.world.fire(b, at(5), 0); w.run(5); assert(!red.burn); const burnt = hp - red.hp - (P + 500) * 2; assert(burnt === 1500 || burnt === 2000, burnt); w.world.fire(b, at(5), 0); w.run(1.5); assert.equal(hp - red.hp, P * 4 + 1000 + burnt); assert(!red.burn);
+  const end = make(), c = end.still('olive', { team: 'a', charge: 8 }), d = end.still('crimson', { team: 'b', x: 5 }); end.world.cast(c, d, { point: at(5) }); end.run(6.6); end.world.gadget(c); end.run(5); assert.equal(hp - d.hp, 1000 + 2000); // never longer than the oil had left
 }
 { // Bots use everything.
   for (const [id, types] of [['clover', ['gadget', 'ultimate']], ['olive', ['gadget', 'ultimate', 'oilIgnite']]]) {

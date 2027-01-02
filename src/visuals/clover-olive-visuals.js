@@ -22,6 +22,11 @@ export function createFryingPan(fire = false) {
   return root;
 }
 const createOilJug = () => { const root = new THREE.Group(); part(root, new THREE.CylinderGeometry(.18, .22, .46, 12), paint(OIL, { transparent: true, opacity: .9 })); part(root, new THREE.CylinderGeometry(.07, .12, .16, 10), paint(0x808010), 0, .3); return root; };
+function createBurn() {
+  const root = new THREE.Group(), flame = paint(0xff9a2e, { emissive: 0xff5a10, emissiveIntensity: 1, transparent: true, opacity: .9 }), cone = new THREE.ConeGeometry(.24, .95, 7);
+  for (let i = 0; i < 7; i++) part(root, cone, flame, Math.cos(i * .9) * .95, .6 + (i % 3) * .45, Math.sin(i * .9) * .95);
+  return root;
+}
 function createOil(radius, hostile) {
   const root = new THREE.Group();
   part(root, new THREE.CircleGeometry(radius, 48), paint(OIL, { transparent: true, opacity: .5, roughness: .08, metalness: .25, depthWrite: false }), 0, .03).rotation.x = -Math.PI / 2;
@@ -59,6 +64,11 @@ export function createCloverOliveVisuals(scene, groundHeightAt, { onPanCaught } 
         clovers.forEach((c, i) => { spot.makeRotationY(world.time * 3 + i); spot.setPosition(c.x, y, c.z); leaves.setMatrixAt(i, spot); }); leaves.instanceMatrix.needsUpdate = true;
         const reach = a.d.orbits[clovers.at(-1).ring].radius + a.d.orbitSize, ring = get(`reach:${a.key}`, () => { const mesh = new THREE.Mesh(new THREE.RingGeometry(.975, 1, 64), new THREE.MeshBasicMaterial({ color: foe ? 0xff6b6b : 0x8ff0a0, transparent: true, opacity: .5, depthWrite: false })); mesh.rotation.x = -Math.PI / 2; return mesh; });
         ring.position.copy(at(a.x, a.z, .05)); ring.scale.set(reach, reach, 1);
+      }
+      for (const a of world.actors) {
+        if (!a.burn || a.hp <= 0 || (observer && a !== observer && world.hidden(a, observer))) continue;
+        const burn = get(`burn:${a.key}`, createBurn); burn.position.copy(at(a.x, a.z, 0)); burn.rotation.y = world.time * 1.5;
+        burn.children.forEach((flame, i) => { flame.scale.y = .8 + Math.sin(world.time * 13 + i * 1.7) * .3; });
       }
       for (const zone of world.zones) if (zone.kind === 'oil') {
         const mesh = get(`oil:${zone.key}`, () => createOil(zone.radius, hostile(zone.owner))); mesh.position.copy(at(zone.x, zone.z, 0));

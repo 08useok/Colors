@@ -15,7 +15,7 @@ let air = 0, ground = 0; // 모든 캐릭터가 계속 공격해도 떠 있는 �
 for (const id of Object.keys(D)) if (id !== 'purple') for (let s = 0; s < 12; s++) {
   let p; const w = createBeta6Combat(D, { seed: s, aimError: 0, bounds: 30, onEvent(e) { if (e.type === 'damage' && e.target === p) { if (p.leap) air++; else ground++; } } });
   p = w.add('purple', { ...still, team: 'a' }); const foe = w.add(id, { x: 5, team: 'b' }); p.charge = 99; foe.charge = s % 2 ? 99 : 0; let cast = false;
-  for (let i = 0; i < 160; i++) { p.hp = p.d.maxHealth; if (!cast && w.time > .4 + s * .1) cast = w.cast(p, foe); if (p.leap) p.poisonUntil = 0; w.update(DT); }
+  for (let i = 0; i < 160; i++) { p.hp = p.d.maxHealth; if (!cast && w.time > .4 + s * .1) cast = w.cast(p, foe); if (p.leap) { p.poisonUntil = 0; p.burn = null; } w.update(DT); }
 }
 assert.equal(air, 0, `hit ${air} times in the air`); assert(ground > 0);
 console.log('PASS purple leap: shots pass under, no hits in the air');
