@@ -26,7 +26,7 @@
       if (localStorage.getItem("skullCreekLang") === "en") document.documentElement.lang = "en";
     } catch { /* Storage may be unavailable. */ }
   </script>
-  <script type="module" async src="./src/official/english.js?v=11"></script>
+  <script type="module" async src="./src/official/english.js?v=13"></script>
   <script>
     // Start the last used character's model right away; src/beta-season.js picks up the same download.
     try {
@@ -70,7 +70,7 @@
   <link rel="stylesheet" href="./beta-account.css?v=2">
   <link rel="stylesheet" href="./beta-records.css?v=1">
   <link rel="stylesheet" href="./beta-champions.css?v=3">
-  <link rel="stylesheet" href="./official-season.css?v=19">
+  <link rel="stylesheet" href="./official-season.css?v=20">
 </head>
 <body>
   <div id="model-loading-screen" class="model-loading-screen" role="status" aria-live="polite" aria-busy="true">
@@ -136,6 +136,7 @@
       <button type="button" id="official-christmas-open" data-panel="christmas" hidden>🎁 크리스마스 선물 보상</button>
       <button type="button" id="official-factory-open" data-panel="factory" hidden>🏭 공장 가동</button>
       <button type="button" id="official-duo-opening-open" data-panel="duoOpening" hidden>👥 듀오 링 개막전</button>
+      <button type="button" id="official-spring-open" data-panel="spring" hidden>🌸 장터 도장</button>
       <button type="button" data-panel="patchnotes">패치노트</button>
       <button type="button" id="beta-champions-open" class="hidden" data-panel="champions">🏆 BETA FINAL EVENT</button>
       <button type="button" data-panel="shop">스킨 테스트</button>
@@ -324,6 +325,6 @@
     <label>벌목 진행 <progress id="chop-progress" max="2" value="0"></progress></label>
     <button id="chop-wood-close" type="button">로비로 돌아가기</button>
   </aside>
-  <script type="module" src="./src/beta-season.js?v=0.9.283-spring-maps"></script>
+  <script type="module" src="./src/beta-season.js?v=0.9.284-spring-event"></script>
 </body>
 </html>

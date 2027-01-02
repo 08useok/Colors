@@ -1,5 +1,5 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=9";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=10";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -58,20 +58,20 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=233";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=234";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=121";
 import { createBetaTransform } from "./beta-transform.js?v=6";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=32";
-import { createOfficialUi } from "./official/official-ui.js?v=38";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=33";
+import { createOfficialUi } from "./official/official-ui.js?v=39";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=23";
+import { createLobbyPlay } from "./official/lobby-play.js?v=24";
 import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=13";
@@ -96,7 +96,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=11";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=13";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -998,6 +998,9 @@ function updateEventButtons() {
   const duoOpening = document.getElementById('official-duo-opening-open');
   duoOpening?.classList.toggle('has-reward', !!officialUi?.duoOpeningReady());
   if (duoOpening) duoOpening.hidden = !officialUi?.duoOpeningVisible();
+  const spring = document.getElementById('official-spring-open');
+  spring?.classList.toggle('has-reward', !!officialUi?.springReady());
+  if (spring) spring.hidden = !officialUi?.springVisible();
 }
 if (officialUi) { updateEventButtons(); setInterval(updateEventButtons, 60000); }
 // Power level used in matches: the chosen character's power (bots match it); ranked is power 11 for everyone.
@@ -4052,6 +4055,7 @@ function openPanel(panel) {
   if (panel === "christmas") officialUi?.renderChristmas();
   if (panel === "factory") officialUi?.renderFactory();
   if (panel === "duoOpening") officialUi?.renderDuoOpening();
+  if (panel === "spring") officialUi?.renderSpring();
   if (panel === "modes") lobbyPlay?.renderModes();
   if (panel === "quests") IS_BETA8_TEST ? renderBeta8Quests() : IS_BETA7_TEST ? renderBeta7Quests() : showToast("베타 시즌 7 전용 퀘스트입니다.");
 }
@@ -10387,7 +10391,7 @@ function endGoldRush(message, playerWon = false, showdownRank = null, abandoned 
   }
   if (goldRushState.mode === "soccer" || goldRushState.mode === "gemGrab") betaSfx.play(playerWon ? "win" : "lose");
   // Official Season 1: battle pass XP every match; ranked matches move rank points instead of trophies.
-  const officialNote = officialUi && goldRushState.active && !aiDuel ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked, mode: playedMode }) : '';
+  const officialNote = officialUi && goldRushState.active && !aiDuel ? officialUi.matchEnded({ won: goldRushState.mode === 'showdown' ? Number(showdownRank || (playerWon ? 1 : 10)) <= 4 : playerWon, draw: message.includes('무승부'), abandoned, ranked: !!goldRushState.ranked, mode: playedMode, character: betaState.selectedCharacter }) : '';
   if (goldRushState.ranked) trophyDelta = 0;
   if (officialNote) setTimeout(() => showToast(officialNote), 1500);
   betaState.characterTrophies[characterId] = Math.max(0, previousTrophies + trophyDelta);

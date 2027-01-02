@@ -1,9 +1,10 @@
 // Official Season 1 screens: battle pass, gem shop (with daily gems and exchanges), ranked, and the power
 // block on character cards, leftover Christmas gifts and the season events. The page passes its save, modal and match starter; this file owns no game state.
-import * as P from './progression.js?v=32';
+import * as P from './progression.js?v=33';
 import * as F from './factory-event.js?v=1';
 import * as D from './duo-opening.js?v=1';
-import * as B from './color-box.js?v=2';
+import * as M from './spring-event.js?v=2';
+import * as B from './color-box.js?v=3';
 import { modeOpen } from '../config/mode-rotation.js?v=1';
 
 const num = v => Number(v || 0).toLocaleString('ko-KR');
@@ -304,6 +305,47 @@ export function createOfficialUi({ state, save, title, content, toast, character
   const duoOpeningReady = () => D.duoOpeningReady(official().duoOpening, duoOptions);
   const duoOpeningVisible = () => D.duoOpeningVisible(official().duoOpening, now(), duoOptions);
 
+  // ── 장터 도장 (정식 시즌 1-4, spring-event.js) ─────────────────────────────
+  const SPRING_MODE_LABEL = { gemGrab: '젬 그랩', hotZone: '핫 존', chopWood: '찹 우드', knockout: '녹아웃' };
+  const errandText = (shop, mode) => ({ play: '경기 3판 완료', win: '1번 승리', mode: `${SPRING_MODE_LABEL[mode]} 1판 완료`, fighters: '서로 다른 캐릭터 2명으로 1판씩' })[shop.errand];
+  function renderSpring() {
+    current = renderSpring;
+    const t = now(), event = official().spring, phase = M.springPhase(t), full = M.cardsFull(event), grand = M.grandReady(event);
+    const total = M.SHOPS.reduce((sum, shop) => sum + event.stamps[shop.id], 0), size = M.SHOPS.reduce((sum, shop) => sum + M.cardSize(shop), 0);
+    const status = phase === 'before' ? `3월 16일 0시에 시작합니다 (${until(M.SPRING_START - t)} 남음)`
+      : phase === 'open' ? `진행 중 · 종료까지 ${until(M.SPRING_END - t)}` : '이벤트가 끝났습니다. 도장을 모아 둔 보상은 계속 받을 수 있습니다.';
+    title.textContent = '🌸 장터 도장';
+    content.innerHTML = `<section class="factory-head spring-head"><p><strong>3.16 ~ 4.26</strong> · ${status}</p>
+        <p class="factory-parts"><b>🌸 도장 ${total} / ${size}</b></p>
+        ${phase === 'open' ? `<p>가게마다 하루에 한 번 부탁을 들어주면 도장을 하나 받습니다. ${until(nextKstDay(t) - t)} 뒤에 새 부탁이 나옵니다.</p>` : ''}</section>
+      <div class="spring-shops">${M.errandsToday(event, t).map(({ shop, open, mode, progress, done }) => {
+        const stamps = event.stamps[shop.id], cells = M.cardSize(shop), cardFull = stamps >= cells;
+        const errand = !open ? '4월 6일에 문을 엽니다' : cardFull ? '도장을 모두 모았습니다' : phase === 'open' ? errandText(shop, mode) : '';
+        const note = !open || cardFull || phase !== 'open' ? '' : done ? '✓ 오늘 도장을 받았습니다' : `${progress} / ${shop.goal}${mode ? modeOpen(mode, t) ? ' · 지금 열림' : ' · 지금은 닫힘(로테이션)' : ''}`;
+        return `<article class="factory-card spring-shop spring-${shop.id}${open ? '' : ' closed'}"><div class="spring-awning" aria-hidden="true"></div><b>${shop.icon} ${shop.name}</b>
+          ${errand ? `<span>${errand}</span>` : ''}${note ? `<em>${note}</em>` : ''}
+          <div class="spring-stamps" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < stamps ? 'on' : ''}">${shop.icon}</i>`).join('')}</div>
+          <ol>${shop.rewards.map(r => {
+            const claimed = event.claimed[shop.id].includes(r.stamps), ready = !claimed && stamps >= r.stamps;
+            return `<li class="${claimed ? 'made' : ready ? 'next' : ''}"><span>${r.stamps}칸 · ${rewardText(r)}</span>${claimed ? '<small>✓ 받음</small>' : ready ? `<button data-spring-claim="${shop.id}:${r.stamps}">받기</button>` : '<small>🔒</small>'}</li>`;
+          }).join('')}</ol></article>`;
+      }).join('')}</div>
+      <article class="factory-card factory-masterpiece${event.grand ? ' claimed' : grand ? ' ready' : ''}"><b>🏆 장터 단골손님</b><span>네 가게의 도장을 모두 채우면: ${rewardText(M.GRAND_PRIZE)}</span>
+        <button data-spring-grand ${grand ? '' : 'disabled'}>${event.grand ? '✓ 받음' : full ? '받기' : '잠김'}</button></article>`;
+  }
+  function claimSpringReward(key) {
+    const [shop, stamps] = key.split(':'), result = M.claimSpring(state, shop, Number(stamps));
+    if (!result.ok) return toast(result.reason === 'claimed' ? '이미 받았습니다.' : '도장이 더 필요합니다.');
+    save(); toast(`장터 도장 보상: ${rewardText(result.reward)}`); rerender();
+  }
+  function claimSpringGrand() {
+    const result = M.claimGrand(state);
+    if (!result.ok) return toast(result.reason === 'claimed' ? '이미 받았습니다.' : '도장이 더 필요합니다.');
+    save(); toast(`장터 단골손님 보상: ${rewardText(result.reward)}`); rerender();
+  }
+  const springReady = () => M.springReady(official().spring);
+  const springVisible = () => M.springVisible(official().spring, now());
+
   // ── Ranked ──────────────────────────────────────────────────────────────
   function renderRanked(selected = state.selectedCharacter) {
     current = () => renderRanked(selected); rankedPick = selected;
@@ -341,6 +383,8 @@ export function createOfficialUi({ state, save, title, content, toast, character
     else if (b.hasAttribute('data-factory-masterpiece')) claimFactoryMasterpiece();
     else if (b.dataset.factorySeollal) claimSeollalGift(b.dataset.factorySeollal);
     else if (b.dataset.duoOpeningClaim) claimDuoOpening(Number(b.dataset.duoOpeningClaim));
+    else if (b.dataset.springClaim) claimSpringReward(b.dataset.springClaim);
+    else if (b.hasAttribute('data-spring-grand')) claimSpringGrand();
     else if (b.hasAttribute('data-duo-opening-play')) openDuoRing?.();
     else if (b.dataset.officialRankedPick) renderRanked(b.dataset.officialRankedPick);
     else if (b.dataset.officialRankedStart) {
@@ -362,19 +406,20 @@ export function createOfficialUi({ state, save, title, content, toast, character
 
   return {
     powerHtml, renderCharacterRoad, renderBattlePass, renderGemShop, renderRanked, renderChristmas, christmasReady,
-    renderFactory, factoryReady, factoryVisible, renderDuoOpening, duoOpeningReady, duoOpeningVisible,
+    renderFactory, factoryReady, factoryVisible, renderDuoOpening, duoOpeningReady, duoOpeningVisible, renderSpring, springReady, springVisible,
     stopRendering() { current = null; },
     // Called by the page when a match ends: battle pass XP, event parts, and rank points for ranked matches.
-    matchEnded({ won, draw, abandoned, ranked, mode }) {
+    matchEnded({ won, draw, abandoned, ranked, mode, character }) {
       const xp = P.passXpForMatch({ won, draw, abandoned });
       const bonusBefore = P.passBonusEarned(official()), before = P.passTier(official()), after = P.addPassXp(official(), xp);
       const factory = F.recordFactoryMatch(official(), { won, draw, abandoned, mode }, now());
       const stamps = D.recordDuoOpeningMatch(official(), { won, abandoned, mode }, now(), duoOptions);
+      const springShops = M.recordSpringMatch(official(), { won, abandoned, mode, character }, now());
       const rankedResult = ranked ? P.recordRanked(official(), { won, draw, abandoned }) : null;
       const bwCounted = blackWhiteRules() && P.recordBlackWhiteWin(official(), { won, abandoned }, now());
       save(); onChange();
       const parts = [xp ? `패스 +${xp} XP${after > before ? ` (${after}단계!)` : P.passBonusEarned(official()) > bonusBefore ? ' (추가 보상 도착!)' : ''}` : '',
-        factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : '', stamps ? `🥊 도장 +${stamps}` : ''];
+        factory.parts ? `🔩 부품 +${factory.parts}${factory.orders.length ? ` (작업 지시 ${factory.orders.length}개 완료)` : ''}` : '', stamps ? `🥊 도장 +${stamps}` : '', springShops.length ? `🌸 도장 ${springShops.map(shop => shop.icon).join('')}` : ''];
       if (bwCounted) parts.push(`블랙·화잇 도전 ${official().blackWhite.wins}/${P.BLACK_WHITE_CHALLENGE_WINS}승`);
       if (rankedResult) parts.push(`경쟁전 ${rankedResult.delta >= 0 ? '+' : ''}${rankedResult.delta}점 · ${rankedResult.rank.name}${rankedResult.promoted ? ' 승급!' : ''}`);
       return parts.filter(Boolean).join(' · ');

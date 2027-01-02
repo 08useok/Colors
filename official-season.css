@@ -293,9 +293,9 @@ body.official-season-1-4 .ultimate-btn { --ultimate-color: var(--spring-orange);
 body.official-season-1-4 .lobby-character { border-color: #a8687f; }
 
 /* 정식 시즌 1-3 event 「공장 가동」 (official/factory-event.js). */
-#official-factory-open, #official-duo-opening-open { position: relative; }
-#official-factory-open[hidden], #official-duo-opening-open[hidden] { display: none; }
-#official-factory-open.has-reward::after, #official-duo-opening-open.has-reward::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e2452b; box-shadow: 0 0 0 2px #f2b81f; }
+#official-factory-open, #official-duo-opening-open, #official-spring-open { position: relative; }
+#official-factory-open[hidden], #official-duo-opening-open[hidden], #official-spring-open[hidden] { display: none; }
+#official-factory-open.has-reward::after, #official-duo-opening-open.has-reward::after, #official-spring-open.has-reward::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e2452b; box-shadow: 0 0 0 2px #f2b81f; }
 .factory-head strong, .factory-parts b, .factory-card b { color: #f2b81f; }
 .factory-parts b { font-size: 1.2rem; }
 .factory-parts span { margin-left: .4rem; color: #b9c6d2; font-size: .85rem; }
@@ -325,3 +325,21 @@ body.touch-controls .factory-card button { min-height: 40px; }
 .duo-stamps i:not(.on) { color: transparent; text-shadow: none; }
 .duo-stamps i.on { border: 1px solid #f2b81f; background: rgba(242,184,31,.22); }
 @media (max-width: 600px) { .duo-stamps { grid-template-columns: repeat(10, minmax(0, 1fr)); } .duo-stamps i { font-size: .85rem; } }
+
+/* 정식 시즌 1-4 event 「장터 도장」 (official/spring-event.js): one striped stall card per shop. */
+.spring-head strong, .spring-head .factory-parts b { color: #ffc2d4; }
+.spring-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin: .7rem 0; }
+.spring-shop { --awning: #e9788f; position: relative; overflow: hidden; padding-top: 1.7rem; border-color: #a8687f; background: #4a2b39; }
+.spring-shop.spring-bakery { --awning: #d9503f; } .spring-shop.spring-food { --awning: #7f8f3a; } .spring-shop.spring-luck { --awning: #3fa35a; }
+.spring-shop em { color: #ffc2d4; }
+.spring-awning { position: absolute; inset: 0 0 auto; height: 1.15rem; background: repeating-linear-gradient(90deg, var(--awning) 0 22px, #fff3dd 22px 44px); border-bottom: 3px solid rgba(0,0,0,.25); }
+.spring-shop.closed { opacity: .7; } .spring-shop.closed .spring-awning { filter: grayscale(.8); }
+.spring-stamps { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .2rem; margin: .2rem 0; }
+.spring-stamps i { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed #a8687f; border-radius: 50%; font-size: .8rem; font-style: normal; }
+.spring-stamps i:not(.on) { color: transparent; text-shadow: none; }
+.spring-stamps i.on { border: 1px solid #ffc2d4; background: rgba(255,194,212,.25); }
+.spring-shop ol { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.spring-shop li { display: flex; align-items: center; justify-content: space-between; min-height: 1.9rem; padding: .1rem .4rem; border-radius: 6px; color: #e6cfd8; }
+.spring-shop li.made { opacity: .55; } .spring-shop li.next { background: rgba(255,194,212,.2); color: #fff; font-weight: 700; }
+.spring-shop li button { width: auto; margin: 0; padding: .25rem .8rem; }
+@media (max-width: 600px) { .spring-shops { grid-template-columns: minmax(0, 1fr); } }
