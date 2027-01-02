@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createModelLoader } from './model-cache.js?v=1';
-import { modelUrl } from './model-quality.js?v=8';
+import { modelUrl } from './model-quality.js?v=9';
 
 let obeliskPromise;
 function loadObelisk() {

@@ -1,7 +1,7 @@
 // 컬러 상자: 정식 시즌 1-4(2027-03-16 00:00 KST)부터 배틀 패스 50단계 추가 보상으로 보석 대신 준다.
 // 상자마다 코인 30~500개와 추가 보상 하나. 저장은 패스의 bonusClaimed를 그대로 쓰므로, 안 받은 보석 차례는 상자가 된다.
-import { passBonusReady } from './progression.js?v=31';
-import { starGadgetPool } from './ai-duel.js?v=8';
+import { passBonusReady } from './progression.js?v=32';
+import { starGadgetPool } from './ai-duel.js?v=9';
 
 export const COLOR_BOX_START = Date.parse('2027-03-16T00:00:00+09:00');
 export const colorBoxOpen = (now = Date.now(), test = false) => test || now >= COLOR_BOX_START;

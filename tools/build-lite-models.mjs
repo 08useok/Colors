@@ -29,6 +29,8 @@ export const SOURCES = [
     'red/skins/christmas-santa', 'green/skins/christmas-elf', 'raspberry/skins/champions', 'salmon/skins/champions'].map(dir => `${dir}/classic-locomotion.glb`),
   'brown/normal/model-motions.glb', 'maroon/normal/model-motions.glb', 'tan/normal/model-motions-60k.glb', 'maroon/skins/golden-belt/skin-rigged.glb', 'tan/skins/factory-boss/skin-rigged.glb', 'black/skins/welder/skin-rigged.glb',
   'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'beige/normal/model-motions.glb', 'cream/normal/model-motions.glb',
+  // 새 단장 스킨(2027-03-16)
+  ...['pink/skins/cotton-candy', 'ivory/skin-shopkeeper', 'orange/skins/citrus-luau-buddy', 'cyan/skins/aqua-scout', 'chartreuse/skins/pufferfish-boy'].map(dir => `${dir}/remodel.glb`),
   'orange/transform/motions.glb', 'chartreuse/transform/motions.glb', 'crimson/transform/motions.glb', 'salmon/normal/salmon-preview.glb',
   'environment/beta-wall/wall.glb', 'environment/beta-stairs/stairs.glb', 'environment/beta-obelisk/obelisk.glb',
   ...['mint/normal', 'azure/normal', 'pink/skins/cotton-candy'].flatMap(dir => fbx(walk3(dir))),
@@ -46,16 +48,21 @@ TRIANGLES['maroon/normal/model-motions.glb'] = 12500;
 TRIANGLES['hacienda/skins/ranch-owner/skin-rigged.glb'] = 18000;
 // 얼굴이 작은 입체라 10,000에서는 속눈썹과 실타래가 뭉개진다.
 TRIANGLES['beige/normal/model-motions.glb'] = TRIANGLES['cream/normal/model-motions.glb'] = 18000;
+TRIANGLES['pink/skins/cotton-candy/remodel.glb'] = TRIANGLES['ivory/skin-shopkeeper/remodel.glb'] = 36000;
+// 색이 다른 옷 조각이 맞닿아 있어 많이 줄이면 줄무늬 사이가 벌어지고 리본이 뭉개진다. 옷은 가장자리를 두고 티 나지 않을 만큼만, 몸은 이 수까지 줄인다.
+const LITE_BODY = { 'pink/skins/cotton-candy/remodel.glb': 7000, 'ivory/skin-shopkeeper/remodel.glb': 7000 };
 // Over 50,000 triangles; 30,000 is what most characters have.
 export const HEAVY = [
   ...['ivory', 'chartreuse', 'ivory/skin-shopkeeper'].flatMap(id => glb(walk3(id))), 'raspberry/berry-bow/classic-locomotion.glb',
-  'tan/normal/model-motions-60k.glb', 'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'beige/normal/model-motions.glb', 'cream/normal/model-motions.glb', 'crimson/transform/motions.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
+  'tan/normal/model-motions-60k.glb', 'hacienda/normal/model-motions.glb', 'hacienda/skins/ranch-owner/skin-rigged.glb', 'beige/normal/model-motions.glb', 'cream/normal/model-motions.glb', 'crimson/transform/motions.glb',
+  'pink/skins/cotton-candy/remodel.glb', 'ivory/skin-shopkeeper/remodel.glb', ...fbx([...walk3('mint/normal'), 'ivory/skins/skeleton/walk-m1s', 'lavender/skins/ghost-bride/walk-m1s']),
 ];
 // Meshes left as they are: raspberry's body tears open when reduced, and her smooth head has plenty to spare.
 // The ranch owner's poncho stripes smear when Blender merges faces across two colours, so only the body is reduced.
 const KEEP = { 'raspberry/berry-bow/classic-locomotion.glb': ['Raspberry original body and bow'], 'hacienda/skins/ranch-owner/skin-rigged.glb': ['hacienda-owner'],
-  'beige/normal/model-motions.glb': ['beige-base'], 'cream/normal/model-motions.glb': ['cream-base'] };
-const KEEP_TRIANGLES = { 'hacienda/skins/ranch-owner/skin-rigged.glb': 44000 };
+  'beige/normal/model-motions.glb': ['beige-base'], 'cream/normal/model-motions.glb': ['cream-base'],
+  'pink/skins/cotton-candy/remodel.glb': ['pink-skin'], 'ivory/skin-shopkeeper/remodel.glb': ['ivory-skin'] };
+const KEEP_TRIANGLES = { 'hacienda/skins/ranch-owner/skin-rigged.glb': 44000, 'pink/skins/cotton-candy/remodel.glb': 42000, 'ivory/skin-shopkeeper/remodel.glb': 42000 };
 // Reduced with meshoptimizer, not Blender: their textures are cut into tiny pieces, and Blender's Decimate
 // pulls faces across the cuts, which leaves dark specks.
 const SPLIT_TEXTURE = /^(mint\/|ivory\/skins\/skeleton\/|lavender\/skins\/ghost-bride\/)/;
@@ -184,7 +191,12 @@ if (process.argv.includes('--check')) {
       if (profile.blender?.(file)) await transplant(doc, path.join(profile.temp, file.replaceAll('/', '__') + '.glb'));
       if (!keepNormals) for (const p of prims()) { p.setAttribute('NORMAL', null); p.setAttribute('TANGENT', null); }
       const steps = [F.dedup({ propertyTypes: ['Accessor', 'Texture'] }), F.weld()];
-      if (before > want && !profile.blender?.(file)) steps.push(F.simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: profile.error }));
+      const body = !profile.blender?.(file) && LITE_BODY[file];
+      if (body) steps.push(d => {
+        for (const node of d.getRoot().listNodes().filter(n => n.getMesh())) for (const p of node.getMesh().listPrimitives())
+          F.simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ...(KEEP[file].includes(node.getName()) ? { ratio: .5, error: .0015, lockBorder: true } : { ratio: body / count(p), error: profile.error }) });
+      });
+      else if (before > want && !profile.blender?.(file)) steps.push(F.simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: profile.error }));
       await doc.transform(...steps);
       if (!keepNormals) for (const p of prims()) smoothNormals(doc, p);
       // Split normals can lock too many vertices; only characters (skinned) may lose their hard edges.

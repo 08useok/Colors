@@ -3,7 +3,7 @@
 // See specs/official-season-1.md (배틀 시스템 · 배틀 패스 · 보석 · 파워 업그레이드 비용).
 import { normalizeFactory } from './factory-event.js?v=1';
 import { normalizeDuoOpening } from './duo-opening.js?v=1';
-import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=11';
+import { SEASON_SKIN_MODELS } from '../config/season-skin-models.js?v=12';
 
 // ── Leftover Christmas gift rewards ──────────────────────────────────────
 // 크리스마스 이벤트(2026-12-01 ~ 12-31)는 끝났다. 모은 선물로 이미 열린 보상만 1-3이 시작하기 전까지 받을 수 있다.

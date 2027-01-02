@@ -1,5 +1,5 @@
 // AI 대결 단계와 보상, 별 보상에서 나오는 가젯. 저장: official.aiDuel = { cleared, map, beaten } , daily.topRewards.
-import { STAR_REWARD_TIERS, gadgetOwned, gadgetReleased } from './progression.js?v=31';
+import { STAR_REWARD_TIERS, gadgetOwned, gadgetReleased } from './progression.js?v=32';
 // brain은 config/learned-brains.js의 이름. drops는 별 보상 개수, top은 최상위 등급(영광) 확정 별 1개. health는 AI의 체력 배율.
 export const AI_DUEL_STAGES = Object.freeze([
   { character: 'red', brain: 'red-1', health: 1, drops: 1 },

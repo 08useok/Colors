@@ -80,7 +80,7 @@ for(const id of ['crystal','lavender','salmon','raspberry','black','white','maro
  const html=fs.readFileSync(new URL(`../wiki/characters/${id}/index.html`,import.meta.url),'utf8');
  assert(html.includes('../../boot.js?v=history-1'),'new character deep link cache version');
 }
-assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-62'));
+assert(fs.readFileSync(new URL('../wiki/boot.js',import.meta.url),'utf8').includes('src/wiki.js?v=guides-63'));
 // 정식 시즌 1 수치·노트·역사는 게임 설정에서 읽고, 날짜에 맞춰 바뀐다.
 const {officialCharacters,officialNotes}=await import('../src/wiki-data/official-live.js');
 assert(JSON.stringify(officialNotes(Date.parse('2026-12-31T12:00:00+09:00'))).includes('영어 지원'),'English support is in the patch notes');
@@ -108,7 +108,7 @@ assert.equal(JSON.stringify(BETA_CHARACTERS),before,'live numbers must not mutat
 const newest=now=>officialNotes(now)[0].date;
 assert.equal(newest(at('2026-12-29')-1),'2026.12.28');assert.equal(newest(at('2026-12-29')),'2026.12.29');
 assert(!JSON.stringify(officialNotes(at('2028-01-01'))).includes('자아분열'),'test-page notes stay out of the wiki');
-for(const [name,day]of [['용접공 블랙','2027-01-31'],['공장장 탄','2027-02-23'],['목장 주인 하시엔다','2027-02-23'],['새 캐릭터 · 베이지','2027-03-16'],['새 캐릭터 · 크림','2027-03-16'],['배틀 패스 · 컬러 상자','2027-03-16']]){
+for(const [name,day]of [['용접공 블랙','2027-01-31'],['공장장 탄','2027-02-23'],['목장 주인 하시엔다','2027-02-23'],['새 캐릭터 · 베이지','2027-03-16'],['새 캐릭터 · 크림','2027-03-16'],['배틀 패스 · 컬러 상자','2027-03-16'],['스킨 · 새 단장 5종','2027-03-16']]){
  assert(!JSON.stringify(officialNotes(at(day)-1)).includes(name),name+' before release');assert(JSON.stringify(officialNotes(at(day))).includes(name),name+' released');
 }
 const seen=now=>historyVisible(now).flatMap(g=>g.events.flatMap(e=>e.chars??[]));

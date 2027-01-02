@@ -1,11 +1,11 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-7';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-74';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-75';
 import {SEASON_1_3} from './official/season-theme.js?v=9';
-import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=31';
+import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=32';
 import {fillEnglish} from './wiki-data/official-english.js?v=3';
 import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-4';
-import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=11';
+import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=12';
 import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=6';
 import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
 
@@ -709,7 +709,7 @@ const SKIN_NAMES_EN = { beta8_orange_jack_o_lantern:"Jack-o'-Lantern Orange", be
 const officialShopSkins = () => edition === "official" ? Object.values(SEASON_SKIN_MODELS).filter(skin => skin.shop && !SKINS[skin.id] && seasonSkinReleased(skin)) : [];
 function renderShop() {
   // 정식판의 스킨 가격은 게임 설정을 따른다(위키 자료는 베타 때 무료 시험 가격).
-  const skins = [...officialShopSkins(), ...Object.values(SKINS)].map(skin => edition === "official" && SEASON_SKIN_MODELS[skin.id]?.shop ? { ...skin, cost: SEASON_SKIN_MODELS[skin.id].cost } : skin);
+  const skins = [...officialShopSkins(), ...Object.values(SKINS)].map(skin => edition === "official" && SEASON_SKIN_MODELS[skin.id]?.shop && seasonSkinReleased(SEASON_SKIN_MODELS[skin.id]) ? { ...skin, rarity: SEASON_SKIN_MODELS[skin.id].rarity, cost: SEASON_SKIN_MODELS[skin.id].cost, gems: SEASON_SKIN_MODELS[skin.id].gems } : skin);
   const fighters = CURRENT_IDS.map(id=>[displayName(id),LIVE_CHARACTERS[id].rarity??'—',null]);
   return `${sectionHead(tr("shopTitle"), tr("shopDesc"))}
     <div class="home-panels"><section class="info-panel"><h3>${lang === "ko" ? "캐릭터 해금" : "Character Unlocks"}</h3><p>${lang === "ko" ? "크레딧으로 캐릭터를 해금합니다. 이미 보유한 캐릭터는 다시 구매할 필요가 없습니다." : "Unlock fighters with Credits. Fighters already owned never need to be purchased again."}</p>${fighters.map(([names, rarity, cost]) => `<div class="patch-line"><b>${names}</b><span>${rarity} · ${cost === null ? (lang === "ko" ? "게임 상점에서 확인" : "See in-game shop") : cost ? `◇ ${fmt(cost)}` : tr("free")}</span></div>`).join("")}</section><section class="info-panel"><h3>${lang === "ko" ? "수집품 상점" : "Collection Shop"}</h3><p>${lang === "ko" ? "시즌 스킨은 코인으로 구매하며 순위 보상 스킨은 조건을 달성하면 무료로 지급됩니다." : "Seasonal skins cost Coins, while placement reward skins are granted free when their conditions are met."}</p></section></div>
