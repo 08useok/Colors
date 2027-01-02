@@ -13,15 +13,15 @@ const make = (options = {}) => {
   const run = seconds => { for (let i = 0; i < Math.round(seconds * 60); i++) world.update(1 / 60); };
   return { world, events, still, run, at: (x, z = 0) => ({ x, z, vx: 0, vz: 0, hp: 1 }) };
 };
-{ // 행운 지수: +1~5 per hit, all five values, one clover each, capped at 36, kept over time, lost on death.
+{ // 행운 지수: +1~5 per hit, all five values, one clover each, capped at 36, kept over time and through death.
   const { world, still, run, at } = make(), a = still('clover', { team: 'a' }), foe = still('crimson', { team: 'b', x: 7, hp: 1e9 }), steps = new Set();
   for (let i = 0; i < 60; i++) { const before = a.luck ?? 0; a.ammo = 3; a.charge = 0; assert(world.fire(a, at(7), 0)); run(.6); if (a.luck < 36) steps.add(a.luck - before); assert.equal(a.charge, 1); assert.equal(world.orbitClovers(a).length, a.luck); }
   assert.deepEqual([...steps].sort(), [1, 2, 3, 4, 5]); assert.equal(a.luck, 36); run(20); assert.equal(a.luck, 36);
-  assert.deepEqual([0, 1, 2, 3].map(r => world.orbitClovers(a).filter(c => c.ring === r).length), [2, 8, 18, 8]); a.hp = 0; run(.05); assert.equal(a.luck, 0);
+  assert.deepEqual([0, 1, 2, 3].map(r => world.orbitClovers(a).filter(c => c.ring === r).length), [2, 8, 18, 8]); a.hp = 0; run(.5); assert.equal(a.luck, 36);
 }
-{ // Contact: 300 per clover, at most 900, every 0.5 s; no charge, no luck; not through walls, not beyond the grown rings.
+{ // Contact: 330 per clover, at most 990, every 0.5 s; no charge, no luck; not through walls, not beyond the grown rings.
   const { world, events, still, run } = make(), a = still('clover', { team: 'a', luck: 36 }), foe = still('crimson', { team: 'b', x: 3, hp: 1e9 }), far = still('crimson', { team: 'b', z: 5.2, hp: 1e9 });
-  run(10); const hits = events.filter(e => e.type === 'damage' && e.target === foe); assert(hits.length >= 17 && hits.length <= 21, hits.length); assert(hits.every(e => [300, 600, 900].includes(e.amount)));
+  run(10); const hits = events.filter(e => e.type === 'damage' && e.target === foe); assert(hits.length >= 17 && hits.length <= 21, hits.length); assert(hits.every(e => [330, 660, 990].includes(e.amount)));
   assert.equal(far.hp, 1e9); assert.equal(a.charge, 0); assert.equal(a.luck, 36);
   const small = make(), b = small.still('clover', { team: 'a', luck: 2 }), near = small.still('crimson', { team: 'b', x: 3, hp: 1e9 }); small.run(3); assert.equal(near.hp, 1e9); assert(b);
   const wall = make({ blocked: (x, z, r = .1) => x > 1.5 - r && x < 1.8 + r }); wall.still('clover', { team: 'a', luck: 36 }); const safe = wall.still('crimson', { team: 'b', x: 3, hp: 1e9 }); wall.run(3); assert.equal(safe.hp, 1e9);
@@ -30,10 +30,11 @@ const make = (options = {}) => {
   const { world, still, run, at } = make(), a = still('clover', { team: 'a', luck: 10, charge: 5 }); assert(!world.cast(a, at(3))); a.charge = 6; run(1 / 60); const before = a.orbitAngles[0]; run(1); const slow = a.orbitAngles[0] - before;
   assert(world.cast(a, at(3))); run(.1); assert.equal(world.gunSpeed(a), 1.5); const from = a.orbitAngles[0]; run(1); assert(Math.abs((a.orbitAngles[0] - from) / slow - 1.5) < .01); assert.equal(a.luck, 10); run(4); assert.equal(world.gunSpeed(a), 1);
 }
-{ // 행운 증폭: three hits of +5, misses not counted; a third of the ultimate at full luck; not usable when that is full too.
-  const { world, still, run, at } = make(), a = still('clover', { team: 'a' }); still('crimson', { team: 'b', x: 7, hp: 1e9 }); assert(world.gadget(a)); world.fire(a, at(0, 7), Math.PI / 2); run(.6); assert.equal(a.luckBoost.left, 3);
-  for (let i = 1; i <= 3; i++) { a.ammo = 3; world.fire(a, at(7), 0); run(.6); assert.equal(a.luck, i * 5); } assert(!a.luckBoost);
+{ // 행운 증폭: +10 at once, then three hits of +5, misses not counted; a third of the ultimate at full luck; not usable when that is full too.
+  const { world, still, run, at } = make(), a = still('clover', { team: 'a' }); still('crimson', { team: 'b', x: 7, hp: 1e9 }); assert(world.gadget(a)); world.fire(a, at(0, 7), Math.PI / 2); run(.6); assert.equal(a.luckBoost.left, 3); assert.equal(a.luck, 10);
+  for (let i = 1; i <= 3; i++) { a.ammo = 3; world.fire(a, at(7), 0); run(.6); assert.equal(a.luck, 10 + i * 5); } assert(!a.luckBoost);
   const full = make(), b = full.still('clover', { luck: 36, charge: 1 }); assert(full.world.gadget(b)); assert(Math.abs(b.charge - 3) < 1e-9); b.gadgetReadyAt = 0; b.charge = 6; assert(!full.world.gadget(b)); assert.equal(b.gadgetReadyAt, 0);
+  const near = make(), n = near.still('clover', { luck: 30 }); assert(near.world.gadget(n)); assert.equal(n.luck, 36); assert(!n.luckBoost); assert.equal(n.charge, 0);
   const late = make(), c = late.still('clover', {}); late.world.gadget(c); late.run(10.1); assert(!c.luckBoost);
 }
 { // 회전 프라이팬: 2,000 out and 2,000 back through everyone, one charge each way; a wall turns it round.

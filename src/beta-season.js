@@ -58,8 +58,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=237";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=122";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=238";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=123";
 import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -90,7 +90,7 @@ import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=8';
 import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=5';
 import { CREAM, CREAM_MODEL } from './config/cream.js?v=8';
-import { CLOVER } from './config/clover.js?v=1';
+import { CLOVER } from './config/clover.js?v=2';
 import { OLIVE } from './config/olive.js?v=1';
 import { cloverOliveProjectile, createCloverOliveVisuals } from './visuals/clover-olive-visuals.js?v=2';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
@@ -99,7 +99,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=7';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=15";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=16";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -9046,7 +9046,7 @@ addEventListener("blur", releaseTanTrigger);
 // Knockout keeps the ultimate charge and the transform gauge from round to round.
 // 1-3부터 가젯의 남은 대기시간도 이어진다(사용자 2027-01-01). 새 전투는 시간이 0에서 시작하므로 남은 초를 그대로 넘긴다.
 function beta6TransformGauges() {
-  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0, gadgetReadyAt: OFFICIAL_1_3_BALANCE_ACTIVE ? Math.max(0, (actor?.gadgetReadyAt ?? 0) - beta6Combat.time) : 0, ...tanStageAfter(actor, !(actor?.hp > 0)) });
+  const gauges = actor => ({ charge: actor?.charge ?? 0, transformCharge: actor?.transformCharge ?? 0, luck: actor?.luck ?? 0, gadgetReadyAt: OFFICIAL_1_3_BALANCE_ACTIVE ? Math.max(0, (actor?.gadgetReadyAt ?? 0) - beta6Combat.time) : 0, ...tanStageAfter(actor, !(actor?.hp > 0)) });
   return beta6Combat ? new Map([[null, gauges(beta6PlayerActor)], ...goldRushBots.map(bot => [bot, gauges(bot.combatActor)])]) : null;
 }
 
@@ -9130,8 +9130,8 @@ function startBeta6BotCombat(carried = null) {
       beta6PendingEvents.push(event);
     }
   });
-  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, gadgetReadyAt: carried?.get(null)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
-  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, gadgetReadyAt: carried?.get(bot)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+  beta6PlayerActor = beta6Combat.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge: carried?.get(null)?.charge ?? 0, transformCharge: carried?.get(null)?.transformCharge ?? 0, luck: carried?.get(null)?.luck ?? 0, gadgetReadyAt: carried?.get(null)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(null)), ...officialActorData(true) });
+  for (const bot of goldRushBots) bot.combatActor = beta6Combat.add(bot.characterId, { x: bot.mesh.position.x, z: bot.mesh.position.z, team: bot.team, bot, charge: carried?.get(bot)?.charge ?? 0, transformCharge: carried?.get(bot)?.transformCharge ?? 0, luck: carried?.get(bot)?.luck ?? 0, gadgetReadyAt: carried?.get(bot)?.gadgetReadyAt ?? 0, ...carriedGun(carried?.get(bot)), ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
   if (aiDuel) { const rival = goldRushBots[0].combatActor; rival.automatic = false; rival.d = { ...rival.d, maxHealth: rival.d.maxHealth * aiDuel.health }; rival.hp = goldRushBots[0].health; aiDuelPilot = createLearnedPilot(aiDuel.brain, { halfX: TEAM_ARENA.halfWidth - 1, halfZ: TEAM_ARENA.halfDepth - 1, land: () => activeEventLayout ? duelTerrain(activeEventLayout) : null }); }
   betaTransformUi().updateButton(beta6PlayerActor, beta6Combat.time, beta6PlayerActor.id);
   betaGadgetUi().updateButton(beta6PlayerActor, beta6Combat.time);
@@ -9269,10 +9269,10 @@ function updateBeta6BotCombat(dt) {
     if (!beta6PlayerActor) return;
   }
   if (beta6PlayerActor.hp <= 0 && !goldRushState.dead && goldRushState.health > 0) {
-    // Every character keeps its ultimate charge through death and respawn.
-    const { charge, transformCharge } = beta6PlayerActor, gun = tanStageAfter(beta6PlayerActor, true);
+    // Every character keeps its ultimate charge through death and respawn; Clover keeps her luck too.
+    const { charge, transformCharge, luck = 0 } = beta6PlayerActor, gun = tanStageAfter(beta6PlayerActor, true);
     world.remove(beta6PlayerActor);
-    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, ...gun, ...officialActorData(true) });
+    beta6PlayerActor = world.add(betaState.selectedCharacter, { automatic: false, team: beta6PlayerTeam(), x: player.position.x, z: player.position.z, charge, transformCharge, luck, ...gun, ...officialActorData(true) });
   }
   const hero = beta6PlayerActor;
   const deadline = nativeTime => world.time + Math.max(0, (nativeTime || 0) - clock.elapsedTime);
@@ -9288,9 +9288,9 @@ function updateBeta6BotCombat(dt) {
   for (const bot of goldRushBots) {
     let actor = bot.combatActor;
     if (bot.dead && !["showdown", "knockout"].includes(goldRushState.mode) && clock.elapsedTime >= bot.respawnAt) {
-      const { charge, transformCharge } = actor, gun = tanStageAfter(actor, true);
+      const { charge, transformCharge, luck = 0 } = actor, gun = tanStageAfter(actor, true);
       world.remove(actor);
-      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, ...gun, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
+      actor = bot.combatActor = world.add(bot.characterId, { bot, team: bot.team, x: bot.spawn.x, z: bot.spawn.z, charge, transformCharge, luck, ...gun, ...officialActorData(false, bot.characterId), automatic: rankedBotAutomatic(bot) });
       if (rankedHost() && bot.netSeat != null) { bot.netLife++; rankedInputs.delete(bot.netSeat); }
       bot.dead = false; bot.health = bot.maxHealth; bot.mesh.position.copy(bot.spawn); bot.mesh.visible = true;
       bot.mesh.userData.health = bot.health; grantBetaRespawnProtection(bot, bot.mesh);

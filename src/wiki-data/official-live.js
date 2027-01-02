@@ -13,7 +13,7 @@ import { HACIENDA } from '../config/hacienda.js?v=8';
 import { BEIGE } from '../config/beige.js?v=5';
 import { CREAM } from '../config/cream.js?v=8';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
-import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=237';
+import { BETA9_PATCH_NOTES } from '../config/beta9-patch-notes.js?v=238';
 import { SEASON_1_2, SEASON_1_3 } from '../official/season-theme.js?v=10';
 import { gadgetStage, NEW_CHARACTERS, newCharacterReleased } from '../official/progression.js?v=33';
 

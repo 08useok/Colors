@@ -254,8 +254,11 @@ export function createBeta6Combat(definitions, options = {}) {
         emit('gadgetStab', { owner: a, target: target ?? null, yaw, range: g.range });
       });
     } else if (g.kind === 'luckBoost') {
-      // Clover 행운 증폭: the next hits grow luck by the full amount; at full luck it charges the ultimate instead.
-      if ((a.luck ?? 0) < a.d.luckMax) a.luckBoost = { left: g.hits, until: time + g.duration };
+      // Clover 행운 증폭: luck at once, then the next hits grow it by the full amount; at full luck it charges the ultimate instead.
+      if ((a.luck ?? 0) < a.d.luckMax) {
+        a.luck = Math.min(a.d.luckMax, (a.luck ?? 0) + g.luckNow);
+        if (a.luck < a.d.luckMax) a.luckBoost = { left: g.hits, until: time + g.duration };
+      }
       else if (a.charge >= a.u.chargeRequired) return false;
       else a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.fullLuckCharge);
     } else if (g.kind === 'ignite') {
@@ -809,7 +812,8 @@ export function createBeta6Combat(definitions, options = {}) {
     return list;
   }
   function updateOrbits(a, dt) {
-    if (!alive(a)) { a.luck = 0; a.spinUntil = 0; a.luckBoost = null; return; }
+    // Luck outlives death (the page hands it to the next life); the spin and the boost do not.
+    if (!alive(a)) { a.spinUntil = 0; a.luckBoost = null; return; }
     if (a.luckBoost && time >= a.luckBoost.until) a.luckBoost = null;
     const faster = time < (a.spinUntil ?? 0) ? 1 + a.u.speedBonus : 1;
     a.orbitAngles ??= a.d.orbits.map(() => 0);
@@ -1476,7 +1480,8 @@ export function createBeta6Combat(definitions, options = {}) {
         dist = distance(a, destination);
         yaw = Math.atan2(destination.z - a.z, destination.x - a.x);
       }
-      const closesIn = a.d.botCloseLuck != null && (a.luck ?? 0) >= a.d.botCloseLuck;
+      // Everyone is an enemy in free-for-all, so there she keeps her distance even at high luck.
+      const closesIn = a.d.botCloseLuck != null && (a.luck ?? 0) >= a.d.botCloseLuck && !!a.team;
       const ideal = recoverTarget ? 0 : destination !== moveTarget ? 0 : (({ red: a.d.botIdealDistance ?? 3.5, green: 2, crimson: 2, pink: 3, azure: a.d.botIdealDistance ?? 2.5 })[a.id] ?? (closesIn ? a.d.botCloseDistance : perceivedRange(a) * .7));
       const groundStandoff=destination===target&&a.d.botGroundAttackSpacing&&Number.isFinite(target.d.groundAttackRange)
         ? Math.min(perceivedRange(a)-1,target.d.groundAttackRange+a.d.botGroundAttackSpacing):null;

@@ -6325,16 +6325,16 @@
         }
       },
       "clover": {
-        "wins": 80,
-        "losses": 157,
+        "wins": 75,
+        "losses": 162,
         "draws": 3,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.33958333333333335,
+        "score": 0.31875,
         "byDistance": {
           "6": {
-            "wins": 18,
-            "losses": 22,
+            "wins": 15,
+            "losses": 25,
             "draws": 0,
             "games": 40
           },
@@ -6357,14 +6357,14 @@
             "games": 40
           },
           "28": {
-            "wins": 15,
-            "losses": 25,
+            "wins": 14,
+            "losses": 26,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 14,
-            "losses": 26,
+            "wins": 13,
+            "losses": 27,
             "draws": 0,
             "games": 40
           }
@@ -30703,16 +30703,16 @@
         }
       },
       "green": {
-        "wins": 157,
-        "losses": 80,
+        "wins": 162,
+        "losses": 75,
         "draws": 3,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.6604166666666667,
+        "score": 0.68125,
         "byDistance": {
           "6": {
-            "wins": 22,
-            "losses": 18,
+            "wins": 25,
+            "losses": 15,
             "draws": 0,
             "games": 40
           },
@@ -30735,14 +30735,14 @@
             "games": 40
           },
           "28": {
-            "wins": 25,
-            "losses": 15,
+            "wins": 26,
+            "losses": 14,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 26,
-            "losses": 14,
+            "wins": 27,
+            "losses": 13,
             "draws": 0,
             "games": 40
           }
@@ -43540,13 +43540,13 @@
     "src/config/hacienda.js": "646d6530784e395de4deb64d473d7443c119f124877027661a7dfc80df05eb17",
     "src/config/beige.js": "c4392365f342036ffd28583f2d983d2d90bea3d8b034c349a9113b4f84d04f6b",
     "src/config/cream.js": "349486efebc012436458536ea1ce0b1db8ba2c00b3c469b0075e281729c83aaf",
-    "src/config/clover.js": "02428fc029fd5e4779a0a0589d8147fd3e310bb8ee82044078bdaed22f0a9055",
+    "src/config/clover.js": "51b23388b8cd4e0155798d0e0f6db1046d2d58dab09bef875433d8711a7415c4",
     "src/config/olive.js": "bd0c28bccd2a00b794fae0e1f0441d8d4c095468f08d71b4855531f4c7216e05",
     "src/config/tan.js": "44c6a8947e5939b11b9f8c0067a547263eceafcc463da3e743ee98c0f1862e0e",
     "tools/beta9-cycle-definitions.mjs": "2328b50e4f7db1ad628910a32b4c5c6370918948095f54ed19ac4d8d50b623c1",
     "src/config/beta9-balance.js": "38ceac5d5d6a7c60af014a4bea69eb3b5af7d1ba9bd3e01e1ee225787b54d09d",
     "src/config/gadgets.js": "affa4c9a97178c1533c18242d1b12b109db1592494fa49ab4d566f3e0e83d62a",
-    "src/combat/beta6-combat.js": "0758f92233c2757f97fa97c9abbbc9fc12053d2d730102ae69db082430c5df37",
+    "src/combat/beta6-combat.js": "e810d6e863be69e65107cf9edd30d744d4f1376b7ca06fbfc6ab1e96bc3b6c36",
     "src/combat/salmon-combat.js": "0e7923527e9914d3ea8632b60c100aa9219c288bc5e0df7002d299a10e24f0fe",
     "src/config/transforms.js": "de38a274bff6bd328fd1a14def789d9402c881c5455e82a4979e7d0fd5efaa97",
     "tools/simulate-beta6-balance.mjs": "d6cb05755a6474d7941303f7a7b27ebada535a76a3bf35e5d0d886f5cc0a4e3f",
