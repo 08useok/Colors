@@ -17,10 +17,18 @@ export function rankedServerUrl(loc = globalThis.location) {
 // ── Snapshot (host frame) → what one player sees ──────────────────────────
 // Snapshot: { t, f: [[seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge]], g: [[x, z]],
 //   gem?: { ea, eb, sp, nx }, hot?: { s: [a, b], z: [[x, z, owner, gaugeA, gaugeB]] }, ko?: { r, p, w: [a, b], u, s, lw, lr, win },
-//   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); gn?: [[seat, stage]]: each Tan's gun (0 pistol … 4 minigun); bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
+//   bw?: [[x, z]], st: [[seat, x, z, hp, maxHp]] } — st: Brown's 회복 장치 standing now (seat = its Brown); gn?: [[seat, stage]]: each Tan's gun (0 pistol … 4 minigun); lk?: [[seat, luck, ...ring angles]]: each Clover's clovers; bw: centers of the walls broken so far (Maroon's ultimate), so every guest removes the same walls.
 const r2 = v => Math.round(v * 100) / 100;
 export function packFighter({ seat, x, z, angle, hp, maxHp, dead, life, gems, charge, transformCharge }) {
   return [seat, r2(x), r2(z), r2(angle), Math.round(hp), Math.round(maxHp), dead ? 1 : 0, life | 0, gems | 0, r2(charge || 0), r2(transformCharge || 0)];
+}
+// Clover: luck and the angle of each ring of clovers, so every screen shows the clovers where the host lets them hit.
+export const packLuck = (seat, a) => [seat, a.luck ?? 0, ...(a.orbitAngles ?? []).map(v => r2(Math.atan2(Math.sin(v), Math.cos(v))))];
+export function applyLuck(actor, { luck, angles }) {
+  actor.luck = luck;
+  if (!actor.orbitAngles || angles.length !== actor.orbitAngles.length) { if (angles.length) actor.orbitAngles = [...angles]; return; }
+  // Small differences are network delay: leave them, or the clovers would jerk back with every snapshot.
+  angles.forEach((v, i) => { const d = v - actor.orbitAngles[i]; if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > .6) actor.orbitAngles[i] = v; });
 }
 export const packStation = (seat, s) => [seat, r2(s.x), r2(s.z), Math.round(s.hp), Math.round(s.d.maxHealth)];
 export function unpackFighter(f) {
@@ -35,6 +43,7 @@ export function viewSnapshot(snap, flipped) {
   };
   if (snap.st) out.stations = snap.st.map(([seat, x, z, hp, maxHp]) => ({ seat, ...point(x, z), hp, maxHp }));
   if (snap.gn) out.guns = snap.gn.map(([seat, stage]) => ({ seat, stage }));
+  if (snap.lk) out.lucks = snap.lk.map(([seat, luck, ...angles]) => ({ seat, luck, angles: angles.map(v => viewAngle(v, flipped)) }));
   if (snap.bw) out.brokenWalls = snap.bw.map(([x, z]) => point(x, z));
   if (snap.gem) out.gem = { escape: viewScore({ a: snap.gem.ea, b: snap.gem.eb }, flipped), spawned: snap.gem.sp, nextIn: snap.gem.nx };
   if (snap.hot) out.hot = { score: viewScore({ a: snap.hot.s[0], b: snap.hot.s[1] }, flipped), zones: snap.hot.z.map(([x, z, owner, a, b]) => ({ ...point(x, z), owner: viewTeam(owner, flipped), ...(a == null ? {} : { gauge: viewScore({ a, b }, flipped) }) })) };

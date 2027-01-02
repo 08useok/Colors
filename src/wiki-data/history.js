@@ -40,6 +40,8 @@ export const HISTORY = [
     { date: '2027.03.16', from: '2027-03-16T00:00:00+09:00', title: ['정식 시즌 1-4 · 봄 장터', 'Official Season 1-4 · Spring Market'], text: ['로비가 벚꽃 핀 장터로 바뀌고 새 맵 4개, 이벤트 「장터 도장」, 컬러 상자가 추가됐습니다.', 'The lobby became a market in full blossom, with four new maps, the Market Stamps event, and the Color Box.'], major: true },
     { date: '2027.03.16', from: '2027-03-16T00:00:00+09:00', title: ['베이지 출시', 'Beige joins'], text: ['바늘로 견제하고 실타래로 적을 끌어오는 굿즈샵 사장입니다.', 'A goods-shop owner who pokes with needles and reels enemies in with yarn.'], chars: ['beige'] },
     { date: '2027.03.16', from: '2027-03-16T00:00:00+09:00', title: ['크림 출시', 'Cream joins'], text: ['크림 병을 연달아 던지고 위험하면 날아서 빠져나가는 제빵사입니다.', 'A baker who tosses cream bottles and flies out of danger.'], chars: ['cream'] },
+    { date: '2027.04.06', from: '2027-04-06T00:00:00+09:00', title: ['클로버 출시', 'Clover joins'], text: ['공격을 맞힐수록 행운이 쌓여 몸 주위를 도는 클로버가 늘어나는 학생입니다.', 'A student whose every hit adds luck and another clover spinning around her.'], chars: ['clover'] },
+    { date: '2027.04.06', from: '2027-04-06T00:00:00+09:00', title: ['올리브 출시', 'Olive joins'], text: ['식용유를 깔고 되돌아오는 프라이팬으로 싸우는 요리사입니다.', 'A chef who spills oil and fights with a frying pan that comes back.'], chars: ['olive'] },
   ] },
 ];
 export const historyVisible = (now = Date.now()) => HISTORY

@@ -80,4 +80,18 @@ assert.equal(CLOVER.orbits.reduce((s, r) => s + r.count, 0), CLOVER.luckMax); as
     assert(world.fire(a, at(5), 0)); for (let i = 0; i < 120; i++) { if (dies && i === 50) a.hp = 0; world.update(1 / 60); pans.update(world); } assert.equal(caught.length, 1, `dies ${dies}`); assert.equal(caught[0].id, 'olive');
   }
 }
+{ // Ranked: the host's luck and ring angles reach every screen (turned for the other side); the cast sends where the oil lands.
+  const { packLuck, applyLuck, viewSnapshot, viewAction } = await import('../src/official/ranked-net.js');
+  const host = make(), a = host.still('clover', { team: 'a', luck: 9 }); host.run(.7); const snap = { t: 0, f: [], lk: [packLuck(2, a)] };
+  for (const flipped of [false, true]) {
+    const [view] = viewSnapshot(snap, flipped).lucks, far = make(), b = far.still('clover', { team: 'a', luck: 0 }); far.run(.02); applyLuck(b, view); assert.equal(view.seat, 2); assert.equal(b.luck, 9);
+    const here = host.world.orbitClovers(a), there = far.world.orbitClovers(b), turn = flipped ? -1 : 1; assert.equal(there.length, 9);
+    here.forEach((c, i) => assert(Math.hypot((c.x - a.x) * turn - (there[i].x - b.x), (c.z - a.z) * turn - (there[i].z - b.z)) < 1.3, `${flipped} ${i}`));
+    const near = { ...view, angles: b.orbitAngles.map(v => v + .1) }, before = [...b.orbitAngles]; applyLuck(b, near); assert.deepEqual(b.orbitAngles, before); // a small lag is left alone
+  }
+  const o = make(), c = o.still('olive', { team: 'a', charge: 8 }), foe = o.still('crimson', { team: 'b', x: 12 }); assert(o.world.cast(c, foe, { point: o.at(20) }));
+  const order = o.events.filter(e => ['oilThrow', 'ultimate'].includes(e.type)).map(e => e.type); assert.deepEqual(order, ['oilThrow', 'ultimate']); const spot = o.events.find(e => e.type === 'oilThrow');
+  const two = make(), d = two.still('olive', { team: 'a', charge: 8 }), act = viewAction({ kind: 'cast', angle: c.angle, point: { x: spot.x, z: spot.z } }, true); assert(two.world.cast(d, { ...act.point, vx: 0, vz: 0, hp: 1 }, { angle: act.angle, point: act.point })); two.run(.7);
+  const oil = two.world.zones.find(z => z.kind === 'oil'); assert(Math.hypot(oil.x + spot.x, oil.z + spot.z) < .01);
+}
 console.log('Clover and Olive passed');

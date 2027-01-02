@@ -77,6 +77,14 @@ export const WIKI_NAMES={
   "cream": [
     "크림",
     "Cream"
+  ],
+  "clover": [
+    "클로버",
+    "Clover"
+  ],
+  "olive": [
+    "올리브",
+    "Olive"
   ]
 };
 export const CURRENT_WIKI_PATCHES=[
@@ -3717,6 +3725,70 @@ const editions={
         "cooldown": 14,
         "summary": "다음 크림 병이 떨어질 때 유리 조각 8개가 사방 2.5타일로 튑니다. 조각마다 600 피해를 주며 같은 적은 최대 2개까지 맞습니다. 적에게 맞지 않고 끝까지 날아간 조각은 바닥에 남아, 밟고 있는 적에게 1초마다 600 피해를 줍니다. 바닥의 조각은 가젯을 다시 쓰거나 크림이 쓰러지면 사라집니다. 조각은 궁극기를 충전하지 않습니다.",
         "summaryEn": "When the next cream bottle lands, 8 glass shards fly out 2.5 tiles. Each deals 600 damage, and one enemy can be hit by up to 2. Shards that reach full range without hitting stay on the floor and deal 600 damage every second to enemies standing on them. They vanish when you use the gadget again or Cream falls. Shards do not charge the ultimate."
+      }
+    },
+    "clover": {
+      "color": 5221973,
+      "maxHealth": 7200,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.35,
+      "reloadDuration": 1.2,
+      "maxAmmo": 3,
+      "attackDamage": 2000,
+      "attackRange": 9,
+      "description": "공격을 맞힐수록 몸 주위를 도는 클로버가 늘어나, 처음에는 멀리서 견제하고 나중에는 다가가 압박하는 성장형입니다.",
+      "descriptionEn": "A growing fighter whose hits add clovers spinning around her: she pokes from afar at first and closes in later.",
+      "basicAttack": {
+        "name": "클로버 투척",
+        "description": "9타일까지 클로버를 던져 처음 맞은 적에게 2,000 피해를 줍니다. 벽과 적을 통과하지 않습니다. 맞힐 때마다 행운 지수가 1~5 늘고, 지수 1마다 클로버 1개가 몸 주위를 돕니다(최대 36개, 가장 먼 것은 4타일). 도는 클로버에 닿은 적은 0.5초마다 클로버 1개당 330, 최대 990 피해를 받습니다. 행운 지수는 쓰러져도 사라지지 않습니다.",
+        "nameEn": "Clover Toss",
+        "descriptionEn": "Throws a clover up to 9 tiles for 2,000 damage to the first enemy hit. Does not pass through walls or enemies. Each hit adds 1-5 Luck, and every 1 Luck puts a clover spinning around Clover (up to 36, the farthest 4 tiles out). Enemies touching the spinning clovers take 330 damage per clover every 0.5 seconds, up to 990. Luck is kept even when Clover is defeated."
+      },
+      "ultimate": {
+        "name": "행운의 회전",
+        "nameEn": "Lucky Spin",
+        "chargeRequired": 6,
+        "description": "5초 동안 이동 속도와 클로버의 회전 속도가 50% 빨라집니다. 행운 지수는 줄지 않습니다. 적에게 일반 공격을 6회 맞히면 충전됩니다.",
+        "descriptionEn": "Clover and her spinning clovers move 50% faster for 5 seconds. Luck is not spent. Charges after 6 basic hits."
+      },
+      "gadget": {
+        "name": "행운 증폭",
+        "nameEn": "Luck Boost",
+        "cooldown": 14,
+        "summary": "행운 지수가 바로 10 오르고, 10초 안에 맞히는 다음 일반 공격 3회는 행운 지수를 무조건 5씩 올립니다. 행운 지수가 36이면 대신 궁극기를 바로 33.3% 충전합니다.",
+        "summaryEn": "Instantly adds 10 Luck, and your next 3 basic attack hits within 10 seconds always add 5 Luck each. At 36 Luck, it instantly charges 33.3% of your ultimate instead."
+      }
+    },
+    "olive": {
+      "color": 8421392,
+      "maxHealth": 8600,
+      "moveSpeedMultiplier": 1,
+      "attackCooldown": 0.6,
+      "reloadDuration": 1.6,
+      "maxAmmo": 3,
+      "attackDamage": 2000,
+      "attackRange": 7,
+      "description": "식용유를 깔아 적을 늦추고, 되돌아오는 프라이팬으로 두 번 때리는 영역 장악형입니다.",
+      "descriptionEn": "An area controller who slows enemies with cooking oil and hits twice with a returning frying pan.",
+      "basicAttack": {
+        "name": "회전 프라이팬",
+        "description": "프라이팬을 7타일까지 던집니다. 나갈 때와 돌아올 때 지나가는 모든 적에게 각각 2,000 피해를 줍니다. 벽을 통과하지 않습니다. 돌아온 프라이팬을 받으면 탄약 0.5칸을 얻습니다.",
+        "nameEn": "Spinning Pan",
+        "descriptionEn": "Throws a frying pan up to 7 tiles. It deals 2,000 damage to every enemy it passes, once on the way out and once on the way back. Does not pass through walls. Catching the returning pan refills 0.5 ammo."
+      },
+      "ultimate": {
+        "name": "식용유 투하",
+        "nameEn": "Oil Drop",
+        "chargeRequired": 8,
+        "description": "7타일 안에 식용유를 던져 0.5초 뒤 반경 3타일 장판을 8초 동안 만듭니다. 장판 위의 적은 이동 속도가 25% 느려지고, 프라이팬에 맞을 때마다 700 피해를 더 받고 화상을 입습니다. 화상은 장판을 벗어나도 3초 동안 1초마다 500 피해를 주고, 다시 맞으면 겹치지 않고 3초로 늘어납니다. 장판은 1개만 둘 수 있습니다. 프라이팬을 8번 맞히면 충전됩니다. 나갈 때와 돌아올 때를 따로 세고, 여러 명을 맞혀도 한 번으로 셉니다.",
+        "descriptionEn": "Throws cooking oil within 7 tiles, leaving a puddle of radius 3 tiles after 0.5 seconds that lasts 8 seconds. Enemies in it move 25% slower and take 700 extra damage from every pan hit, which also sets them on fire. The burn deals 500 damage every second for 3 seconds even after they leave; another hit does not stack, it resets the burn to 3 seconds. Only 1 puddle at a time. Charges after 8 pan hits; the way out and the way back count separately, and hitting several enemies counts once."
+      },
+      "gadget": {
+        "name": "점화",
+        "nameEn": "Ignite",
+        "cooldown": 14,
+        "summary": "깔아 둔 식용유에 불을 붙여 최대 4초 동안 1초마다 500 피해를 줍니다. 불이 꺼지면 장판도 사라집니다. 장판이 없으면 다음 프라이팬에 불이 붙어 맞힐 때마다 500 피해를 더 줍니다. 불에 닿은 적은 3초 동안 1초마다 500 피해를 주는 화상도 입습니다.",
+        "summaryEn": "Sets your oil on fire, dealing 500 damage every second for up to 4 seconds. The puddle disappears when the fire goes out. With no puddle down, your next pan catches fire and deals 500 extra damage per hit. Enemies touched by the fire also burn for 500 damage every second for 3 seconds."
       }
     },
     "hacienda": {

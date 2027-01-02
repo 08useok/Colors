@@ -1,5 +1,5 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
-import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=10";
+import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=11";
 import { aiDuelTips } from "./config/ai-duel-tips.js?v=10";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
@@ -58,21 +58,21 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=240";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=241";
 import { createBeta6Combat } from "./combat/beta6-combat.js?v=125";
 import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
-import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=33";
-import { createOfficialUi } from "./official/official-ui.js?v=40";
+import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=34";
+import { createOfficialUi } from "./official/official-ui.js?v=41";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
 import { loadProfile, saveProfile, cleanNickname, NICKNAME_MAX } from "./official/player-profile.js?v=1";
 import { plazaArenaMap } from "./official/plaza-maps.js?v=1";
-import { createLobbyPlay } from "./official/lobby-play.js?v=24";
-import { createRankedSession, packFighter, packStation, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=10";
+import { createLobbyPlay } from "./official/lobby-play.js?v=25";
+import { createRankedSession, packFighter, packStation, packLuck, applyLuck, acceptGuestWallBreak, targetAtPoint, TARGETED_ULTIMATES } from "./official/ranked-net.js?v=11";
 import { HOT_ZONE_RULES, createHotZone, tickHotZone, hotZoneTimeResult, hotZoneGoal, hotZoneNames } from "./config/hot-zone.js?v=4";
 import { createTransformModels } from "./visuals/transform-models.js?v=14";
 import { TRANSFORMS, TRANSFORM_STATS } from "./config/transforms.js";
@@ -146,8 +146,8 @@ const TAN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterRel
 const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("hacienda"));
 // Beige and Cream (정식 시즌 1-4): same rule as Hacienda, both from 2027-03-16 00:00 KST.
 const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("beige"));
-// Clover and Olive (정식 시즌 1-4, 2027-04-06): combat prototypes with stand-in models, test page only.
-const CLOVER_OLIVE_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+// Clover and Olive (정식 시즌 1-4): same rule as Hacienda, both from 2027-04-06 00:00 KST.
+const CLOVER_OLIVE_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("clover"));
 const CLOVER_OLIVE_MODELS = CLOVER_OLIVE_AVAILABLE ? { clover: 'clover/normal/model-motions.glb', olive: 'olive/normal/model-motions.glb' } : {};
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
 if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
@@ -546,7 +546,7 @@ const CHARACTERS = [
   ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a, rankedLocked: rankedLocked("tan") }] : []),
   ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: rankedLocked("hacienda") }] : []),
   ...(BEIGE_CREAM_AVAILABLE ? [{ id: "beige", name: "베이지", rarity: "mythic", price: 0, color: 0xe6daa6, rankedLocked: rankedLocked("beige") }, { id: "cream", name: "크림", rarity: "mythic", price: 0, color: 0xffffc2, rankedLocked: rankedLocked("cream") }] : []),
-  ...(CLOVER_OLIVE_AVAILABLE ? [{ id: "clover", name: "클로버", rarity: "mythic", price: 0, color: 0x4fae55, rankedLocked: true }, { id: "olive", name: "올리브", rarity: "mythic", price: 0, color: 0x808010, rankedLocked: true }] : []),
+  ...(CLOVER_OLIVE_AVAILABLE ? [{ id: "clover", name: "클로버", rarity: "mythic", price: 0, color: 0x4fae55, rankedLocked: rankedLocked("clover") }, { id: "olive", name: "올리브", rarity: "mythic", price: 0, color: 0x808010, rankedLocked: rankedLocked("olive") }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -861,9 +861,11 @@ function loadBetaState() {
     // 하시엔다: 탄과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
     if (IS_OFFICIAL_TEST || (HACIENDA_AVAILABLE && state.official.charactersBought.includes('hacienda'))) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
-    // 클로버·올리브: 출시 전이라 테스트판에만 있다.
-    state.ownedCharacters = state.ownedCharacters.filter(id => !['clover', 'olive'].includes(id));
-    if (CLOVER_OLIVE_AVAILABLE) state.ownedCharacters.push('clover', 'olive');
+    // 클로버·올리브: 탄과 같은 규칙. 공개판은 2027-04-06부터 각각 1,900크레딧.
+    for (const id of ['clover', 'olive']) {
+      if (IS_OFFICIAL_TEST || (CLOVER_OLIVE_AVAILABLE && state.official.charactersBought.includes(id))) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
+      else state.ownedCharacters = state.ownedCharacters.filter(owned => owned !== id);
+    }
     // 베이지·크림: 탄과 같은 규칙. 공개판은 2027-03-16부터 각각 1,900크레딧.
     for (const id of ['beige', 'cream']) {
       if (IS_OFFICIAL_TEST || (BEIGE_CREAM_AVAILABLE && state.official.charactersBought.includes(id))) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
@@ -1120,6 +1122,8 @@ function rankedHostSnapshot() {
   snap.st = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].flatMap(([seat, actor]) => { const s = seat != null && actor?.id === 'brown' && beta6Combat?.stationOf(actor); return s ? [packStation(seat, s)] : []; });
   const tans = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].filter(([seat, actor]) => seat != null && actor?.id === 'tan');
   if (tans.length) snap.gn = tans.map(([seat, actor]) => [seat, actor.gunStage]);
+  const clovers = [[m.mySeat, beta6PlayerActor], ...goldRushBots.map(bot => [bot.netSeat, bot.combatActor])].filter(([seat, actor]) => seat != null && actor?.id === 'clover');
+  if (clovers.length) snap.lk = clovers.map(([seat, actor]) => packLuck(seat, actor));
   if (goldRushState.hotZone && hotZoneState) snap.hot = { s: [hotZoneState.score.a, hotZoneState.score.b], z: hotZoneState.zones.map(z => [z.x, z.z, z.owner, Math.round(z.gauge.a * 10) / 10, Math.round(z.gauge.b * 10) / 10]) };
   else if (goldRushState.mode === 'gemGrab') snap.gem = { ea: since(gemGrabState.escapeA), eb: since(gemGrabState.escapeB), sp: gemGrabState.spawnedGems, nx: gemGrabState.nextGemAt - now };
   if (goldRushState.mode === 'knockout' && knockoutMatch) { const k = knockoutMatch; snap.ko = { r: k.round, p: k.phase, w: [k.wins.a, k.wins.b], u: k.until - now, s: now - k.startedAt, lw: k.lastWinner, lr: k.lastReason ?? null, win: k.winner }; }
@@ -1163,6 +1167,7 @@ function rankedApplySnapshot(view) {
     const actor = seat === rankedMatch.mySeat ? beta6PlayerActor : rankedBot(seat)?.combatActor;
     if (actor?.id === 'tan') beta6Combat?.syncGun(actor, stage);
   }
+  for (const luck of view.lucks ?? []) { const actor = luck.seat === rankedMatch.mySeat ? beta6PlayerActor : rankedBot(luck.seat)?.combatActor; if (actor?.id === 'clover') applyLuck(actor, luck); }
   if (view.brokenWalls) applyRankedBrokenWalls(view.brokenWalls);
   rankedReconcileGuestWalls(view.brokenWalls ?? []);
   // Gems on the floor: rebuild when the host's list changes.
@@ -1220,11 +1225,12 @@ function rankedRemoteAction(seat, action) {
 
 // Host: tell guests about every fighter's action so they can draw it.
 function rankedRelayEvent(event) {
+  if (event.type === 'oilThrow') event.owner.oilPoint = { x: event.x, z: event.z }; // comes just before Olive's 'ultimate': where the oil lands, not where the target stands
   const kind = { attack: 'fire', ultimate: 'cast', gadget: 'gadget', transform: 'transform' }[event.type];
   if (!kind || !rankedHost()) return;
   const owner = event.owner, seat = owner === beta6PlayerActor ? rankedMatch.mySeat : owner?.bot?.netSeat;
   if (seat == null) return;
-  const point = kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : event.point ?? null; // attacks: only Hacienda's and Cream's have a point
+  const point = kind === 'cast' && owner.id === 'olive' && owner.oilPoint ? owner.oilPoint : kind === 'cast' && event.target ? { x: event.target.x, z: event.target.z } : event.point ?? null; // attacks: only Hacienda's and Cream's have a point
   rankedSession.hostEvent(seat, { kind, angle: owner.angle, point });
 }
 
