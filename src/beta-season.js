@@ -58,8 +58,8 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=239";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=124";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=240";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=125";
 import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
@@ -91,7 +91,7 @@ import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=8';
 import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=5';
 import { CREAM, CREAM_MODEL } from './config/cream.js?v=8';
 import { CLOVER } from './config/clover.js?v=2';
-import { OLIVE } from './config/olive.js?v=2';
+import { OLIVE } from './config/olive.js?v=3';
 import { cloverOliveProjectile, createCloverOliveVisuals } from './visuals/clover-olive-visuals.js?v=3';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=4';
@@ -99,7 +99,7 @@ import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=7';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=17";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=18";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -10125,6 +10125,8 @@ function updateEnginePractice(dt) {
   const wasFlying = Boolean(actor.flight), wasAdvancing = (actor.id === "maroon" && actor.dash) || wasFlying;
   const pulled = [...targets].filter(([, target]) => target.pull);
   world.update(dt);
+  // The page reloads here, so what the engine refills (Olive catching the pan) goes into the page's timer.
+  if (actor.d.noAutomaticReload && actor.reload) { goldRushState.reloadTimer += actor.reload; actor.reload = 0; }
   for (const [mesh, target] of pulled) { mesh.position.x = target.x; mesh.position.z = target.z; } // Beige's catch moves the dummy
   if (wasFlying || actor.flight) player.position.y = groundHeightAt(actor.x, actor.z) + .05 + (actor.flightHeight || 0);
   if (wasAdvancing) { player.position.x = actor.x; player.position.z = actor.z; }

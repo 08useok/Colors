@@ -20,4 +20,4 @@ for (const el of document.querySelectorAll("[href^='/'], [src^='/']")) {
   }
 }
 
-await import(`${BASE}src/wiki.js?v=guides-72`);
+await import(`${BASE}src/wiki.js?v=guides-73`);

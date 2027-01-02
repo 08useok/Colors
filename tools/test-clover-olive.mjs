@@ -42,6 +42,10 @@ const make = (options = {}) => {
   assert(world.fire(a, at(5), 0)); run(1.5); assert.deepEqual([...foes, out].map(b => hp - b.hp), [P * 2, P * 2, 0]); assert.equal(a.charge, 2); assert.equal(world.projectiles.length, 0);
   const wall = make({ blocked: (x, z, r = .1) => x > 4 - r && x < 4.5 + r }), b = wall.still('olive', { team: 'a' }), front = wall.still('crimson', { team: 'b', x: 2 }), back = wall.still('crimson', { team: 'b', x: 6 }); wall.world.fire(b, at(6), 0); wall.run(1.5); assert.equal(hp - front.hp, P * 2); assert.equal(back.hp, hp);
 }
+{ // Catching the pan refills half a shot, hit or miss; nothing at full ammo.
+  const { world, still, run, at } = make(), a = still('olive', { team: 'a' }), R = a.d.reloadDuration; world.fire(a, at(5), 0); a.ammo = 1; a.reload = 0; a.d = { ...a.d, reloadDelay: 99 }; run(.2); assert(world.projectiles.length);
+  while (world.projectiles.length) run(.02); assert(Math.abs(a.reload - R / 2) < 1e-9, a.reload); a.ammo = a.d.maxAmmo; run(.6); world.fire(a, at(5), 0); run(.2); assert(world.projectiles.length); a.ammo = a.d.maxAmmo; while (world.projectiles.length) run(.02); assert.equal(a.reload, 0);
+}
 { // 식용유 투하: 0.5 s later, 8 s, one at a time, 25% slow, no damage of its own, +700 per pan hit that charges nothing; the hit also burns 500 a second for 3 s, renewed and never stacked.
   const { world, still, run, at } = make(), a = still('olive', { team: 'a', charge: 8 }), foe = still('crimson', { team: 'b', x: 5 }), hp = foe.hp, oil = () => world.zones.filter(z => z.kind === 'oil');
   assert(world.cast(a, foe, { point: at(5) })); run(.4); assert.equal(oil().length, 0); run(.3); assert.equal(oil().length, 1); assert.equal(foe.slow, .25); run(1); assert.equal(foe.hp, hp);

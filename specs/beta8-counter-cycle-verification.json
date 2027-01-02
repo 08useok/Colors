@@ -184,8 +184,7 @@
         "pink",
         "maroon",
         "hacienda",
-        "cream",
-        "olive"
+        "cream"
       ],
       "perfectLosses": [
         "cyan",
@@ -728,8 +727,7 @@
         "gold",
         "ivory",
         "hacienda",
-        "cream",
-        "olive"
+        "cream"
       ],
       "perfectLosses": [
         "lavender",
@@ -1064,12 +1062,9 @@
         "hacienda"
       ],
       "perfectLosses": [
-        "red",
         "blue",
         "cyan",
-        "crimson",
-        "salmon",
-        "maroon"
+        "salmon"
       ]
     },
     {
@@ -2185,8 +2180,7 @@
         "hacienda",
         "beige",
         "cream",
-        "clover",
-        "olive"
+        "clover"
       ],
       "perfectLosses": [
         "lavender"
@@ -5219,22 +5213,22 @@
         }
       },
       "olive": {
-        "wins": 240,
-        "losses": 0,
+        "wins": 230,
+        "losses": 10,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 1,
+        "score": 0.9583333333333334,
         "byDistance": {
           "6": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 39,
+            "losses": 1,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
@@ -5245,20 +5239,20 @@
             "games": 40
           },
           "20": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 39,
+            "losses": 1,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 36,
+            "losses": 4,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           }
@@ -6371,47 +6365,47 @@
         }
       },
       "olive": {
-        "wins": 163,
-        "losses": 76,
+        "wins": 81,
+        "losses": 158,
         "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.68125,
+        "score": 0.33958333333333335,
         "byDistance": {
           "6": {
-            "wins": 33,
-            "losses": 7,
+            "wins": 21,
+            "losses": 19,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 24,
-            "losses": 16,
+            "wins": 9,
+            "losses": 31,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 23,
-            "losses": 17,
-            "draws": 0,
+            "wins": 15,
+            "losses": 24,
+            "draws": 1,
             "games": 40
           },
           "20": {
-            "wins": 27,
-            "losses": 13,
+            "wins": 11,
+            "losses": 29,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 29,
-            "losses": 11,
+            "wins": 13,
+            "losses": 27,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 27,
-            "losses": 12,
-            "draws": 1,
+            "wins": 12,
+            "losses": 28,
+            "draws": 0,
             "games": 40
           }
         }
@@ -13283,12 +13277,12 @@
         }
       },
       "olive": {
-        "wins": 239,
-        "losses": 1,
-        "draws": 0,
+        "wins": 231,
+        "losses": 8,
+        "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.9958333333333333,
+        "score": 0.9645833333333333,
         "byDistance": {
           "6": {
             "wins": 40,
@@ -13297,20 +13291,20 @@
             "games": 40
           },
           "10": {
-            "wins": 39,
-            "losses": 1,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
           "20": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
@@ -13321,9 +13315,9 @@
             "games": 40
           },
           "36": {
-            "wins": 40,
-            "losses": 0,
-            "draws": 0,
+            "wins": 38,
+            "losses": 1,
+            "draws": 1,
             "games": 40
           }
         }
@@ -14435,12 +14429,12 @@
         }
       },
       "olive": {
-        "wins": 240,
-        "losses": 0,
-        "draws": 0,
+        "wins": 231,
+        "losses": 8,
+        "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 1,
+        "score": 0.9645833333333333,
         "byDistance": {
           "6": {
             "wins": 40,
@@ -14461,21 +14455,21 @@
             "games": 40
           },
           "20": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 40,
-            "losses": 0,
-            "draws": 0,
+            "wins": 36,
+            "losses": 3,
+            "draws": 1,
             "games": 40
           }
         }
@@ -15587,22 +15581,22 @@
         }
       },
       "olive": {
-        "wins": 202,
-        "losses": 38,
+        "wins": 194,
+        "losses": 46,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.8416666666666667,
+        "score": 0.8083333333333333,
         "byDistance": {
           "6": {
-            "wins": 30,
-            "losses": 10,
+            "wins": 31,
+            "losses": 9,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 35,
-            "losses": 5,
+            "wins": 32,
+            "losses": 8,
             "draws": 0,
             "games": 40
           },
@@ -15613,20 +15607,20 @@
             "games": 40
           },
           "20": {
-            "wins": 34,
-            "losses": 6,
-            "draws": 0,
-            "games": 40
-          },
-          "28": {
             "wins": 33,
             "losses": 7,
             "draws": 0,
             "games": 40
           },
+          "28": {
+            "wins": 32,
+            "losses": 8,
+            "draws": 0,
+            "games": 40
+          },
           "36": {
-            "wins": 35,
-            "losses": 5,
+            "wins": 31,
+            "losses": 9,
             "draws": 0,
             "games": 40
           }
@@ -17891,12 +17885,12 @@
         }
       },
       "olive": {
-        "wins": 211,
-        "losses": 29,
+        "wins": 210,
+        "losses": 30,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.8791666666666667,
+        "score": 0.875,
         "byDistance": {
           "6": {
             "wins": 31,
@@ -17905,8 +17899,8 @@
             "games": 40
           },
           "10": {
-            "wins": 35,
-            "losses": 5,
+            "wins": 34,
+            "losses": 6,
             "draws": 0,
             "games": 40
           },
@@ -17917,14 +17911,14 @@
             "games": 40
           },
           "20": {
-            "wins": 37,
-            "losses": 3,
+            "wins": 36,
+            "losses": 4,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 37,
-            "losses": 3,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
@@ -19043,28 +19037,28 @@
         }
       },
       "olive": {
-        "wins": 181,
-        "losses": 59,
+        "wins": 185,
+        "losses": 55,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.7541666666666667,
+        "score": 0.7708333333333334,
         "byDistance": {
           "6": {
-            "wins": 27,
-            "losses": 13,
-            "draws": 0,
-            "games": 40
-          },
-          "10": {
             "wins": 28,
             "losses": 12,
             "draws": 0,
             "games": 40
           },
-          "14": {
+          "10": {
             "wins": 29,
             "losses": 11,
+            "draws": 0,
+            "games": 40
+          },
+          "14": {
+            "wins": 31,
+            "losses": 9,
             "draws": 0,
             "games": 40
           },
@@ -19075,14 +19069,14 @@
             "games": 40
           },
           "28": {
-            "wins": 33,
-            "losses": 7,
+            "wins": 34,
+            "losses": 6,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 34,
-            "losses": 6,
+            "wins": 33,
+            "losses": 7,
             "draws": 0,
             "games": 40
           }
@@ -20195,12 +20189,12 @@
         }
       },
       "olive": {
-        "wins": 232,
-        "losses": 8,
+        "wins": 226,
+        "losses": 14,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.9666666666666667,
+        "score": 0.9416666666666667,
         "byDistance": {
           "6": {
             "wins": 40,
@@ -20209,14 +20203,14 @@
             "games": 40
           },
           "10": {
-            "wins": 39,
-            "losses": 1,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 39,
-            "losses": 1,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
@@ -20227,8 +20221,8 @@
             "games": 40
           },
           "28": {
-            "wins": 38,
-            "losses": 2,
+            "wins": 35,
+            "losses": 5,
             "draws": 0,
             "games": 40
           },
@@ -24803,28 +24797,28 @@
         }
       },
       "olive": {
-        "wins": 240,
-        "losses": 0,
+        "wins": 230,
+        "losses": 10,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 1,
+        "score": 0.9583333333333334,
         "byDistance": {
           "6": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 39,
+            "losses": 1,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
@@ -24835,14 +24829,14 @@
             "games": 40
           },
           "28": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 39,
+            "losses": 1,
             "draws": 0,
             "games": 40
           }
@@ -27107,12 +27101,12 @@
         }
       },
       "olive": {
-        "wins": 155,
-        "losses": 85,
+        "wins": 156,
+        "losses": 84,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.6458333333333334,
+        "score": 0.65,
         "byDistance": {
           "6": {
             "wins": 23,
@@ -27121,14 +27115,14 @@
             "games": 40
           },
           "10": {
-            "wins": 27,
-            "losses": 13,
+            "wins": 26,
+            "losses": 14,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 24,
-            "losses": 16,
+            "wins": 25,
+            "losses": 15,
             "draws": 0,
             "games": 40
           },
@@ -27145,8 +27139,8 @@
             "games": 40
           },
           "36": {
-            "wins": 25,
-            "losses": 15,
+            "wins": 26,
+            "losses": 14,
             "draws": 0,
             "games": 40
           }
@@ -29411,12 +29405,12 @@
         }
       },
       "olive": {
-        "wins": 226,
-        "losses": 14,
+        "wins": 223,
+        "losses": 17,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.9416666666666667,
+        "score": 0.9291666666666667,
         "byDistance": {
           "6": {
             "wins": 37,
@@ -29425,14 +29419,14 @@
             "games": 40
           },
           "10": {
-            "wins": 38,
-            "losses": 2,
+            "wins": 37,
+            "losses": 3,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
@@ -30572,8 +30566,8 @@
         "byDistance": {
           "6": {
             "wins": 0,
-            "losses": 39,
-            "draws": 1,
+            "losses": 40,
+            "draws": 0,
             "games": 40
           },
           "10": {
@@ -30590,20 +30584,20 @@
           },
           "20": {
             "wins": 0,
-            "losses": 38,
-            "draws": 2,
+            "losses": 37,
+            "draws": 3,
             "games": 40
           },
           "28": {
             "wins": 0,
-            "losses": 38,
-            "draws": 2,
+            "losses": 39,
+            "draws": 1,
             "games": 40
           },
           "36": {
             "wins": 0,
-            "losses": 38,
-            "draws": 2,
+            "losses": 37,
+            "draws": 3,
             "games": 40
           }
         }
@@ -31715,16 +31709,16 @@
         }
       },
       "olive": {
-        "wins": 218,
-        "losses": 22,
+        "wins": 212,
+        "losses": 28,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.9083333333333333,
+        "score": 0.8833333333333333,
         "byDistance": {
           "6": {
-            "wins": 32,
-            "losses": 8,
+            "wins": 30,
+            "losses": 10,
             "draws": 0,
             "games": 40
           },
@@ -31735,8 +31729,8 @@
             "games": 40
           },
           "14": {
-            "wins": 34,
-            "losses": 6,
+            "wins": 33,
+            "losses": 7,
             "draws": 0,
             "games": 40
           },
@@ -31747,14 +31741,14 @@
             "games": 40
           },
           "28": {
-            "wins": 40,
-            "losses": 0,
+            "wins": 38,
+            "losses": 2,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 37,
-            "losses": 3,
+            "wins": 36,
+            "losses": 4,
             "draws": 0,
             "games": 40
           }
@@ -31809,22 +31803,22 @@
         }
       },
       "red": {
-        "wins": 0,
-        "losses": 240,
+        "wins": 10,
+        "losses": 230,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0,
+        "score": 0.04166666666666663,
         "byDistance": {
           "6": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 1,
+            "losses": 39,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
@@ -31835,67 +31829,67 @@
             "games": 40
           },
           "20": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 1,
+            "losses": 39,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 4,
+            "losses": 36,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           }
         }
       },
       "green": {
-        "wins": 76,
-        "losses": 163,
+        "wins": 158,
+        "losses": 81,
         "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.31875,
+        "score": 0.6604166666666667,
         "byDistance": {
           "6": {
-            "wins": 7,
-            "losses": 33,
+            "wins": 19,
+            "losses": 21,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 16,
-            "losses": 24,
+            "wins": 31,
+            "losses": 9,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 17,
-            "losses": 23,
-            "draws": 0,
+            "wins": 24,
+            "losses": 15,
+            "draws": 1,
             "games": 40
           },
           "20": {
-            "wins": 13,
-            "losses": 27,
+            "wins": 29,
+            "losses": 11,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 11,
-            "losses": 29,
+            "wins": 27,
+            "losses": 13,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 12,
-            "losses": 27,
-            "draws": 1,
+            "wins": 28,
+            "losses": 12,
+            "draws": 0,
             "games": 40
           }
         }
@@ -32131,12 +32125,12 @@
         }
       },
       "pink": {
-        "wins": 1,
-        "losses": 239,
-        "draws": 0,
+        "wins": 8,
+        "losses": 231,
+        "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.004166666666666652,
+        "score": 0.03541666666666665,
         "byDistance": {
           "6": {
             "wins": 0,
@@ -32145,20 +32139,20 @@
             "games": 40
           },
           "10": {
-            "wins": 1,
-            "losses": 39,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
           "20": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
@@ -32169,20 +32163,20 @@
             "games": 40
           },
           "36": {
-            "wins": 0,
-            "losses": 40,
-            "draws": 0,
+            "wins": 1,
+            "losses": 38,
+            "draws": 1,
             "games": 40
           }
         }
       },
       "crimson": {
-        "wins": 0,
-        "losses": 240,
-        "draws": 0,
+        "wins": 8,
+        "losses": 231,
+        "draws": 1,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0,
+        "score": 0.03541666666666665,
         "byDistance": {
           "6": {
             "wins": 0,
@@ -32203,42 +32197,42 @@
             "games": 40
           },
           "20": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 0,
-            "losses": 40,
-            "draws": 0,
+            "wins": 3,
+            "losses": 36,
+            "draws": 1,
             "games": 40
           }
         }
       },
       "gold": {
-        "wins": 38,
-        "losses": 202,
+        "wins": 46,
+        "losses": 194,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.15833333333333333,
+        "score": 0.19166666666666665,
         "byDistance": {
           "6": {
-            "wins": 10,
-            "losses": 30,
+            "wins": 9,
+            "losses": 31,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 5,
-            "losses": 35,
+            "wins": 8,
+            "losses": 32,
             "draws": 0,
             "games": 40
           },
@@ -32249,20 +32243,20 @@
             "games": 40
           },
           "20": {
-            "wins": 6,
-            "losses": 34,
-            "draws": 0,
-            "games": 40
-          },
-          "28": {
             "wins": 7,
             "losses": 33,
             "draws": 0,
             "games": 40
           },
+          "28": {
+            "wins": 8,
+            "losses": 32,
+            "draws": 0,
+            "games": 40
+          },
           "36": {
-            "wins": 5,
-            "losses": 35,
+            "wins": 9,
+            "losses": 31,
             "draws": 0,
             "games": 40
           }
@@ -32315,12 +32309,12 @@
         }
       },
       "chartreuse": {
-        "wins": 29,
-        "losses": 211,
+        "wins": 30,
+        "losses": 210,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.12083333333333335,
+        "score": 0.125,
         "byDistance": {
           "6": {
             "wins": 9,
@@ -32329,8 +32323,8 @@
             "games": 40
           },
           "10": {
-            "wins": 5,
-            "losses": 35,
+            "wins": 6,
+            "losses": 34,
             "draws": 0,
             "games": 40
           },
@@ -32341,14 +32335,14 @@
             "games": 40
           },
           "20": {
-            "wins": 3,
-            "losses": 37,
+            "wins": 4,
+            "losses": 36,
             "draws": 0,
             "games": 40
           },
           "28": {
-            "wins": 3,
-            "losses": 37,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
@@ -32361,28 +32355,28 @@
         }
       },
       "mint": {
-        "wins": 59,
-        "losses": 181,
+        "wins": 55,
+        "losses": 185,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.24583333333333335,
+        "score": 0.22916666666666663,
         "byDistance": {
           "6": {
-            "wins": 13,
-            "losses": 27,
-            "draws": 0,
-            "games": 40
-          },
-          "10": {
             "wins": 12,
             "losses": 28,
             "draws": 0,
             "games": 40
           },
-          "14": {
+          "10": {
             "wins": 11,
             "losses": 29,
+            "draws": 0,
+            "games": 40
+          },
+          "14": {
+            "wins": 9,
+            "losses": 31,
             "draws": 0,
             "games": 40
           },
@@ -32393,26 +32387,26 @@
             "games": 40
           },
           "28": {
-            "wins": 7,
-            "losses": 33,
+            "wins": 6,
+            "losses": 34,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 6,
-            "losses": 34,
+            "wins": 7,
+            "losses": 33,
             "draws": 0,
             "games": 40
           }
         }
       },
       "azure": {
-        "wins": 8,
-        "losses": 232,
+        "wins": 14,
+        "losses": 226,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.033333333333333326,
+        "score": 0.05833333333333335,
         "byDistance": {
           "6": {
             "wins": 0,
@@ -32421,14 +32415,14 @@
             "games": 40
           },
           "10": {
-            "wins": 1,
-            "losses": 39,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 1,
-            "losses": 39,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
@@ -32439,8 +32433,8 @@
             "games": 40
           },
           "28": {
-            "wins": 2,
-            "losses": 38,
+            "wins": 5,
+            "losses": 35,
             "draws": 0,
             "games": 40
           },
@@ -32591,28 +32585,28 @@
         }
       },
       "maroon": {
-        "wins": 0,
-        "losses": 240,
+        "wins": 10,
+        "losses": 230,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0,
+        "score": 0.04166666666666663,
         "byDistance": {
           "6": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 1,
+            "losses": 39,
             "draws": 0,
             "games": 40
           },
           "10": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
@@ -32623,14 +32617,14 @@
             "games": 40
           },
           "28": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 1,
+            "losses": 39,
             "draws": 0,
             "games": 40
           }
@@ -32683,12 +32677,12 @@
         }
       },
       "tan": {
-        "wins": 85,
-        "losses": 155,
+        "wins": 84,
+        "losses": 156,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.35416666666666663,
+        "score": 0.35,
         "byDistance": {
           "6": {
             "wins": 17,
@@ -32697,14 +32691,14 @@
             "games": 40
           },
           "10": {
-            "wins": 13,
-            "losses": 27,
+            "wins": 14,
+            "losses": 26,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 16,
-            "losses": 24,
+            "wins": 15,
+            "losses": 25,
             "draws": 0,
             "games": 40
           },
@@ -32721,8 +32715,8 @@
             "games": 40
           },
           "36": {
-            "wins": 15,
-            "losses": 25,
+            "wins": 14,
+            "losses": 26,
             "draws": 0,
             "games": 40
           }
@@ -32775,12 +32769,12 @@
         }
       },
       "beige": {
-        "wins": 14,
-        "losses": 226,
+        "wins": 17,
+        "losses": 223,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.05833333333333335,
+        "score": 0.0708333333333333,
         "byDistance": {
           "6": {
             "wins": 3,
@@ -32789,14 +32783,14 @@
             "games": 40
           },
           "10": {
-            "wins": 2,
-            "losses": 38,
+            "wins": 3,
+            "losses": 37,
             "draws": 0,
             "games": 40
           },
           "14": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
@@ -32829,9 +32823,9 @@
         "score": 0.9791666666666666,
         "byDistance": {
           "6": {
-            "wins": 39,
+            "wins": 40,
             "losses": 0,
-            "draws": 1,
+            "draws": 0,
             "games": 40
           },
           "10": {
@@ -32847,36 +32841,36 @@
             "games": 40
           },
           "20": {
-            "wins": 38,
+            "wins": 37,
             "losses": 0,
-            "draws": 2,
+            "draws": 3,
             "games": 40
           },
           "28": {
-            "wins": 38,
+            "wins": 39,
             "losses": 0,
-            "draws": 2,
+            "draws": 1,
             "games": 40
           },
           "36": {
-            "wins": 38,
+            "wins": 37,
             "losses": 0,
-            "draws": 2,
+            "draws": 3,
             "games": 40
           }
         }
       },
       "clover": {
-        "wins": 22,
-        "losses": 218,
+        "wins": 28,
+        "losses": 212,
         "draws": 0,
         "games": 240,
         "timeLimitDecisions": 0,
-        "score": 0.09166666666666667,
+        "score": 0.1166666666666667,
         "byDistance": {
           "6": {
-            "wins": 8,
-            "losses": 32,
+            "wins": 10,
+            "losses": 30,
             "draws": 0,
             "games": 40
           },
@@ -32887,8 +32881,8 @@
             "games": 40
           },
           "14": {
-            "wins": 6,
-            "losses": 34,
+            "wins": 7,
+            "losses": 33,
             "draws": 0,
             "games": 40
           },
@@ -32899,14 +32893,14 @@
             "games": 40
           },
           "28": {
-            "wins": 0,
-            "losses": 40,
+            "wins": 2,
+            "losses": 38,
             "draws": 0,
             "games": 40
           },
           "36": {
-            "wins": 3,
-            "losses": 37,
+            "wins": 4,
+            "losses": 36,
             "draws": 0,
             "games": 40
           }
@@ -43541,12 +43535,12 @@
     "src/config/beige.js": "c4392365f342036ffd28583f2d983d2d90bea3d8b034c349a9113b4f84d04f6b",
     "src/config/cream.js": "349486efebc012436458536ea1ce0b1db8ba2c00b3c469b0075e281729c83aaf",
     "src/config/clover.js": "51b23388b8cd4e0155798d0e0f6db1046d2d58dab09bef875433d8711a7415c4",
-    "src/config/olive.js": "a2c506a19302c678d5757e6cfa9a418c5a49449a37be968011432f23d5d5d210",
+    "src/config/olive.js": "a05d1628c2fe8abe0aa2f4daa97ee416536b61c826d3c1e4f7ea5b48305e9080",
     "src/config/tan.js": "44c6a8947e5939b11b9f8c0067a547263eceafcc463da3e743ee98c0f1862e0e",
     "tools/beta9-cycle-definitions.mjs": "2328b50e4f7db1ad628910a32b4c5c6370918948095f54ed19ac4d8d50b623c1",
     "src/config/beta9-balance.js": "38ceac5d5d6a7c60af014a4bea69eb3b5af7d1ba9bd3e01e1ee225787b54d09d",
     "src/config/gadgets.js": "affa4c9a97178c1533c18242d1b12b109db1592494fa49ab4d566f3e0e83d62a",
-    "src/combat/beta6-combat.js": "b3593eeb1c5527a82e09a85d6e04ee437824fe74a7fe1d9c0b60b1789029aa0c",
+    "src/combat/beta6-combat.js": "29699f7e1314fa9d2901643828493263766e516184ba13955f39e97fbeef672c",
     "src/combat/salmon-combat.js": "0e7923527e9914d3ea8632b60c100aa9219c288bc5e0df7002d299a10e24f0fe",
     "src/config/transforms.js": "de38a274bff6bd328fd1a14def789d9402c881c5455e82a4979e7d0fd5efaa97",
     "tools/simulate-beta6-balance.mjs": "d6cb05755a6474d7941303f7a7b27ebada535a76a3bf35e5d0d886f5cc0a4e3f",

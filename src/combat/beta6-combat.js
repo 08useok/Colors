@@ -1721,7 +1721,11 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.kind === 'pan') {
         // Out to its full reach (or the first wall), then back to Olive's hand; a wall on the way back stops it.
         if (!p.returning && ended) { p.returning = true; p.hits.clear(); p.traveled = 0; p.charged = false; p.speed = d.panReturnSpeed; ended = false; }
-        else if (p.returning) ended = hitWall || !alive(a) || distance(p, a) < .7;
+        else if (p.returning) {
+          const caught = alive(a) && distance(p, a) < .7; ended = hitWall || !alive(a) || caught;
+          // Catching the pan refills part of a shot; ammo stays whole, so the part goes into the reload bar.
+          if (caught && a.ammo < d.maxAmmo) a.reload += d.reloadDuration * d.panCatchAmmo;
+        }
       }
       if (p.kind === 'orangePeel') {
         if (!p.returning && ended) { p.pausedUntil = time + a.u.pauseDuration; p.speed = 0; ended = false; }
