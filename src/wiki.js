@@ -1,5 +1,5 @@
 import {WIKI_BASE_CHARACTERS as CHARACTERS,WIKI_SKINS as SKINS,ROSTER_PALETTE,WIKI_UPDATED,WIKI_EDITIONS,WIKI_NAMES,wikiCharacters,wikiUltimate,wikiAttackStats as currentAttackStats,TRANSFORMS,TRANSFORM_STATS,GADGETS} from './wiki-data/current.js?v=tan-7';
-import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-79';
+import {officialCharacters,officialNotes,gadgetOpensAt,wikiReleased} from './wiki-data/official-live.js?v=history-80';
 import {SEASON_1_3} from './official/season-theme.js?v=10';
 import {NEW_CHARACTERS,newCharacterReleased} from './official/progression.js?v=33';
 import {fillEnglish} from './wiki-data/official-english.js?v=3';
@@ -7,7 +7,7 @@ import {MAIN_NOTES} from './wiki-data/main-notes.js?v=history-1';
 import {historyVisible} from './wiki-data/history.js?v=history-5';
 import {SEASON_SKIN_MODELS,seasonSkinReleased} from './config/season-skin-models.js?v=12';
 import {tierSetAt,TIER_MODES} from './wiki-data/tiers.js?v=7';
-import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261228';
+import {BETA8_COUNTER_CYCLE} from './config/beta8-counter-targets.js?v=20261229';
 
 const requestedEdition=new URLSearchParams(location.search).get('edition');
 const defaultEdition='official'; // 지금 서비스 중인 버전. 보관판과 베타는 주소의 ?edition=으로 연다

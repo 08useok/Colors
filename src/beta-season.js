@@ -1,6 +1,6 @@
 import { createLearnedPilot, createUltimateJudge, learnedUltimateIds } from "./combat/learned-bot.js?v=3";
 import { AI_DUEL_STAGES, aiDuelOpen, aiDuelRewardText, clearAiDuelStage, freeDuel, markAiBeaten, rollStarGadget, STAR_GADGET_CHANCE } from "./official/ai-duel.js?v=10";
-import { aiDuelTips } from "./config/ai-duel-tips.js?v=9";
+import { aiDuelTips } from "./config/ai-duel-tips.js?v=10";
 import { AI_DUEL_MAPS, aiDuelMap, duelTerrain } from "./config/ai-duel-maps.js?v=2";
 import { createCrystalTelegraphEffects } from './visuals/crystal-telegraph.js';
 import { BETA8_QUEST_GOALS, BETA8_QUEST_REWARDS, questClaims, claimQuestReward, questStats, questPoints, addQuestStats } from './config/beta8-quests.js';
@@ -34,7 +34,7 @@ import { BETA8_LOBBY_ROOMS, beta8LobbyRoomAt, createBeta8LobbyRooms } from "./vi
 import { KNOCKOUT_RULES, createKnockoutMatch, advanceKnockout } from "./config/knockout.js?v=3";
 import { DUO_ARENA, DUO_BORDER, DUO_MAPS, DUO_RULES, DUO_SPAWNS, duoSafeArea } from "./config/duo-ring.js?v=1";
 import { TEAM_ARENA, TEAM_ARENA_RESERVED, BETA9_GEM_RULES, teamArenaMap, knockoutSafeArea } from "./config/beta9-team-arena.js?v=1";
-import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=9";
+import { attackGuide, ultimateGuide } from "./config/aim-guides.js?v=10";
 import { createAimGuide } from "./visuals/aim-guide.js?v=1";
 import { eventMap, insideMapRect, mapBlocked, mapSightBlocked, navigateEventMap, bounceMapBall } from "./config/event-maps.js?v=6";
 import { canyonKnockoutMap } from './config/beta-canyon-map.js?v=1';
@@ -58,14 +58,14 @@ import { applyBeta7Balance } from "./config/beta7-balance.js?v=20";
 import { applyBeta8Balance } from "./config/beta8-balance.js?v=10";
 import { applyBeta9Balance, applyOfficialBalance, applyOfficial12Balance, applyOfficial13Balance } from "./config/beta9-balance.js?v=69";
 import { SALMON_THROW } from "./config/salmon-animation.js";
-import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=235";
-import { createBeta6Combat } from "./combat/beta6-combat.js?v=121";
-import { createBetaTransform } from "./beta-transform.js?v=6";
+import { BETA9_PATCH_NOTES } from "./config/beta9-patch-notes.js?v=236";
+import { createBeta6Combat } from "./combat/beta6-combat.js?v=122";
+import { createBetaTransform } from "./beta-transform.js?v=7";
 import { createGadgetUi } from "./gadget-ui.js?v=2";
 import { GADGETS } from "./config/gadgets.js?v=20261223";
 import { activeRotation, modeOpen, MODE_NAMES } from "./config/mode-rotation.js?v=1";
 import { normalizeOfficial, migrateOfficialPassSkins, powerOf, powerMultiplier, POWER_MAX, GADGET_POWER, TRANSFORM_POWER, STAR_REWARD_TIERS, STAR_EXTRA_JUMPS, gadgetOwned, gadgetEarly, gadgetReleased, blackWhiteAcquired, newCharacterReleased, buyShopSkin } from "./official/progression.js?v=33";
-import { createOfficialUi } from "./official/official-ui.js?v=39";
+import { createOfficialUi } from "./official/official-ui.js?v=40";
 import { DUO_SEGMENT, duoOpeningActive } from "./official/duo-opening.js?v=1";
 import { MAIN_CHAMPIONS_CROWN, grantMainChampionsCrown } from "./official/champions-carryover.js?v=1";
 import { carryMainAccount, lastMainAccount } from "./official/main-carryover.js?v=2";
@@ -90,13 +90,16 @@ import { attachTanGuns, loadTanGuns } from './visuals/tan-guns.js?v=11';
 import { HACIENDA, HACIENDA_MODEL } from './config/hacienda.js?v=8';
 import { BEIGE, BEIGE_MODEL } from './config/beige.js?v=5';
 import { CREAM, CREAM_MODEL } from './config/cream.js?v=8';
+import { CLOVER } from './config/clover.js?v=1';
+import { OLIVE } from './config/olive.js?v=1';
+import { cloverOliveProjectile, createCloverOliveVisuals } from './visuals/clover-olive-visuals.js?v=1';
 import { beigeCreamProjectile, createBeigeCreamVisuals } from './visuals/beige-cream-visuals.js?v=3';
 import { createHaciendaVisuals, createHexAim, updateHexAim } from './visuals/hacienda-visuals.js?v=4';
 import { createFactoryBullet, createFactorySkinEffects } from './visuals/factory-skin-effects.js?v=1';
 import { createBlackWhiteVisuals, createWhiteBottle } from './visuals/black-white-visuals.js?v=1';
 import { createSeasonSkinMotion, prepareSeasonSkin } from './visuals/season-skin-motion.js?v=6';
 import { LANGS } from "./LANGS/langs.js?v=1.5.141";
-import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=13";
+import { addEnglishSource, isEnglish, setLanguage } from "./official/english.js?v=14";
 import { createHighPolyCrown, fitCrownToHead, getCrownVariant } from "./visuals/crown.js";
 import { createYellowCircuitDeviceMesh, createYellowCircuitWireMesh, updateYellowCircuitDeviceMesh } from "./visuals/yellow-circuit.js?v=1";
 
@@ -143,9 +146,12 @@ const TAN_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterRel
 const HACIENDA_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("hacienda"));
 // Beige and Cream (정식 시즌 1-4): same rule as Hacienda, both from 2027-03-16 00:00 KST.
 const BEIGE_CREAM_AVAILABLE = IS_OFFICIAL_SEASON && (IS_OFFICIAL_TEST || newCharacterReleased("beige"));
+// Clover and Olive (정식 시즌 1-4, 2027-04-06): combat prototypes with stand-in models, test page only.
+const CLOVER_OLIVE_AVAILABLE = IS_OFFICIAL_SEASON && IS_OFFICIAL_TEST;
+const STAND_IN_MODEL = 'white/normal/classic-locomotion.glb', STAND_IN_TINTS = CLOVER_OLIVE_AVAILABLE ? { clover: 0x4fae55, olive: 0x808010 } : {};
 // 크림슨 변신 「자아분열」: 정식 테스트판에서만 쓴다.
 if (IS_OFFICIAL_TEST) TRANSFORMS.crimson = CRIMSON_TRANSFORM;
-const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : []), ...(HACIENDA_AVAILABLE ? ["hacienda"] : []), ...(BEIGE_CREAM_AVAILABLE ? ["beige", "cream"] : [])]);
+const ENGINE_PRACTICE_CHARACTERS = new Set(["black", "white", ...(MAROON_AVAILABLE ? ["maroon"] : []), ...(BROWN_AVAILABLE ? ["brown"] : []), ...(TAN_AVAILABLE ? ["tan"] : []), ...(HACIENDA_AVAILABLE ? ["hacienda"] : []), ...(BEIGE_CREAM_AVAILABLE ? ["beige", "cream"] : []), ...(CLOVER_OLIVE_AVAILABLE ? ["clover", "olive"] : [])]);
 const requestedBetaSeason = IS_OFFICIAL_SEASON ? "beta8" : betaSearchParams.get("test");
 const BETA_SEASON_ID = ["beta5", "beta6", "beta7", "beta8"].includes(requestedBetaSeason) ? requestedBetaSeason : "beta8";
 const HAS_BETA6_CONTENT = ["beta6", "beta7", "beta8"].includes(BETA_SEASON_ID);
@@ -173,6 +179,7 @@ if (BETA_SEASON_ID === "beta8") {
   if (BROWN_AVAILABLE) BETA_CHARACTERS.brown = structuredClone(BROWN);
   if (TAN_AVAILABLE) BETA_CHARACTERS.tan = structuredClone(TAN);
   if (HACIENDA_AVAILABLE) BETA_CHARACTERS.hacienda = structuredClone(HACIENDA);
+  if (CLOVER_OLIVE_AVAILABLE) { BETA_CHARACTERS.clover = structuredClone(CLOVER); BETA_CHARACTERS.olive = structuredClone(OLIVE); }
   if (BEIGE_CREAM_AVAILABLE) { BETA_CHARACTERS.beige = structuredClone(BEIGE); BETA_CHARACTERS.cream = structuredClone(CREAM); BETA_CHARACTERS.chartreuse.ccPull = true; /* CC탄에 끌어당김 추가 */ }
   // 그린·골드 봇의 움직임 변경은 크림 상성에 맞춘 것이라 크림과 함께 공개한다. 그 전까지 공개판 봇은 그대로다.
   else { delete BETA_CHARACTERS.green.pursuesWhileLowHealth; delete BETA_CHARACTERS.gold.botAimWindupLeadFactor; }
@@ -539,6 +546,7 @@ const CHARACTERS = [
   ...(TAN_AVAILABLE ? [{ id: "tan", name: "탄", rarity: "mythic", price: 0, color: 0xc9a06a, rankedLocked: rankedLocked("tan") }] : []),
   ...(HACIENDA_AVAILABLE ? [{ id: "hacienda", name: "하시엔다", rarity: "mythic", price: 0, color: 0x9e8022, rankedLocked: rankedLocked("hacienda") }] : []),
   ...(BEIGE_CREAM_AVAILABLE ? [{ id: "beige", name: "베이지", rarity: "mythic", price: 0, color: 0xe6daa6, rankedLocked: rankedLocked("beige") }, { id: "cream", name: "크림", rarity: "mythic", price: 0, color: 0xffffc2, rankedLocked: rankedLocked("cream") }] : []),
+  ...(CLOVER_OLIVE_AVAILABLE ? [{ id: "clover", name: "클로버", rarity: "mythic", price: 0, color: 0x4fae55, rankedLocked: true }, { id: "olive", name: "올리브", rarity: "mythic", price: 0, color: 0x808010, rankedLocked: true }] : []),
   // Black and White are Official Season 1 characters only.
   ...(IS_OFFICIAL_SEASON ? [{id:'black',name:'블랙',rarity:'hero',price:0,color:0x111111},{id:'white',name:'화잇',rarity:'hero',price:0,color:0xffffff}] : []),
   { id: "red", name: "Red", rarity: "common", price: 0, color: 0xef3c58 },
@@ -853,6 +861,9 @@ function loadBetaState() {
     // 하시엔다: 탄과 같은 규칙. 공개판은 2027-02-23부터 1,900크레딧.
     if (IS_OFFICIAL_TEST || (HACIENDA_AVAILABLE && state.official.charactersBought.includes('hacienda'))) { if (!state.ownedCharacters.includes('hacienda')) state.ownedCharacters.push('hacienda'); }
     else state.ownedCharacters = state.ownedCharacters.filter(id => id !== 'hacienda');
+    // 클로버·올리브: 출시 전이라 테스트판에만 있다.
+    state.ownedCharacters = state.ownedCharacters.filter(id => !['clover', 'olive'].includes(id));
+    if (CLOVER_OLIVE_AVAILABLE) state.ownedCharacters.push('clover', 'olive');
     // 베이지·크림: 탄과 같은 규칙. 공개판은 2027-03-16부터 각각 1,900크레딧.
     for (const id of ['beige', 'cream']) {
       if (IS_OFFICIAL_TEST || (BEIGE_CREAM_AVAILABLE && state.official.charactersBought.includes(id))) { if (!state.ownedCharacters.includes(id)) state.ownedCharacters.push(id); }
@@ -1016,7 +1027,7 @@ const officialHealth = base => IS_OFFICIAL_SEASON ? Math.round(base * powerMulti
 function officialActorData(player = false, id = betaState.selectedCharacter) {
   if (!IS_OFFICIAL_SEASON) return {};
   const level = officialPowerLevel(), data = { powerMultiplier: powerMultiplier(level) };
-  if (IS_OFFICIAL_TEST && ["maroon", "brown", "tan", "hacienda", "beige", "cream"].includes(id)) return data;
+  if (IS_OFFICIAL_TEST && ["maroon", "brown", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(id)) return data;
   if ((level < GADGET_POWER && !gadgetEarly(id)) || (player && !goldRushState.ranked && !gadgetOwned(betaState.official, id))
     || (!goldRushState.ranked && !gadgetReleased(id, Date.now(), IS_OFFICIAL_TEST))) data.g = null;
   // The split transform stays out of ranked: public players do not have it and snapshots carry only total health.
@@ -1048,7 +1059,7 @@ if (rankedQueueBox) {
   rankedQueueBox.querySelector('button').addEventListener('click', () => rankedSession.cancel());
   document.body.append(rankedQueueBox);
 }
-const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => !["maroon", "brown", "tan", "hacienda", "beige", "cream"].includes(c.id) && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
+const rankedSession = IS_OFFICIAL_SEASON ? createRankedSession({ roster: CHARACTERS.filter(c => !["maroon", "brown", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(c.id) && BETA_CHARACTERS[c.id]).map(c => c.id), adapter: {
   status(text) { rankedQueueBox.hidden = !text; rankedQueueBox.querySelector('span').textContent = text ?? ''; canvas.dataset.rankedQueue = text ? 'waiting' : ''; },
   startOffline(mode, note) { if (note) showToast(note); startGoldRush(mode, false, true); },
   startMatch(match) {
@@ -1817,7 +1828,7 @@ ivoryUltimateAimIndicator.visible = false;
 player.add(ivoryUltimateAimIndicator);
 const THROW_AIM_MIN_RANGE = 0;
 let ivoryAttackAimRange = BETA_CHARACTERS.ivory.iceCreamRange;
-let haciendaAimRange = HACIENDA.attackRange, creamAimRange = CREAM.attackRange;
+let haciendaAimRange = HACIENDA.attackRange, creamAimRange = CREAM.attackRange, oliveAimRange = OLIVE.ultimate.range;
 let ivoryUltimateAimRange = BETA_CHARACTERS.ivory.ultimate.castRange;
 
 function updateIvoryThrowAimVisuals() {
@@ -2294,6 +2305,10 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
     return { customModelSkin: skin, authoredSkin: true, usesFbxMotion: false,
       paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
   }
+  if (STAND_IN_TINTS[characterId]) {
+    const path = "./assets/3d/" + STAND_IN_MODEL + "?v=1";
+    return { authoredSkin: true, tint: STAND_IN_TINTS[characterId], usesFbxMotion: false, paths: { start: path, loop: path, stop: path }, motionLoader: characterLoader };
+  }
   const baseModel = BROWN_AVAILABLE && characterId === "brown" ? BROWN_MODEL
     : MAROON_AVAILABLE && characterId === "maroon" ? MAROON_MODEL
       : TAN_AVAILABLE && characterId === "tan" ? TAN_MODEL
@@ -2349,6 +2364,16 @@ function characterMotionSource(characterId, selectedSkinId = betaState.selectedS
 const heldGunModels = (characterId, skinId) => characterId !== "tan" ? Promise.resolve(null)
   : loadTanGuns(wornModelSkin(characterId, skinId)?.guns).catch(error => { console.warn("Tan's guns failed to load", error); return null; });
 
+// Stand-in models (Clover and Olive until their own models exist): recolour private material copies.
+function tintStandIn(model, tint) {
+  if (tint != null) model.traverse(part => {
+    if (!part.isMesh) return;
+    const paint = material => { const copy = material.clone(); copy.color?.setHex(tint); return copy; };
+    part.material = Array.isArray(part.material) ? part.material.map(paint) : paint(part.material);
+  });
+  return model;
+}
+
 function loadCharacterMotionSet(characterId, token) {
   const skinSource = getCharacterMotionSource(characterId);
   // index.html and official.html start downloading this file on the next visit, before the scripts are ready.
@@ -2356,12 +2381,12 @@ function loadCharacterMotionSet(characterId, token) {
   if (skinSource.authoredSkin) {
     Promise.all([skinSource.motionLoader.loadAsync(skinSource.paths.loop), heldGunModels(characterId, betaState.selectedSkins[characterId])]).then(([asset, guns]) => {
       if (token !== characterLoadToken || betaState.selectedCharacter !== characterId) return;
-      const model = prepareSeasonSkin(asset.scene);
+      const model = tintStandIn(prepareSeasonSkin(asset.scene), skinSource.tint);
       const skinMotion = createSeasonSkinMotion(model, asset.animations, {});
       player.add(model);
       activeCharacterModel = model;
       activeCharacterMotion = { characterId, skinMotion, heldGun: guns && attachTanGuns(model, guns), scenes:{stop:model}, actions:{}, mixers:{}, current:'stop' };
-      canvas.dataset.characterModel = ["brown", "maroon", "tan", "hacienda", "beige", "cream"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
+      canvas.dataset.characterModel = ["brown", "maroon", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(characterId) && !skinSource.customModelSkin ? characterId : `${characterId}:${betaState.selectedSkins[characterId]}`;
     }).catch(error => {
       if (token !== characterLoadToken) return;
       body.visible = true;
@@ -3097,7 +3122,7 @@ function renderCharacterDetail(character) {
   <button data-character="${character.id}" data-action="${owned ? "select" : IS_OFFICIAL_SEASON ? "road" : "buy"}" ${selected ? "disabled" : ""}>${selected ? "선택 중" : owned ? "선택" : IS_OFFICIAL_SEASON ? "🛣️ 캐릭터 로드에서 해금" : `${character.price} 크레딧`}</button>
       </div>
       ${characterDescription ? `<p><strong>캐릭터 소개</strong><br>${characterDescription}</p>` : ""}
-      ${["brown", "tan", "hacienda", "beige", "cream"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : "출시 전 시험용"}</p>` : ""}
+      ${["brown", "tan", "hacienda", "beige", "cream", "clover", "olive"].includes(character.id) ? `<p>파워 1 기준 · 체력 ${BETA_CHARACTERS[character.id].maxHealth.toLocaleString("ko-KR")} · ${newCharacterReleased(character.id) ? "피해량은 아래 능력 설명 참고" : STAND_IN_TINTS[character.id] ? "출시 전 시험용(모델은 임시)" : "출시 전 시험용"}</p>` : ""}
       ${character.id === "maroon" ? `<p>파워 1 기준 · 체력 ${MAROON.maxHealth.toLocaleString("ko-KR")} · 피해량은 아래 능력 설명 참고</p>` : ""}
       ${basicAttack ? `<p><strong>일반 공격 · ${basicAttack.name}</strong><br>${basicAttack.description}</p>` : ""}
       ${officialAbility ? `<p><strong>공식 능력 · ${officialAbility.name}</strong><br>${officialAbility.description}</p>` : ""}
@@ -3221,7 +3246,7 @@ function mountCharacterPose(characterId) {
     if (characterPose !== pose) return;
     const raw = source.usesFbxMotion ? asset : asset.scene;
     if (source.customModelSkin || source.usesFbxMotion) for (const stray of [...raw.children]) if (/^icosphere/i.test(stray.name)) raw.remove(stray);
-    const model = source.authoredSkin ? prepareSeasonSkin(raw) : prepareCharacterScene(raw, characterId, skinId);
+    const model = source.authoredSkin ? tintStandIn(prepareSeasonSkin(raw), source.tint) : prepareCharacterScene(raw, characterId, skinId);
     model.traverse((part) => { if (part.isMesh) { part.castShadow = true; part.frustumCulled = false; } });
     const clean = (clip) => {
       const result = crystalWalkInPlace(clip)?.clone();
@@ -4179,6 +4204,7 @@ const blackWhiteVisuals = createBlackWhiteVisuals(scene,groundHeightAt);
 const brownVisuals = createBrownVisuals(scene, groundHeightAt);
 const haciendaVisuals = createHaciendaVisuals(scene, groundHeightAt);
 const beigeCreamVisuals = createBeigeCreamVisuals(scene, groundHeightAt);
+const cloverOliveVisuals = createCloverOliveVisuals(scene, groundHeightAt);
 const tanPracticeVisuals = createTanPracticeVisuals(scene, groundHeightAt, p => playerSkinLook() === 'tools' ? createFactoryBullet(tanGunStage(p.gun)) : createTanBullet(p.gun));
 let enginePractice = null;
 function updateFactoryEffects(dt) {
@@ -6426,7 +6452,7 @@ function updateCrimsonUltimateGauge() {
   }
   if (id === "raspberry") configs.raspberry = { charge: beta6PlayerActor?.id === "raspberry" ? beta6PlayerActor.charge : raspberryUltimateCharge, required: BETA_CHARACTERS.raspberry.ultimate.chargeRequired, name: "덩굴 감옥", color: "#d6336c" };
   if (id === "salmon") configs.salmon = {charge:beta6PlayerActor?.id === "salmon" ? beta6PlayerActor.charge : salmonUltimateCharge,required:20,name:"월척이다!",color:"#fe7974"};
-  if (ENGINE_PRACTICE_CHARACTERS.has(id)) configs[id] = {charge:beta6PlayerActor?.id===id?beta6PlayerActor.charge:enginePractice?.actor.id===id?enginePractice.actor.charge:0,required:BETA_CHARACTERS[id].ultimate.chargeRequired,name:BETA_CHARACTERS[id].ultimate.name,color:id==='beige'?'#e0705c':id==='cream'?'#ffe58a':id==='hacienda'?'#d9b23c':id==='tan'?'#c9a06a':id==='brown'?'#b8732e':id==='maroon'?'#a62642':id==='black'?'#888888':'#eeeeee'};
+  if (ENGINE_PRACTICE_CHARACTERS.has(id)) configs[id] = {charge:beta6PlayerActor?.id===id?beta6PlayerActor.charge:enginePractice?.actor.id===id?enginePractice.actor.charge:0,required:BETA_CHARACTERS[id].ultimate.chargeRequired,name:BETA_CHARACTERS[id].ultimate.name,color:id==='clover'?'#4fbf5b':id==='olive'?'#a8a82e':id==='beige'?'#e0705c':id==='cream'?'#ffe58a':id==='hacienda'?'#d9b23c':id==='tan'?'#c9a06a':id==='brown'?'#b8732e':id==='maroon'?'#a62642':id==='black'?'#888888':'#eeeeee'};
   const config = configs[id] || configs.crimson;
   const { charge, required } = config;
   const fieldActive = betaUltimateFieldActive();
@@ -8373,6 +8399,7 @@ function clearBeta6RoundCombat() {
   brownVisuals.clear();
   haciendaVisuals.clear();
   beigeCreamVisuals.clear();
+  cloverOliveVisuals.clear();
   clearEnginePractice();
   skinEffects.clear();
   factoryEffects.clear();
@@ -8435,7 +8462,7 @@ function clearGoldRushBots() {
 // Parsed motion assets stay shared; every bot owns its skeleton and materials.
 const betaBotAssetCache = new Map();
 function loadBetaBotModel(bot) {
-  const { paths, motionLoader, usesFbxMotion, authoredSkin } = getCharacterMotionSource(bot.characterId, "");
+  const { paths, motionLoader, usesFbxMotion, authoredSkin, tint } = getCharacterMotionSource(bot.characterId, "");
   const path = paths.loop;
   if (!betaBotAssetCache.has(path)) {
     const pending = motionLoader.loadAsync(path).catch(error => { betaBotAssetCache.delete(path); throw error; });
@@ -8451,7 +8478,7 @@ function loadBetaBotModel(bot) {
       if (!part.isMesh) return;
       sharedGeometries.add(part.geometry);
       part.material = Array.isArray(part.material) ? part.material.map(material => material.clone()) : part.material.clone();
-      for (const material of Array.isArray(part.material) ? part.material : [part.material]) initialMaterials.add(material);
+      for (const material of Array.isArray(part.material) ? part.material : [part.material]) { if (tint != null) material.color?.setHex(tint); initialMaterials.add(material); }
     });
     const model = prepareCharacterScene(avatar, bot.characterId, "");
     if (authoredSkin) bot.skinMotion=createSeasonSkinMotion(model,asset.animations,{});
@@ -8602,7 +8629,7 @@ function syncBeta6PlayerHud() {
   const actor = beta6PlayerActor;
   if (!actor) return;
   goldRushState.ammo = actor.ammo; goldRushState.reloadTimer = actor.reload;
-  syncTanHud();
+  syncTanHud(); syncLuckHud();
   const charge = actor.charge;
   switch (actor.id) {
     case "red": redUltimateCharge = charge; break;
@@ -8634,7 +8661,7 @@ function useBeta6PlayerSkill(ultimate, manualAim = false) {
   let target = world.actors.filter(a => a !== actor && a.hp > 0 && (!actor.team || a.team !== actor.team) && !world.hidden(a,actor))
     .sort((a, b) => Math.hypot(a.x - actor.x, a.z - actor.z) - Math.hypot(b.x - actor.x, b.z - actor.z))[0]
     ?? { x: actor.x + Math.cos(facing) * world.range(actor), z: actor.z + Math.sin(facing) * world.range(actor), vx: 0, vz: 0, hp: 1 };
-  const throwRange = actor.id === "hacienda" ? haciendaAimRange : actor.id === "cream" && !ultimate ? creamAimRange : actor.id === "salmon" ? salmonAimRange : actor.id === "raspberry" && ultimate ? raspberryAimRange : actor.id === "ivory" ? (ultimate ? ivoryUltimateAimRange : ivoryAttackAimRange) : (actor.u?.castRange ?? actor.u?.range ?? 8);
+  const throwRange = actor.id === "olive" && ultimate ? oliveAimRange : actor.id === "hacienda" ? haciendaAimRange : actor.id === "cream" && !ultimate ? creamAimRange : actor.id === "salmon" ? salmonAimRange : actor.id === "raspberry" && ultimate ? raspberryAimRange : actor.id === "ivory" ? (ultimate ? ivoryUltimateAimRange : ivoryAttackAimRange) : (actor.u?.castRange ?? actor.u?.range ?? 8);
   const aimPoint = actor.id === "yellow" && yellowUltimateAimPointValid ? yellowUltimateAimPoint
     : actor.id === "purple" && purpleUltimateAimPointValid ? purpleUltimateAimPoint : null;
   const point = aimPoint ? { x: aimPoint.x, z: aimPoint.z }
@@ -8789,6 +8816,7 @@ function processBeta6CombatEvent(event) {
         if (position) createGroundPulse(event.kind === "radialPush" ? event.owner.g?.radius ?? 1.2 : 1.2, 0x38d9c8, position);
         canvas.dataset.lastGadget = `${event.owner === beta6PlayerActor ? "player" : "bot"}:${event.owner.id}:${event.kind}`;
       }
+      if (event.type === "oilThrow") cloverOliveVisuals.throwOil(event);
       if (event.type === "gadgetStab") { beigeCreamVisuals.stab(event); (event.owner.bot ?? (event.owner === beta6PlayerActor ? activeCharacterMotion : null))?.skinMotion?.cue("Gadget"); }
       if(event.type==='bottleImpact'||event.type==='shadowTeleport') {
         const p=event.type==='shadowTeleport'?event.owner:event;
@@ -8879,7 +8907,7 @@ function updateLobbyTransform(dt) {
   Object.assign(lobbyTransformActor, { id, t, hp: player.visible && !goldRushState.dead ? 1 : 0 });
   // Training ground: the practice actor carries the gadget power-up, so its head mark shows over the player too.
   const practiceActor = enginePractice?.actor;
-  Object.assign(lobbyTransformActor, { empoweredAttack: practiceActor?.empoweredAttack ?? null, counterGuardArmed: !!practiceActor?.counterGuardArmed });
+  Object.assign(lobbyTransformActor, { empoweredAttack: practiceActor?.empoweredAttack ?? null, luckBoost: practiceActor?.luckBoost ?? null, counterGuardArmed: !!practiceActor?.counterGuardArmed });
   // Practice targets carrying an angel mark show the halo.
   const marked = testTargets.filter(target => target.visible && (target.userData.angelMarkUntil ?? 0) > clock.elapsedTime)
     .map(target => ({ key: target.uuid, hp: 1, t: null, angelMarkUntil: target.userData.angelMarkUntil, mesh: target }));
@@ -8960,6 +8988,19 @@ function haciendaCells(definition) {
 }
 
 // Tan: his current gun lives on the engine fighter.
+// Clover: the luck count shows where Tan's gun name does.
+function cloverActor() {
+  if (betaState.selectedCharacter !== "clover") return null;
+  const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
+  return actor?.id === "clover" ? actor : null;
+}
+let luckHud = null;
+function syncLuckHud() {
+  const actor = cloverActor();
+  if (!actor) { luckHud = null; return; }
+  const text = `행운 지수 ${actor.luck ?? 0} / ${actor.d.luckMax}`;
+  if (luckHud !== text || attackComboState.textContent === actor.d.basicAttack.name) attackComboState.textContent = luckHud = text;
+}
 function tanActor() {
   if (betaState.selectedCharacter !== "tan") return null;
   const actor = beta6Combat ? beta6PlayerActor : enginePractice?.actor;
@@ -9110,6 +9151,8 @@ function createBeta6ProjectileMesh(projectile, color) {
     coin.rotation.x = Math.PI / 2; coin.userData.beta6Spin = true; return coin;
   }
   if (projectile.kind==='whiteBottle') return createWhiteBottle(projectile.ultimate);
+  const cloverOliveShot = cloverOliveProjectile(projectile);
+  if (cloverOliveShot) { cloverOliveShot.userData.beta6Spin = true; return cloverOliveShot; }
   const beigeCreamShot = beigeCreamProjectile(projectile);
   if (beigeCreamShot) { beigeCreamShot.userData[projectile.kind === "creamBottle" ? "beta6Spin" : "beta6Oriented"] = true; return beigeCreamShot; }
   if (projectile.kind === 'tanBullet') { const bullet = projectile.owner === beta6PlayerActor && playerSkinLook() === 'tools' ? createFactoryBullet(tanGunStage(projectile.gun)) : createTanBullet(projectile.gun); bullet.userData.beta6Oriented = true; return bullet; }
@@ -9292,6 +9335,7 @@ function updateBeta6BotCombat(dt) {
   brownVisuals.update(world, camera, false, hero);
   haciendaVisuals.update(world, hero);
   beigeCreamVisuals.update(world, false, hero);
+  cloverOliveVisuals.update(world, false, hero);
   const wasHeroLeaping = Boolean(hero.leap);
   player.position.x = hero.x; player.position.z = hero.z;
   if (hero.gadgetHop || wasGadgetHopping) player.position.y = groundHeightAt(hero.x, hero.z) + .05 + (hero.gadgetHopHeight || 0);
@@ -9392,7 +9436,7 @@ function updateBeta6BotCombat(dt) {
     }
   };
   for (const p of world.projectiles) if (world.time >= p.start && p.kind !== "vine") draw(`p${p.key}`, p, p.radius, p.kind === "wave" ? "wave" : "projectile");
-  for (const z of world.zones) if (!["vinePrison", "vinePrisonWarning", "glassShard"].includes(z.kind)) draw(`z${z.key}`, z, z.radius, "zone");
+  for (const z of world.zones) if (!["vinePrison", "vinePrisonWarning", "glassShard", "oil"].includes(z.kind)) draw(`z${z.key}`, z, z.radius, "zone");
   for (const a of world.actors) {
     if (a.hp <= 0) continue;
     for (let i = 0; i < a.devices.length; i++) {
@@ -10023,7 +10067,7 @@ function clearEnginePractice() {
   enginePractice?.world.clear();
   enginePractice=null;
   tanPracticeVisuals.clear();
-  if (!beta6Combat) { blackWhiteVisuals.clear(); brownVisuals.clear(); haciendaVisuals.clear(); beigeCreamVisuals.clear(); }
+  if (!beta6Combat) { blackWhiteVisuals.clear(); brownVisuals.clear(); haciendaVisuals.clear(); beigeCreamVisuals.clear(); cloverOliveVisuals.clear(); }
 }
 
 function syncEnginePractice() {
@@ -10042,6 +10086,7 @@ function syncEnginePractice() {
         if (event.type === "allyGuard") drawAllyGuard(event);
         if (event.type === 'heal' && event.target === enginePractice?.actor) { goldRushState.health = event.target.hp; updateGoldRushCombatHud(); }
         if(event.type==='damage'&&event.target.practiceMesh)damageTarget(event.target.practiceMesh,event.amount);
+        if (event.type === "oilThrow") cloverOliveVisuals.throwOil(event);
         if (event.type === "gadgetStab") { beigeCreamVisuals.stab(event); if (event.owner === enginePractice?.actor) activeCharacterMotion?.skinMotion?.cue("Gadget"); }
         if(event.type==='bottleImpact')createGroundPulse(event.radius,event.owner.id==='cream'?0xfff0b0:0xdaffff,new THREE.Vector3(event.x,groundHeightAt(event.x,event.z)+.05,event.z));
       },
@@ -10064,7 +10109,7 @@ function useEnginePracticeSkill(ultimate,manualAim=false) {
   if(goldRushState.dead)return;
   const {world,actor,targets}=syncEnginePractice();
   const facing=Math.PI/2-player.rotation.y;
-  const reach=!manualAim||ultimate&&actor.id==='cream'?actor.d.attackRange:actor.id==='hacienda'?haciendaAimRange:actor.id==='cream'?creamAimRange:actor.d.attackRange;
+  const reach=!manualAim||ultimate&&actor.id==='cream'?actor.d.attackRange:actor.id==='hacienda'?haciendaAimRange:actor.id==='cream'?creamAimRange:ultimate&&actor.id==='olive'?oliveAimRange:actor.d.attackRange;
   const point={x:actor.x+Math.cos(facing)*reach,z:actor.z+Math.sin(facing)*reach,vx:0,vz:0,hp:1};
   const nearest=[...targets.values()].sort((a,b)=>Math.hypot(a.x-actor.x,a.z-actor.z)-Math.hypot(b.x-actor.x,b.z-actor.z))[0];
   const target=actor.id==='black'&&ultimate?nearest:manualAim?point:nearest??point;
@@ -10094,6 +10139,8 @@ function updateEnginePractice(dt) {
   tanPracticeVisuals.update(world);
   haciendaVisuals.update(world, actor);
   beigeCreamVisuals.update(world, true);
+  cloverOliveVisuals.update(world, true, actor);
+  syncLuckHud();
   betaGadgetUi().updateButton(actor,world.time);
   updateCrimsonUltimateGauge();
 }
@@ -11199,6 +11246,7 @@ function aimPlayerAtPointer(event, aimKind = "attack") {
   if (betaState.selectedCharacter === "salmon") salmonAimRange = THREE.MathUtils.clamp(pointerRange, 0, salmonMaxAimRange(aimKind === "ultimate"));
   if (betaState.selectedCharacter === "raspberry") raspberryAimRange = THREE.MathUtils.clamp(pointerRange, 0, BETA_CHARACTERS.raspberry.ultimate.castRange);
   if (betaState.selectedCharacter === "hacienda") haciendaAimRange = THREE.MathUtils.clamp(pointerRange, 0, HACIENDA.attackRange);
+  if (betaState.selectedCharacter === "olive") oliveAimRange = THREE.MathUtils.clamp(pointerRange, 0, OLIVE.ultimate.range);
   if (betaState.selectedCharacter === "cream") creamAimRange = THREE.MathUtils.clamp(pointerRange, 0, CREAM.attackRange);
   if (pointerRange < 0.25 && betaState.selectedCharacter !== "ivory") return false;
   if (pointerRange > 0.001) player.rotation.y = Math.atan2(aimX, aimZ);
@@ -11631,7 +11679,7 @@ function animate() {
   const aimId = betaState.selectedCharacter, aimDef = BETA_CHARACTERS[aimId];
   if (ivoryUltimateAiming || directionalUltimateAiming) {
     const u = aimDef.special || aimDef.ultimate;
-    const distance = aimId === "salmon" ? salmonAimRange : aimId === "raspberry" ? raspberryAimRange : aimId === "ivory" ? ivoryUltimateAimRange : aimId === "yellow" && yellowUltimateAimPointValid ? player.position.distanceTo(yellowUltimateAimPoint) : aimId === "purple" && purpleUltimateAimPointValid ? player.position.distanceTo(purpleUltimateAimPoint) : u.castRange ?? u.range ?? Infinity;
+    const distance = aimId === "olive" ? oliveAimRange : aimId === "salmon" ? salmonAimRange : aimId === "raspberry" ? raspberryAimRange : aimId === "ivory" ? ivoryUltimateAimRange : aimId === "yellow" && yellowUltimateAimPointValid ? player.position.distanceTo(yellowUltimateAimPoint) : aimId === "purple" && purpleUltimateAimPointValid ? player.position.distanceTo(purpleUltimateAimPoint) : u.castRange ?? u.range ?? Infinity;
     betaUltimateGuide.show(ultimateGuide(aimId, aimId === "salmon" ? { ...aimDef, ultimate: { ...u, castRange: salmonMaxAimRange(true) } } : aimDef, {distance, yaw:player.rotation.y}), player.position, player.rotation.y);
     attackAimIndicator.visible=false; ivoryUltimateAimIndicator.visible=false; mintUltimateAimIndicator.visible=false; betaCyanGuide.hide();
   } else {
@@ -12368,7 +12416,7 @@ function animate() {
     isMoving = true;
     const beta6Speed = HAS_BETA6_CONTENT ? (BETA_CHARACTERS[betaState.selectedCharacter]?.moveSpeedMultiplier ?? 1) : 1;
     const beta6Slow = beta6Combat && beta6PlayerActor ? (beta6Combat.time < beta6PlayerActor.frozenUntil ? 0 : beta6Combat.time < beta6PlayerActor.slowUntil ? 1 - beta6PlayerActor.slow : 1) : 1;
-    const gunSpeed = tanActor() ? (beta6Combat ?? enginePractice.world).gunSpeed(tanActor()) : 1;
+    const speedOwner = tanActor() ?? cloverActor(), gunSpeed = speedOwner ? (beta6Combat ?? enginePractice.world).gunSpeed(speedOwner) : 1;
     input.normalize().multiplyScalar(8 * beta6Speed * beta6Slow * gunSpeed * dt);
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);

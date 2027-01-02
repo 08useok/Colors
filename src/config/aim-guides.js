@@ -4,6 +4,8 @@ import { beta6Ultimate } from './beta6-balance.js';
 export function attackGuide(id, d, { distance = Infinity, index = 0 } = {}) {
   const beam = (range, width = .35) => [{ type: 'beam', range, width }];
   if (id === 'hacienda') { const range = Math.min(distance, d.attackRange); return [...beam(range), { type: 'ring', z: range, radius: d.hexRadius }]; }
+  if (id === 'clover') return beam(d.attackRange, d.cloverRadius * 2);
+  if (id === 'olive') return beam(d.attackRange, d.panRadius * 2);
   if (id === 'beige') return beam(d.attackRange, d.needleRadius * 2 + .2);
   if (id === 'cream') { const range = Math.min(distance, d.attackRange); return [...beam(range), { type: 'ring', z: range, radius: d.creamRadius }]; }
   if (id === 'tan') return d.spread ? [{ type: 'fan', range: d.attackRange, angle: d.spread }] : beam(d.attackRange);
@@ -28,6 +30,8 @@ export function ultimateGuide(id, d, { distance = Infinity, yaw = 0 } = {}) {
   const ring = (radius, z = 0, x = 0) => ({ type: 'ring', radius, z, x });
   if (id === 'brown') { const range = Math.min(distance, u.range); return [beam(range), ring(u.radius, range)]; }
   if (id === 'maroon') return [beam(u.range)];
+  if (id === 'clover') return [ring(d.orbits.at(-1).radius)];
+  if (id === 'olive') { const range = Math.min(distance, u.range); return [beam(range), ring(u.radius, range)]; }
   if (id === 'beige') return [beam(u.range, u.radius * 2)];
   if (id === 'cream') return [beam(u.range), ring(.8, u.range)];
   if(id==='black')return [beam(u.range),ring(1,u.range)];

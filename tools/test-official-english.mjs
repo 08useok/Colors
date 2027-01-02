@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, '..'), read = file => fs.readFile
 const HANGUL = /[가-힣]/, NUMBER = /\d(?:[\d,.]*\d)?/g;
 // Files whose Korean is not shown as written: patch notes stay Korean, langs.js holds the season 8 table, and character
 // files build their descriptions from pieces (checked below on the finished text instead).
-const SKIP = /patch-notes\.js|src\/LANGS\/|src\/official\/english\.js|official-english\.js|src\/config\/(beta\d-balance|beta-characters|black-white|beige|brown|cream|hacienda|maroon|tan|salmon|raspberry|gadgets|crimson-transform)\.js/;
+const SKIP = /patch-notes\.js|src\/LANGS\/|src\/official\/english\.js|official-english\.js|src\/config\/(beta\d-balance|beta-characters|black-white|beige|brown|clover|cream|hacienda|maroon|olive|tan|salmon|raspberry|gadgets|crimson-transform)\.js/;
 
 function strings(code) { // string and template literals; '§' marks each ${…}
   const found = [], n = code.length;

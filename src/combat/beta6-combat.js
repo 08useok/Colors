@@ -5,7 +5,7 @@ import { beta6Ultimate } from '../config/beta6-balance.js';
 import { TRANSFORMS, TRANSFORM_STATS } from '../config/transforms.js';
 import { GADGETS } from '../config/gadgets.js?v=20261223';
 // Straight basic shots Ivory's 스푼 튕기기 can block (no arcs, waves, boomerangs or ultimate thorns).
-const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'tanBullet', 'pin', 'gadgetCoin', 'gadgetReflect']);
+const PARRY_KINDS = new Set(['bullet', 'electric', 'needle', 'mint', 'crystal', 'vine', 'enhanced', 'cc', 'plague', 'gold', 'gear', 'tanBullet', 'pin', 'clover', 'gadgetCoin', 'gadgetReflect']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const segmentDistance = (p, a, b) => {
@@ -171,6 +171,7 @@ export function createBeta6Combat(definitions, options = {}) {
   const firingStream = a => !!gunOf(a)?.stream && time < (a.streamUntil ?? 0);
   // Tan's own movement changes: faster after a pistol hit, slower while the minigun fires (not during its overdrive).
   function gunSpeed(a) {
+    if (time < (a.spinUntil ?? 0)) return 1 + a.u.speedBonus; // Clover 행운의 회전
     const gun = gunOf(a); if (!gun) return 1;
     return (time < (a.hasteUntil ?? 0) ? 1 + a.hasteSpeed : 1) * (firingStream(a) && time >= (a.overdriveUntil ?? 0) ? 1 - gun.firingSlow : 1);
   }
@@ -252,6 +253,16 @@ export function createBeta6Combat(definitions, options = {}) {
         if (target && hit(a, target, g.damage, false, 0) > 0) stun(target, g.stunDuration, a);
         emit('gadgetStab', { owner: a, target: target ?? null, yaw, range: g.range });
       });
+    } else if (g.kind === 'luckBoost') {
+      // Clover 행운 증폭: the next hits grow luck by the full amount; at full luck it charges the ultimate instead.
+      if ((a.luck ?? 0) < a.d.luckMax) a.luckBoost = { left: g.hits, until: time + g.duration };
+      else if (a.charge >= a.u.chargeRequired) return false;
+      else a.charge = Math.min(a.u.chargeRequired, a.charge + a.u.chargeRequired * g.fullLuckCharge);
+    } else if (g.kind === 'ignite') {
+      // Olive 점화: sets their own oil alight (it goes out with the fire); with no oil down, the next pan burns instead.
+      const oil = zones.find(zone => zone.kind === 'oil' && zone.owner === a && time < zone.until);
+      if (oil) { oil.burning = true; oil.until = Math.min(oil.until, time + g.duration); oil.next = time; emit('oilIgnite', { owner: a, x: oil.x, z: oil.z, radius: oil.radius }); }
+      else a.empoweredAttack = 'ignite';
     } else if (g.kind === 'empowerAttack') {
       a.empoweredAttack = g.effect;
       if (g.effect === 'testFire') { a.empoweredUntil = time + g.duration; dressGun(a); }
@@ -788,6 +799,31 @@ export function createBeta6Combat(definitions, options = {}) {
     const d = a.d, cells = hexCells({ x, z }, yaw, d.hexRadius, expanded(a) ? a.u.cells : fence ? a.g.cells : 1), burstAt = time + d.hexDelay;
     zones.push({ key: ++serial, owner: a, kind: 'hex', x, z, yaw, cells, cellRadius: d.hexRadius, damage: d.hexDamage, placedAt: time, burstAt, burst: false, fence: !!fence, until: burstAt + (fence ? a.g.duration : .05) });
   }
+  // Clover 회전 클로버: one per luck point, inner ring first. Ring clovers keep fixed slots, so positions follow from luck and a.orbitAngles.
+  function orbitClovers(a) {
+    const list = []; let left = a.luck ?? 0;
+    a.d.orbits.forEach((ring, r) => {
+      const count = Math.min(left, ring.count); left -= count;
+      for (let i = 0; i < count; i++) { const yaw = (a.orbitAngles?.[r] ?? 0) + i * Math.PI * 2 / ring.count; list.push({ ring: r, x: a.x + Math.cos(yaw) * ring.radius, z: a.z + Math.sin(yaw) * ring.radius }); }
+    });
+    return list;
+  }
+  function updateOrbits(a, dt) {
+    if (!alive(a)) { a.luck = 0; a.spinUntil = 0; a.luckBoost = null; return; }
+    if (a.luckBoost && time >= a.luckBoost.until) a.luckBoost = null;
+    const faster = time < (a.spinUntil ?? 0) ? 1 + a.u.speedBonus : 1;
+    a.orbitAngles ??= a.d.orbits.map(() => 0);
+    a.d.orbits.forEach((ring, r) => { a.orbitAngles[r] += ring.spin * faster * Math.PI / 180 * dt; });
+    if (!a.luck) return;
+    const clovers = orbitClovers(a), touched = a.orbitNext ??= new Map();
+    for (const b of actors) {
+      if (b === a || !alive(b) || !canHit(a, b) || inAir(b) || time + 1e-9 < (touched.get(b.key) ?? 0)) continue;
+      const count = Math.min(a.d.orbitHitLimit, clovers.filter(c => distance(c, b) <= a.d.orbitSize + .55).length);
+      if (!count || !pathClear(a, b)) continue;
+      // Contact neither grows luck nor charges the ultimate.
+      if (hit(a, b, a.d.orbitDamage * count, false, 0) > 0) touched.set(b.key, time + a.d.orbitInterval);
+    }
+  }
   function updateHexes(zone) {
     const a = zone.owner, inside = b => alive(b) && canHit(a, b) && zone.cells.some(cell => insideHex(cell, zone.yaw, zone.cellRadius, b));
     if (!zone.burst) {
@@ -849,6 +885,11 @@ export function createBeta6Combat(definitions, options = {}) {
     }
     const launch = (v, reach, amount, extra = {}, angle = yaw) => shot(a, angle, v, reach, amount, extra);
     if (id === 'tan') fireGun(a, yaw, d);
+    else if (id === 'clover') launch(d.bulletSpeed, d.attackRange, d.cloverDamage, { kind: 'clover', radius: d.cloverRadius });
+    else if (id === 'olive') {
+      const fire = a.empoweredAttack === 'ignite'; if (fire) a.empoweredAttack = null;
+      launch(d.bulletSpeed, d.attackRange, d.panDamage, { kind: 'pan', radius: d.panRadius, spawn: 0, fire });
+    }
     else if (id === 'beige') launch(d.bulletSpeed, d.attackRange, d.needleDamage, { kind: 'pin', radius: d.needleRadius });
     else if (id === 'cream') {
       const glass = a.empoweredAttack === 'brokenGlass'; if (glass) a.empoweredAttack = null;
@@ -998,6 +1039,20 @@ export function createBeta6Combat(definitions, options = {}) {
       if (a.automatic && (!target || !isFighter(target) || hidden(target, a) || splitImmune(target) || distance(a, spot) > u.range - .5 || !pathClear(a, target))) return false;
       a.angle = aim.angle ?? (spot ? Math.atan2(spot.z - a.z, spot.x - a.x) : a.angle);
       return beginUltimate(a, target ?? a, () => shot(a, a.angle, u.speed, u.range, u.damage, { kind: 'yarn', ultimate: true, radius: u.radius, control: 'pull' }));
+    }
+    if (a.id === 'clover') {
+      if (a.automatic && (!target || distance(a, target) > range(a) + 2)) return false;
+      return beginUltimate(a, target ?? a, () => { a.spinUntil = time + u.duration; });
+    }
+    if (a.id === 'olive') {
+      const spot = a.automatic && target ? { x: target.x + target.vx * u.delay, z: target.z + target.vz * u.delay } : aim.point ?? target; // bots lead by the throw's delay
+      if (!spot || (a.automatic && distance(a, spot) > u.range)) return false;
+      const yaw = Math.atan2(spot.z - a.z, spot.x - a.x), reach = Math.min(u.range, distance(a, spot));
+      const x = a.x + Math.cos(yaw) * reach, z = a.z + Math.sin(yaw) * reach; a.angle = yaw;
+      return beginUltimate(a, target ?? a, () => { a.oilLandsAt = time + u.delay; emit('oilThrow', { owner: a, from: { x: a.x, z: a.z }, x, z, delay: u.delay }); after(u.delay, a, () => {
+        for (let i = zones.length - 1; i >= 0; i--) if (zones[i].kind === 'oil' && zones[i].owner === a) zones.splice(i, 1);
+        zones.push({ key: ++serial, owner: a, kind: 'oil', x, z, radius: u.radius, until: time + u.duration, next: Infinity });
+      }); });
     }
     if (a.id === 'cream') {
       if (a.automatic && (!target || distance(a, target) > range(target) + 2 || !(a.hp <= a.d.maxHealth * a.d.botFleeHealth || distance(a, target) <= a.d.botFleeRange))) return false;
@@ -1345,6 +1400,12 @@ export function createBeta6Combat(definitions, options = {}) {
           else if (!low && gap > reach + 1 && gap < reach + a.g.distance + 1) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         } else if (a.g.kind === 'stunShot' && gap <= a.g.range && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
         else if (a.g.kind === 'stab' && gap <= a.g.range && !target.pull && pathClear(a, target)) gadget(a, { angle: Math.atan2(target.z - a.z, target.x - a.x) });
+        else if (a.g.kind === 'luckBoost' && gap <= reach && !a.luckBoost && ((a.luck ?? 0) < a.d.luckMax || a.charge <= a.u.chargeRequired * (1 - a.g.fullLuckCharge) + 1e-9)) gadget(a);
+        else if (a.g.kind === 'ignite' && !a.empoweredAttack && time > (a.oilLandsAt ?? -1) + .05) {
+          // With oil down, wait for someone to stand in it; without, burn the next pan only right after an ultimate, so the fire is usually kept for the oil.
+          const oil = zones.find(zone => zone.kind === 'oil' && zone.owner === a);
+          if (oil ? distance(oil, target) <= oil.radius && !inAir(target) : gap <= reach && a.charge <= 1) gadget(a);
+        }
         else if (a.g.kind === 'empowerAttack' && gap <= Math.min(reach, a.d.guns?.[a.gunStage + 1]?.attackRange ?? reach) && !a.empoweredAttack
           && (!a.g.iceKept || time < target.frozenUntil || target.ice >= definitions.mint.freezeThreshold - definitions.mint.icePerHit)
           && (!a.g.instantCharge || a.charge <= a.u.chargeRequired * (1 - a.g.instantCharge) + 1e-9)) gadget(a);
@@ -1415,12 +1476,13 @@ export function createBeta6Combat(definitions, options = {}) {
         dist = distance(a, destination);
         yaw = Math.atan2(destination.z - a.z, destination.x - a.x);
       }
-      const ideal = recoverTarget ? 0 : destination !== moveTarget ? 0 : (({ red: a.d.botIdealDistance ?? 3.5, green: 2, crimson: 2, pink: 3, azure: a.d.botIdealDistance ?? 2.5 })[a.id] ?? perceivedRange(a) * .7);
+      const closesIn = a.d.botCloseLuck != null && (a.luck ?? 0) >= a.d.botCloseLuck;
+      const ideal = recoverTarget ? 0 : destination !== moveTarget ? 0 : (({ red: a.d.botIdealDistance ?? 3.5, green: 2, crimson: 2, pink: 3, azure: a.d.botIdealDistance ?? 2.5 })[a.id] ?? (closesIn ? a.d.botCloseDistance : perceivedRange(a) * .7));
       const groundStandoff=destination===target&&a.d.botGroundAttackSpacing&&Number.isFinite(target.d.groundAttackRange)
         ? Math.min(perceivedRange(a)-1,target.d.groundAttackRange+a.d.botGroundAttackSpacing):null;
       const retreatsAtLowHealth = !approachingDevice && (options.retreatsAtLowHealth?.(a, destination, target) ?? (a.hp <= a.d.maxHealth * .5 && !(a.d.pursuesWhileLowHealth === 'notFreeForAll' ? !options.freeForAll : a.d.pursuesWhileLowHealth) && groundStandoff==null));
       const bandMin = groundStandoff ?? a.d.attackPerceptionMinRange;
-      const usesRangeBand = destination === target && Number.isFinite(bandMin);
+      const usesRangeBand = destination === target && Number.isFinite(bandMin) && !closesIn;
       // Retreat away from the enemy itself. Backing away from a navigation waypoint flips direction
       // whenever the waypoint changes, which left low-health bots shaking in place.
       let moveYaw = retreatsAtLowHealth && target && destination !== target ? Math.atan2(target.z - a.z, target.x - a.x) : yaw;
@@ -1503,7 +1565,7 @@ export function createBeta6Combat(definitions, options = {}) {
       if (p.kind === 'wave' && p.ultimate && Math.max(Math.abs(p.x), Math.abs(p.z)) > (options.bounds ?? 24) + 1) ended = true;
       // Purple's wall-to-wall thorns also end once they leave the arena.
       if (p.kind === 'purpleThorn' && Math.max(Math.abs(p.x), Math.abs(p.z)) > (options.bounds ?? 24) + 1) ended = true;
-      const hitWall = !air && !(p.kind === 'wave' && p.ultimate) && !(p.kind === 'orangePeel' && p.returning) && sightBlocked(p.x, p.z, p.radius);
+      const hitWall = !air && !(p.kind === 'wave' && p.ultimate) && !(p.kind === 'orangePeel' && p.returning) && sightBlocked(p.x, p.z, p.kind === 'pan' ? d.panWallRadius : p.radius);
       if (hitWall) { ended = true; p.x = before.x; p.z = before.z; }
       if (p.kind === 'wave' && !(p.ultimate && a.u?.freeMove)) move(a, p.origin.x + Math.cos(p.yaw) * Math.min(p.traveled, p.ride), p.origin.z + Math.sin(p.yaw) * Math.min(p.traveled, p.ride));
       if (p.kind === 'electric' && a.devices.some(v => segmentDistance(v, before, p) <= .8 + p.radius)) {
@@ -1552,6 +1614,12 @@ export function createBeta6Combat(definitions, options = {}) {
         // Flat projectile reduction (Gold) does not apply to the same character's projectiles, so mirror matches can deal damage.
         if (a.id !== b.id) amount = Math.max(0, amount - (b.d.projectileDamageReduction ?? 0));
         if (p.burstChargeHits?.has(b.key) || p.noCharge) award = 0;
+        if (p.kind === 'pan') {
+          // One charge each way, however many enemies it passes; extra damage on an enemy standing in Olive's own oil.
+          if (p.charged) award = 0; else if (isFighter(b)) p.charged = true;
+          if (!inAir(b) && zones.some(zone => zone.kind === 'oil' && zone.owner === a && distance(zone, b) <= zone.radius)) amount += a.u.panBonusDamage;
+          if (p.fire) amount += a.g?.panDamage ?? 0;
+        }
         // Brown's gear: one charge per throw, however many enemies it bounces to.
         if (p.kind === 'gear') { if (p.token.charged) award = 0; else if (isFighter(b)) p.token.charged = true; }
         if (p.kind === 'tanBullet' && isFighter(b)) {
@@ -1586,6 +1654,11 @@ export function createBeta6Combat(definitions, options = {}) {
           p.burstChargeHits?.add(b.key);
           b.lastDamageKind = p.kind;
           if (p.kind === 'yarn') startPull(a, b);
+          if (p.kind === 'clover' && isFighter(b) && alive(a)) {
+            const boost = a.luckBoost && time < a.luckBoost.until && a.luckBoost.left > 0;
+            a.luck = Math.min(d.luckMax, (a.luck ?? 0) + (boost ? a.g.luckPerHit : 1 + Math.floor(random() * d.luckPerHit)));
+            if (boost && --a.luckBoost.left <= 0) a.luckBoost = null;
+          }
           if ((p.kind === 'needle' || (p.kind === 'purpleThorn' && a.u?.thornPoison)) && !poisonImmune(b)) { b.poisonOwner = a; b.poisonUntil = Math.max(b.poisonUntil ?? 0, time + d.poisonDuration + (p.poisonBonus ?? 0)); b.poisonNext = time + 1;
             // Purple 독 농축 (12.17): the boosted poison ticks ×poisonMultiplier until it would have run out; a plain needle
             // refreshing it does not cancel the boost.
@@ -1622,11 +1695,16 @@ export function createBeta6Combat(definitions, options = {}) {
           if (p.kind === 'bomb') { const juice = d.ultimateChargeShare?.juice; hit(a, b, d.bombSplashDamage * d.bombDirectHitJuiceCount, juice != null, (juice ?? 0) * d.bombDirectHitJuiceCount * (a.u?.chargeRequired ?? 0), true); }
         }
         if (p.pierceLeft > 0) { p.pierceLeft--; continue; }
-        if (!['wave', 'gale', 'boomerang', 'orangePeel'].includes(p.kind)) { ended = true; break; }
+        if (!['wave', 'gale', 'boomerang', 'orangePeel', 'pan'].includes(p.kind)) { ended = true; break; }
       }
       if (p.kind === 'boomerang') {
         if (!p.returning && (ended || p.hits.size)) { p.returning = true; p.hits.clear(); p.traveled = 0; p.speed *= d.boomerangReturnSpeedMultiplier; ended = false; }
         else if (p.returning) ended = !alive(a) || distance(p, a) < .7;
+      }
+      if (p.kind === 'pan') {
+        // Out to its full reach (or the first wall), then back to Olive's hand; a wall on the way back stops it.
+        if (!p.returning && ended) { p.returning = true; p.hits.clear(); p.traveled = 0; p.charged = false; p.speed = d.panReturnSpeed; ended = false; }
+        else if (p.returning) ended = hitWall || !alive(a) || distance(p, a) < .7;
       }
       if (p.kind === 'orangePeel') {
         if (!p.returning && ended) { p.pausedUntil = time + a.u.pauseDuration; p.speed = 0; ended = false; }
@@ -1637,6 +1715,7 @@ export function createBeta6Combat(definitions, options = {}) {
         zones.push({ key: ++serial, owner: a, kind: 'glassShard', x: p.x, z: p.z, yaw: p.yaw, radius: a.g.groundRadius, from: time + a.g.groundDelay, until: Infinity });
       if (ended) { if (!p.parried) finish(p); projectiles.splice(i, 1); }
     }
+    for (const a of actors) if (a.d.orbits) updateOrbits(a, dt);
     const ivoryHits = new Map();
     for (let i = zones.length - 1; i >= 0; i--) {
       const zone = zones[i], a = zone.owner;
@@ -1650,7 +1729,7 @@ export function createBeta6Combat(definitions, options = {}) {
       for (const b of actors) if (alive(b) && !b.flight && canHit(a, b) && distance(center, b) <= zone.radius) {
         // Teammates' fields only deal their damage ticks to a split Crimson.
         if (friendlyFire(a, b) && !['perfumeSpray', 'ivory'].includes(zone.kind)) {
-          const tick = zone.kind === 'lock' ? a.u.tickDamage : ['fragrance', 'mint'].includes(zone.kind) ? a.u.damagePerSecond : 0;
+          const tick = zone.kind === 'lock' ? a.u.tickDamage : zone.kind === 'oil' ? (zone.burning ? a.g?.burnDamage ?? 0 : 0) : ['fragrance', 'mint'].includes(zone.kind) ? a.u.damagePerSecond : 0;
           if (tick > 0 && time + 1e-9 >= zone.next) hit(a, b, tick, false, 0, true);
           continue;
         }
@@ -1694,6 +1773,13 @@ export function createBeta6Combat(definitions, options = {}) {
           b.slow = Math.max(previousSlow, a.u.slowPercent);
           control(b, a);
         }
+        if (zone.kind === 'oil') {
+          if (inAir(b)) continue;
+          const previousSlow = time < b.slowUntil ? b.slow : 0;
+          b.slowUntil = Math.max(b.slowUntil, time + .05); b.slow = Math.max(previousSlow, a.u.slowPercent);
+          control(b, a);
+          if (zone.burning && a.g && time + 1e-9 >= zone.next) hit(a, b, a.g.burnDamage, false, 0);
+        }
         if (zone.kind === 'fragrance') {
           const previousSlow = time < b.slowUntil ? b.slow : 0;
           b.slowUntil = Math.max(b.slowUntil, time + .05);
@@ -1735,7 +1821,7 @@ export function createBeta6Combat(definitions, options = {}) {
     // A hit inside the projectile loop can end a ride, so only mark the wave; the loop removes it.
     cancelRide(a){for(const p of projectiles)if(p.owner===a&&p.kind==='wave')p.cancelled=true;},
     addDevice(owner,p){return add('salmon',{...p,owner,isSalmonDevice:true,automatic:false,team:owner.team,hp:owner.u.deviceHealth,ammo:0,charge:0,u:null,d:{maxHealth:owner.u.deviceHealth,maxAmmo:0,noAutomaticReload:true,moveSpeedMultiplier:0},next:Infinity});}});
-  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, syncGun, gunSpeed, get time() { return time; },
+  return { actors, projectiles, zones, salmon, add, fire, cast, transform, gadget, hit, hidden, range, damageReductionFor, mitigateDamage, ultimateFieldActive, stationOf, syncStation, equipGun, syncGun, gunSpeed, orbitClovers, get time() { return time; },
     update(dt) { let remaining = Math.min(.25, Math.max(0, dt)); while (remaining > 1e-9) { const step = Math.min(1 / 60, remaining); tick(step); remaining -= step; } },
     remove(actor) {
       for(let i=actors.length-1;i>=0;i--)if((actors[i].isWhiteBug||actors[i].isHealStation)&&actors[i].owner===actor)actors.splice(i,1);

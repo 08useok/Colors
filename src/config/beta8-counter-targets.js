@@ -7,7 +7,8 @@ export const BETA8_COUNTER_CYCLE = [
   // Official 1-3 (2026-12-24): Tan joins between Yellow and Maroon.
   // Official 1-3 (2026-12-27): Hacienda joins between Salmon and Gold.
   // Official 1-4 (2026-12-29): Beige joins between Brown and Lavender, Cream between Hacienda and Gold.
-  'red', 'chartreuse', 'raspberry', 'yellow', 'tan', 'maroon', 'ivory', 'salmon', 'hacienda', 'cream', 'gold', 'green', 'azure', 'brown', 'beige',
+  // Official 1-4 (2027-01-02): Clover joins between Cream and Gold, Olive between Salmon and Hacienda.
+  'red', 'chartreuse', 'raspberry', 'yellow', 'tan', 'maroon', 'ivory', 'salmon', 'olive', 'hacienda', 'cream', 'clover', 'gold', 'green', 'azure', 'brown', 'beige',
   'lavender', 'crimson', 'blue', 'orange', 'mint', 'cyan', 'pink', 'purple', 'crystal',
 ];
 export const BETA8_COUNTER_TARGETS = BETA8_COUNTER_CYCLE.map((id,index,cycle)=>({

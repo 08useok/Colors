@@ -19,7 +19,7 @@ export function createOfficialUi({ state, save, title, content, toast, character
   const official = () => state.official;
   // Korean display names for the official screens (several characters still carry English names in CHARACTERS).
   const KO_NAMES = { red: '레드', green: '그린', blue: '블루', orange: '오렌지', yellow: '옐로', cyan: '시안', purple: '퍼플', pink: '핑크',
-    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬', brown: '브라운', tan: '탄', hacienda: '하시엔다', beige: '베이지', cream: '크림' };
+    crimson: '크림슨', gold: '골드', ivory: '아이보리', chartreuse: '샤르트뢰즈', mint: '민트', azure: '애저', crystal: '크리스탈', maroon: '마룬', brown: '브라운', tan: '탄', hacienda: '하시엔다', beige: '베이지', cream: '크림', clover: '클로버', olive: '올리브' };
   const name = id => KO_NAMES[id] ?? characters.find(c => c.id === id)?.name ?? id;
   let current = null, rankedPick = null;
   const rerender = () => { onChange(); current?.(); };

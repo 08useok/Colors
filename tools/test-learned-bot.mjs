@@ -9,7 +9,7 @@ import { LEARNED_BRAINS } from '../src/config/learned-brains.js';
 import { season9CycleConfig } from './beta9-cycle-definitions.mjs';
 import { atCharacterLevel } from './simulate-beta6-balance.mjs';
 const config = atCharacterLevel(season9CycleConfig(), 6);
-assert.deepEqual(Object.keys(LEARNED_BRAINS).sort(), ['red-1', 'green-1', ...[...Object.keys(season9CycleConfig()), 'black', 'white'].map(id => `${id}-2`)].sort());
+assert.deepEqual(Object.keys(LEARNED_BRAINS).sort(), ['red-1', 'green-1', ...[...Object.keys(season9CycleConfig()).filter(id => !['clover', 'olive'].includes(id)), 'black', 'white'].map(id => `${id}-2`)].sort()); // 클로버·올리브는 아직 배우지 않았다
 for (const [name, brain] of Object.entries(LEARNED_BRAINS)) {
   assert.equal(brain.w.length, BRAIN_SIZE); assert(brain.w.every(Number.isFinite));
   assert.deepEqual(brain.w, JSON.parse(fs.readFileSync(new URL(`./learned/${name}.json`, import.meta.url))).w, `${name}: learned-brains.js is out of date`);

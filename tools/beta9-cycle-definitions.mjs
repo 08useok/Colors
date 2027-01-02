@@ -12,6 +12,8 @@ import {TAN} from '../src/config/tan.js';
 import {HACIENDA} from '../src/config/hacienda.js';
 import {BEIGE} from '../src/config/beige.js';
 import {CREAM} from '../src/config/cream.js';
+import {CLOVER} from '../src/config/clover.js';
+import {OLIVE} from '../src/config/olive.js';
 import {BETA_ULTIMATE_MOTIONS} from '../src/config/beta-ultimate-motion.js';
 export function season9CycleConfig(){
   const config=applyBeta9Balance(applyBeta8Balance(applyBeta7Balance(BETA_CHARACTERS)));
@@ -25,5 +27,7 @@ export function season9CycleConfig(){
   config.beige=structuredClone(BEIGE); // 정식 시즌 1-4 베이지(꼬리잡기 브라운 → 베이지 → 라벤더)
   config.cream=structuredClone(CREAM); // 정식 시즌 1-4 크림(꼬리잡기 하시엔다 → 크림 → 골드)
   config.chartreuse.ccPull=true; // 베이지와 함께 CC탄에 끌어당김 추가(샤르트뢰즈 → 라즈베리 239-1, 사용자 승인 2027-01-02)
+  config.clover=structuredClone(CLOVER); // 정식 시즌 1-4 클로버(꼬리잡기 크림 → 클로버 → 골드)
+  config.olive=structuredClone(OLIVE); // 정식 시즌 1-4 올리브(꼬리잡기 살몬 → 올리브 → 하시엔다)
   return config;
 }
