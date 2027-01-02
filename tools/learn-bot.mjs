@@ -48,7 +48,7 @@ export function match(config, id, foe, w, rival, seed, watch, map = 0) {
 }
 // 정식 테스트판이 쓰는 수치(beta-season.js와 같은 순서). 새 캐릭터의 수치는 적힌 그대로라 1-2·1-3 조정을 받지 않는다.
 export function liveConfig() {
-  const c = season9CycleConfig(), late = Object.fromEntries(['brown', 'tan', 'hacienda', 'beige', 'cream'].map(id => [id, c[id]])); for (const id in late) delete c[id];
+  const c = season9CycleConfig(), late = Object.fromEntries(['brown', 'tan', 'hacienda', 'beige', 'cream', 'clover', 'olive'].map(id => [id, c[id]])); for (const id in late) delete c[id];
   c.orange.orangeUltimateEnabled = c.purple.purpleUltimateEnabled = true;
   const { maroon } = c; delete c.maroon; Object.assign(c, structuredClone(BLACK_WHITE_CHARACTERS)); applyOfficialBalance(c); c.maroon = maroon;
   applyOfficial12Balance(c); applyOfficial13Balance(c); return atCharacterLevel(Object.assign(c, late), 6);
